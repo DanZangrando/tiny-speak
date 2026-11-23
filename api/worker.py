@@ -95,9 +95,12 @@ class Worker:
                 if st:
                     self.procs[q] = (st["id"], self._launch(st))
 
-    def run_forever(self, interval: float = 1.0) -> None:
+    def run_forever(self, interval: float = 1.0, parent: int | None = None) -> None:
         self.recover()
         while True:
+            if parent and os.getppid() != parent:  # la API que lo lanzó ya no está
+                print("La API se cerró: el worker termina (las tareas en curso siguen en su proceso).", flush=True)
+                return
             self.tick()
             time.sleep(interval)
 
@@ -136,7 +139,8 @@ def main() -> None:
         return
     print("Worker TinySpeak: colas gpu y cpu sobre", runs_dir(), flush=True)
     try:
-        Worker().run_forever()
+        parent = int(os.environ["TINYSPEAK_WORKER_PARENT"]) if os.environ.get("TINYSPEAK_WORKER_PARENT") else None
+        Worker().run_forever(parent=parent)
     except KeyboardInterrupt:
         pass
 

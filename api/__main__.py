@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import threading
@@ -28,7 +29,8 @@ def main() -> None:
 
     worker = None
     if not args.no_worker:
-        worker = subprocess.Popen([sys.executable, "-m", "api.worker"], cwd=REPO)
+        env = {**os.environ, "TINYSPEAK_WORKER_PARENT": str(os.getpid())}
+        worker = subprocess.Popen([sys.executable, "-m", "api.worker"], cwd=REPO, env=env)
     url = f"http://{args.host}:{args.port}/"
     if not WEB_OUT.exists():
         print("Aviso: web/out no existe. Compilá el front end (cd web && npm run build) "
