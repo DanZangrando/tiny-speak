@@ -1,0 +1,1420 @@
+{
+  "version": "1.0.0",
+  "created": "2026-11-23T17:00:53",
+  "reference": "WikiPron (broad, filtered)",
+  "files": {
+    "es": "spa_latn_la_broad_filtered.tsv",
+    "fr": "fra_latn_broad_filtered.tsv",
+    "en": "eng_latn_us_broad_filtered.tsv"
+  },
+  "mapping_table": {
+    "common": {
+      "strip": [
+        "͡",
+        "‿",
+        "ˈ",
+        "ˌ",
+        "."
+      ],
+      "unit": {
+        "g": "ɡ"
+      }
+    },
+    "es": {
+      "strip": [
+        "ː"
+      ],
+      "unit": {
+        "β": "b",
+        "ð": "d",
+        "ɣ": "ɡ",
+        "ŋ": "n",
+        "w̝": "w",
+        "ʎ": "ʝ",
+        "ɟʝ": "ʝ"
+      },
+      "seq": {}
+    },
+    "fr": {
+      "strip": [
+        "ː"
+      ],
+      "unit": {
+        "r": "ʁ"
+      },
+      "seq": {}
+    },
+    "en": {
+      "strip": [
+        "ː"
+      ],
+      "unit": {
+        "ɜ": "ɝ",
+        "l̩": "ə l",
+        "n̩": "ə n",
+        "m̩": "ə m",
+        "ʍ": "w",
+        "ɫ": "l",
+        "ɒ": "ɑ",
+        "ɾ": "t",
+        "e": "eɪ",
+        "o": "oʊ",
+        "ɪ̯": "",
+        "ʊ̯": "",
+        "ɝ˞": "ɝ"
+      },
+      "seq": {
+        "a ɪ̯": "aɪ",
+        "a ɪ": "aɪ",
+        "e ɪ̯": "eɪ",
+        "e ɪ": "eɪ",
+        "o ʊ̯": "oʊ",
+        "o ʊ": "oʊ",
+        "a ʊ̯": "aʊ",
+        "a ʊ": "aʊ",
+        "ɔ ɪ̯": "ɔɪ",
+        "ɔ ɪ": "ɔɪ",
+        "ə ʊ": "oʊ",
+        "d ʒ": "dʒ",
+        "t ʃ": "tʃ"
+      }
+    }
+  },
+  "method": "Distancia de edición entre la transcripción normalizada y la variante de WikiPron más cercana (mapeada); error por fonema = Σ distancias / Σ largo de la referencia.",
+  "provenance": {
+    "commit": "a1f85b2b62be40bdfd785e202d160150ca2f85ec",
+    "branch": "nextjs-migration",
+    "dirty": true,
+    "inputs": {
+      "wordfreq": "3.1.1",
+      "espeak_ng": "1.52.0",
+      "wikipron_sha256": {
+        "es": "d6d5b101b97c37401c901afa6ec5a3415f0c7d59f5d09ed9eeed6b319e897200",
+        "fr": "6f0fe8d7a50f4eb494eb478e5673cb72542484dccd048f46f3b12f75f4d51628",
+        "en": "b37fdf124df5cc77b56264fabc05e5dab70d1ad33edd696d1a377f361f4f0a95"
+      },
+      "code_sha256": {
+        "utils/ipa.py": "abd1c49326a744290b0db57a3b5aa37cf7e6fc7ca038f0fb76f62c5b6f60f523",
+        "utils/g2p_align.py": "91e77f032964dbb1e63aba31509f60e70de7d98122c98fb02dfb78bca35df90f",
+        "utils/opacity.py": "033a0641f3a944b251a5b7f0652b9a2e7556d621e7c057a7beed79ec687a732f",
+        "utils/vocab_builder.py": "0aaf28835ce8751f03b85f012ade5dd4675702375e5803c5668e068253d1002c",
+        "scripts/build_lexicon.py": "957e8008a269dfb8e1748dadbacfa043e18a74e4a93a2be57ae6cb918bb0534c"
+      }
+    },
+    "inputs_hash": "c5cfa9dbc2377511338ca967b2ce183076e436497c77f65c82aa5f1d3a7c3409",
+    "params": {
+      "langs": [
+        "es",
+        "fr",
+        "en"
+      ],
+      "voices": {
+        "es": "es-419",
+        "fr": "fr",
+        "en": "en-us"
+      },
+      "n_pool": 3000,
+      "n_vocab": 300,
+      "sizes": [
+        200,
+        50,
+        50
+      ],
+      "n_pseudo": 50,
+      "smd_max": 0.1,
+      "seed": 0,
+      "align": {
+        "max_g": 1,
+        "max_p": 2,
+        "allow_eps": true,
+        "n_iter": 50,
+        "n_restarts": 5,
+        "seed": 0
+      },
+      "bootstrap_B": 2000,
+      "estimator": "miller_madow",
+      "nivel_unidad": "letra",
+      "normalization_version": "1.0.0"
+    }
+  },
+  "langs": {
+    "es": {
+      "vocab": {
+        "n_words": 300,
+        "n_in_wikipron": 255,
+        "phoneme_error_rate": 0.00435,
+        "pct_exact": 98.03922,
+        "top_substitutions_espeak_to_wikipron": {
+          "k→ɡ": 4,
+          "r→ɾ": 1,
+          "m→n": 1
+        },
+        "examples": [
+          {
+            "word": "ser",
+            "espeak": "s e r",
+            "wikipron": "s e ɾ",
+            "ed": 1
+          },
+          {
+            "word": "conflicto",
+            "espeak": "k o m f l i k t o",
+            "wikipron": "k o n f l i ɡ t o",
+            "ed": 2
+          },
+          {
+            "word": "correcto",
+            "espeak": "k o r e k t o",
+            "wikipron": "k o r e ɡ t o",
+            "ed": 1
+          },
+          {
+            "word": "colección",
+            "espeak": "k o l e k s j o n",
+            "wikipron": "k o l e ɡ s j o n",
+            "ed": 1
+          },
+          {
+            "word": "colectivo",
+            "espeak": "k o l e k t i b o",
+            "wikipron": "k o l e ɡ t i b o",
+            "ed": 1
+          }
+        ]
+      },
+      "pool": {
+        "n_words": 3000,
+        "n_in_wikipron": 2484,
+        "phoneme_error_rate": 0.0096,
+        "pct_exact": 94.08213,
+        "top_substitutions_espeak_to_wikipron": {
+          "k→ɡ": 109,
+          "i→j": 10,
+          "u→w": 8,
+          "p→b": 7,
+          "n→m": 3,
+          "m→n": 3,
+          "t→d": 2,
+          "r→ɾ": 1,
+          "i→a": 1,
+          "n→i": 1,
+          "e→n": 1,
+          "w→u": 1,
+          "j→ʝ": 1
+        },
+        "examples": [
+          {
+            "word": "ser",
+            "espeak": "s e r",
+            "wikipron": "s e ɾ",
+            "ed": 1
+          },
+          {
+            "word": "aunque",
+            "espeak": "a u n k e",
+            "wikipron": "a w n k e",
+            "ed": 1
+          },
+          {
+            "word": "luego",
+            "espeak": "l u e ɡ o",
+            "wikipron": "l w e ɡ o",
+            "ed": 1
+          },
+          {
+            "word": "proyecto",
+            "espeak": "p ɾ o ʝ e k t o",
+            "wikipron": "p ɾ o ʝ e ɡ t o",
+            "ed": 1
+          },
+          {
+            "word": "respecto",
+            "espeak": "r e s p e k t o",
+            "wikipron": "r e s p e ɡ t o",
+            "ed": 1
+          },
+          {
+            "word": "existe",
+            "espeak": "e k s i s t e",
+            "wikipron": "e ɡ s i s t e",
+            "ed": 1
+          },
+          {
+            "word": "octubre",
+            "espeak": "o k t u b ɾ e",
+            "wikipron": "o ɡ t u b ɾ e",
+            "ed": 1
+          },
+          {
+            "word": "actual",
+            "espeak": "a k t w a l",
+            "wikipron": "a ɡ t w a l",
+            "ed": 1
+          },
+          {
+            "word": "elecciones",
+            "espeak": "e l e k s j o n e s",
+            "wikipron": "e l e ɡ s j o n e s",
+            "ed": 1
+          },
+          {
+            "word": "dirección",
+            "espeak": "d i ɾ e k s j o n",
+            "wikipron": "d i ɾ e ɡ s j o n",
+            "ed": 1
+          },
+          {
+            "word": "experiencia",
+            "espeak": "e k s p e ɾ j e n s j a",
+            "wikipron": "e s p e ɾ j e n s j a",
+            "ed": 1
+          },
+          {
+            "word": "producción",
+            "espeak": "p ɾ o d u k s j o n",
+            "wikipron": "p ɾ o d u ɡ s j o n",
+            "ed": 1
+          },
+          {
+            "word": "acción",
+            "espeak": "a k s j o n",
+            "wikipron": "a ɡ s j o n",
+            "ed": 1
+          },
+          {
+            "word": "septiembre",
+            "espeak": "s e p t j e m b ɾ e",
+            "wikipron": "s e b t j e m b ɾ e",
+            "ed": 1
+          },
+          {
+            "word": "director",
+            "espeak": "d i ɾ e k t o ɾ",
+            "wikipron": "d i ɾ e ɡ t o ɾ",
+            "ed": 1
+          },
+          {
+            "word": "prueba",
+            "espeak": "p ɾ u e b a",
+            "wikipron": "p ɾ w e b a",
+            "ed": 1
+          },
+          {
+            "word": "éxito",
+            "espeak": "e k s i t o",
+            "wikipron": "e ɡ s i t o",
+            "ed": 1
+          },
+          {
+            "word": "actividades",
+            "espeak": "a k t i b i d a d e s",
+            "wikipron": "a ɡ t i b i d a d e s",
+            "ed": 1
+          },
+          {
+            "word": "ex",
+            "espeak": "e k s",
+            "wikipron": "e ɡ s",
+            "ed": 1
+          },
+          {
+            "word": "luis",
+            "espeak": "l u i s",
+            "wikipron": "l w i s",
+            "ed": 1
+          },
+          {
+            "word": "fútbol",
+            "espeak": "f u t b o l",
+            "wikipron": "f u d b o l",
+            "ed": 1
+          },
+          {
+            "word": "acceso",
+            "espeak": "a k s e s o",
+            "wikipron": "a ɡ s e s o",
+            "ed": 1
+          },
+          {
+            "word": "acciones",
+            "espeak": "a k s j o n e s",
+            "wikipron": "a ɡ s j o n e s",
+            "ed": 1
+          },
+          {
+            "word": "actividad",
+            "espeak": "a k t i b i d a d",
+            "wikipron": "a ɡ t i b i d a d",
+            "ed": 1
+          },
+          {
+            "word": "construcción",
+            "espeak": "k o n s t ɾ u k s j o n",
+            "wikipron": "k o n s t ɾ u ɡ s j o n",
+            "ed": 1
+          },
+          {
+            "word": "sector",
+            "espeak": "s e k t o ɾ",
+            "wikipron": "s e ɡ t o ɾ",
+            "ed": 1
+          },
+          {
+            "word": "conmigo",
+            "espeak": "k o n m i ɡ o",
+            "wikipron": "k o m m i ɡ o",
+            "ed": 1
+          },
+          {
+            "word": "actualmente",
+            "espeak": "a k t w a l m e n t e",
+            "wikipron": "a ɡ t w a l m e n t e",
+            "ed": 1
+          },
+          {
+            "word": "sexo",
+            "espeak": "s e k s o",
+            "wikipron": "s e ɡ s o",
+            "ed": 1
+          },
+          {
+            "word": "texto",
+            "espeak": "t e k s t o",
+            "wikipron": "t e ɡ s t o",
+            "ed": 1
+          },
+          {
+            "word": "efecto",
+            "espeak": "e f e k t o",
+            "wikipron": "e f e ɡ t o",
+            "ed": 1
+          },
+          {
+            "word": "industria",
+            "espeak": "i n d u s t ɾ i a",
+            "wikipron": "i n d u s t ɾ j a",
+            "ed": 1
+          },
+          {
+            "word": "victoria",
+            "espeak": "b i k t o ɾ j a",
+            "wikipron": "b i ɡ t o ɾ j a",
+            "ed": 1
+          },
+          {
+            "word": "protección",
+            "espeak": "p ɾ o t e k s j o n",
+            "wikipron": "p ɾ o t e ɡ s j o n",
+            "ed": 1
+          },
+          {
+            "word": "pruebas",
+            "espeak": "p ɾ u e b a s",
+            "wikipron": "p ɾ w e b a s",
+            "ed": 1
+          },
+          {
+            "word": "acto",
+            "espeak": "a k t o",
+            "wikipron": "a ɡ t o",
+            "ed": 1
+          },
+          {
+            "word": "directamente",
+            "espeak": "d i ɾ e k t a m e n t e",
+            "wikipron": "d i ɾ e ɡ t a m e n t e",
+            "ed": 1
+          },
+          {
+            "word": "doctor",
+            "espeak": "d o k t o ɾ",
+            "wikipron": "d o ɡ t o ɾ",
+            "ed": 1
+          },
+          {
+            "word": "perfecto",
+            "espeak": "p e ɾ f e k t o",
+            "wikipron": "p e ɾ f e ɡ t o",
+            "ed": 1
+          },
+          {
+            "word": "opción",
+            "espeak": "o p s j o n",
+            "wikipron": "o b s j o n",
+            "ed": 1
+          }
+        ]
+      }
+    },
+    "fr": {
+      "vocab": {
+        "n_words": 300,
+        "n_in_wikipron": 273,
+        "phoneme_error_rate": 0.02245,
+        "pct_exact": 89.01099,
+        "top_substitutions_espeak_to_wikipron": {
+          "o→ɔ": 20,
+          "y→ɥ": 5,
+          "ɛ→e": 1
+        },
+        "examples": [
+          {
+            "word": "société",
+            "espeak": "s o s j e t e",
+            "wikipron": "s ɔ s j e t e",
+            "ed": 1
+          },
+          {
+            "word": "production",
+            "espeak": "p ʁ o d y k s j ɔ̃",
+            "wikipron": "p ʁ ɔ d y k s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "social",
+            "espeak": "s o s j a l",
+            "wikipron": "s ɔ s j a l",
+            "ed": 1
+          },
+          {
+            "word": "puisque",
+            "espeak": "p y i s k ə",
+            "wikipron": "p ɥ i s k",
+            "ed": 2
+          },
+          {
+            "word": "modèle",
+            "espeak": "m o d ɛ l",
+            "wikipron": "m ɔ d ɛ l",
+            "ed": 1
+          },
+          {
+            "word": "solution",
+            "espeak": "s o l y s j ɔ̃",
+            "wikipron": "s ɔ l y s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "probablement",
+            "espeak": "p ʁ o b a b l ə m ɑ̃",
+            "wikipron": "p ʁ ɔ b a b l ə m ɑ̃",
+            "ed": 1
+          },
+          {
+            "word": "protection",
+            "espeak": "p ʁ o t ɛ k s j ɔ̃",
+            "wikipron": "p ʁ ɔ t ɛ k s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "volonté",
+            "espeak": "v o l ɔ̃ t e",
+            "wikipron": "v ɔ l ɔ̃ t e",
+            "ed": 1
+          },
+          {
+            "word": "propriété",
+            "espeak": "p ʁ ɔ p ʁ i e t e",
+            "wikipron": "p ʁ ɔ p ʁ i j e t e",
+            "ed": 1
+          },
+          {
+            "word": "bruit",
+            "espeak": "b ʁ y i",
+            "wikipron": "b ʁ ɥ i",
+            "ed": 1
+          },
+          {
+            "word": "robert",
+            "espeak": "ʁ o b ɛ ʁ",
+            "wikipron": "ʁ ɔ b ɛ ʁ",
+            "ed": 1
+          },
+          {
+            "word": "obtenu",
+            "espeak": "ɔ b t n y",
+            "wikipron": "ɔ p t ə n y",
+            "ed": 2
+          },
+          {
+            "word": "profiter",
+            "espeak": "p ʁ o f i t e",
+            "wikipron": "p ʁ ɔ f i t e",
+            "ed": 1
+          },
+          {
+            "word": "mobile",
+            "espeak": "m o b i l",
+            "wikipron": "m ɔ b i l",
+            "ed": 1
+          },
+          {
+            "word": "blessé",
+            "espeak": "b l ɛ s e",
+            "wikipron": "b l e s e",
+            "ed": 1
+          },
+          {
+            "word": "aspect",
+            "espeak": "a s p ɛ k t",
+            "wikipron": "a s p ɛ",
+            "ed": 2
+          },
+          {
+            "word": "profil",
+            "espeak": "p ʁ o f i l",
+            "wikipron": "p ʁ ɔ f i l",
+            "ed": 1
+          },
+          {
+            "word": "original",
+            "espeak": "o ʁ i ʒ i n a l",
+            "wikipron": "ɔ ʁ i ʒ i n a l",
+            "ed": 1
+          },
+          {
+            "word": "réduit",
+            "espeak": "ʁ e d y i",
+            "wikipron": "ʁ e d ɥ i",
+            "ed": 1
+          },
+          {
+            "word": "joli",
+            "espeak": "ʒ o l i",
+            "wikipron": "ʒ ɔ l i",
+            "ed": 1
+          },
+          {
+            "word": "manuel",
+            "espeak": "m a n y ɛ l",
+            "wikipron": "m a n ɥ ɛ l",
+            "ed": 1
+          },
+          {
+            "word": "actualité",
+            "espeak": "a k t y a l i t e",
+            "wikipron": "a k t ɥ a l i t e",
+            "ed": 1
+          },
+          {
+            "word": "solide",
+            "espeak": "s o l i d",
+            "wikipron": "s ɔ l i d",
+            "ed": 1
+          },
+          {
+            "word": "autorisation",
+            "espeak": "o t o ʁ i z a s j ɔ̃",
+            "wikipron": "o t ɔ ʁ i z a s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "détruire",
+            "espeak": "d e t ʁ y i ʁ",
+            "wikipron": "d e t ʁ ɥ i ʁ",
+            "ed": 1
+          },
+          {
+            "word": "coopération",
+            "espeak": "k ɔ o p e ʁ a s j ɔ̃",
+            "wikipron": "k ɔ ɔ p e ʁ a s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "électronique",
+            "espeak": "e l ɛ k t ʁ o n i k",
+            "wikipron": "e l ɛ k t ʁ ɔ n i k",
+            "ed": 1
+          },
+          {
+            "word": "régional",
+            "espeak": "ʁ e ʒ j o n a l",
+            "wikipron": "ʁ e ʒ j ɔ n a l",
+            "ed": 1
+          },
+          {
+            "word": "solidarité",
+            "espeak": "s o l i d a ʁ i t e",
+            "wikipron": "s ɔ l i d a ʁ i t e",
+            "ed": 1
+          }
+        ]
+      },
+      "pool": {
+        "n_words": 3000,
+        "n_in_wikipron": 2544,
+        "phoneme_error_rate": 0.02234,
+        "pct_exact": 90.05503,
+        "top_substitutions_espeak_to_wikipron": {
+          "o→ɔ": 163,
+          "y→ɥ": 44,
+          "ø→œ": 9,
+          "ɔ→o": 6,
+          "y→w": 5,
+          "ɛ→e": 5,
+          "b→p": 2,
+          "e→ɛ": 2,
+          "i→j": 1,
+          "a→ɑ": 1,
+          "n→ɲ": 1
+        },
+        "examples": [
+          {
+            "word": "qu",
+            "espeak": "k",
+            "wikipron": "k y",
+            "ed": 1
+          },
+          {
+            "word": "lui",
+            "espeak": "l y i",
+            "wikipron": "l w i",
+            "ed": 1
+          },
+          {
+            "word": "suis",
+            "espeak": "s y i",
+            "wikipron": "s ɥ i",
+            "ed": 1
+          },
+          {
+            "word": "rien",
+            "espeak": "ʁ i ɛ̃",
+            "wikipron": "ʁ j ɛ̃",
+            "ed": 1
+          },
+          {
+            "word": "votre",
+            "espeak": "v o t ʁ",
+            "wikipron": "v ɔ t ʁ",
+            "ed": 1
+          },
+          {
+            "word": "depuis",
+            "espeak": "d ə p y i",
+            "wikipron": "d ə p w i",
+            "ed": 1
+          },
+          {
+            "word": "notre",
+            "espeak": "n o t ʁ",
+            "wikipron": "n ɔ t ʁ",
+            "ed": 1
+          },
+          {
+            "word": "quelques",
+            "espeak": "k ɛ l k ə",
+            "wikipron": "k ɛ l k",
+            "ed": 1
+          },
+          {
+            "word": "chose",
+            "espeak": "ʃ ɔ z",
+            "wikipron": "ʃ o z",
+            "ed": 1
+          },
+          {
+            "word": "puis",
+            "espeak": "p y i",
+            "wikipron": "p ɥ i",
+            "ed": 1
+          },
+          {
+            "word": "moment",
+            "espeak": "m o m ɑ̃",
+            "wikipron": "m ɔ m ɑ̃",
+            "ed": 1
+          },
+          {
+            "word": "prendre",
+            "espeak": "p ʁ ɑ̃ d ʁ",
+            "wikipron": "p ʁ ɑ̃ d ʁ ə",
+            "ed": 1
+          },
+          {
+            "word": "politique",
+            "espeak": "p o l i t i k",
+            "wikipron": "p ɔ l i t i k",
+            "ed": 1
+          },
+          {
+            "word": "celui",
+            "espeak": "s ə l y i",
+            "wikipron": "s ə l ɥ i",
+            "ed": 1
+          },
+          {
+            "word": "aurait",
+            "espeak": "o ʁ ɛ",
+            "wikipron": "ɔ ʁ ɛ",
+            "ed": 1
+          },
+          {
+            "word": "suite",
+            "espeak": "s y i t",
+            "wikipron": "s ɥ i t",
+            "ed": 1
+          },
+          {
+            "word": "société",
+            "espeak": "s o s j e t e",
+            "wikipron": "s ɔ s j e t e",
+            "ed": 1
+          },
+          {
+            "word": "jean",
+            "espeak": "ʒ ɑ̃",
+            "wikipron": "d ʒ i n",
+            "ed": 3
+          },
+          {
+            "word": "seulement",
+            "espeak": "s ø l m ɑ̃",
+            "wikipron": "s œ l m ɑ̃",
+            "ed": 1
+          },
+          {
+            "word": "peuvent",
+            "espeak": "p ø v",
+            "wikipron": "p œ v",
+            "ed": 1
+          },
+          {
+            "word": "jeune",
+            "espeak": "ʒ ø n",
+            "wikipron": "ʒ œ n",
+            "ed": 1
+          },
+          {
+            "word": "projet",
+            "espeak": "p ʁ o ʒ ɛ",
+            "wikipron": "p ʁ ɔ ʒ ɛ",
+            "ed": 1
+          },
+          {
+            "word": "notamment",
+            "espeak": "n o t a m ɑ̃",
+            "wikipron": "n ɔ t a m ɑ̃",
+            "ed": 1
+          },
+          {
+            "word": "nuit",
+            "espeak": "n y i",
+            "wikipron": "n w i",
+            "ed": 1
+          },
+          {
+            "word": "ensuite",
+            "espeak": "ɑ̃ s y i t",
+            "wikipron": "ɑ̃ s ɥ i t",
+            "ed": 1
+          },
+          {
+            "word": "situation",
+            "espeak": "s i t y a s j ɔ̃",
+            "wikipron": "s i t ɥ a s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "jeunes",
+            "espeak": "ʒ ø n",
+            "wikipron": "ʒ œ n",
+            "ed": 1
+          },
+          {
+            "word": "juin",
+            "espeak": "ʒ y ɛ̃",
+            "wikipron": "ʒ w ɛ̃",
+            "ed": 1
+          },
+          {
+            "word": "police",
+            "espeak": "p o l i s",
+            "wikipron": "p ɔ l i s",
+            "ed": 1
+          },
+          {
+            "word": "presque",
+            "espeak": "p ʁ ɛ s k ə",
+            "wikipron": "p ʁ ɛ s k",
+            "ed": 1
+          },
+          {
+            "word": "époque",
+            "espeak": "e p o k",
+            "wikipron": "e p ɔ k",
+            "ed": 1
+          },
+          {
+            "word": "juillet",
+            "espeak": "ʒ y i j ɛ",
+            "wikipron": "ʒ ɥ i j ɛ",
+            "ed": 1
+          },
+          {
+            "word": "nationale",
+            "espeak": "n a s j o n a l",
+            "wikipron": "n a s j ɔ n a l",
+            "ed": 1
+          },
+          {
+            "word": "population",
+            "espeak": "p o p y l a s j ɔ̃",
+            "wikipron": "p ɔ p y l a s j ɔ̃",
+            "ed": 1
+          },
+          {
+            "word": "produit",
+            "espeak": "p ʁ o d y i",
+            "wikipron": "p ʁ ɔ d ɥ i",
+            "ed": 2
+          },
+          {
+            "word": "propos",
+            "espeak": "p ʁ o p o",
+            "wikipron": "p ʁ ɔ p o",
+            "ed": 1
+          },
+          {
+            "word": "novembre",
+            "espeak": "n o v ɑ̃ b ʁ",
+            "wikipron": "n ɔ v ɑ̃ b ʁ",
+            "ed": 1
+          },
+          {
+            "word": "aurais",
+            "espeak": "o ʁ ɛ",
+            "wikipron": "ɔ ʁ ɛ",
+            "ed": 1
+          },
+          {
+            "word": "origine",
+            "espeak": "o ʁ i ʒ i n",
+            "wikipron": "ɔ ʁ i ʒ i n",
+            "ed": 1
+          },
+          {
+            "word": "février",
+            "espeak": "f e v ʁ i e",
+            "wikipron": "f e v ʁ i j e",
+            "ed": 1
+          }
+        ]
+      }
+    },
+    "en": {
+      "vocab": {
+        "n_words": 300,
+        "n_in_wikipron": 273,
+        "phoneme_error_rate": 0.03077,
+        "pct_exact": 86.44689,
+        "top_substitutions_espeak_to_wikipron": {
+          "ɪ→ə": 7,
+          "ɚ→ə": 6,
+          "ʊ→ə": 4,
+          "ɪ→i": 4,
+          "ə→ɪ": 3,
+          "ɔ→oʊ": 2,
+          "æ→eɪ": 2,
+          "ɔ→ɑ": 2,
+          "ʊ→ɪ": 1,
+          "ɹ→ə": 1,
+          "ʌ→ə": 1,
+          "i→j": 1,
+          "ɛ→ɪ": 1,
+          "s→ɹ": 1,
+          "ə→s": 1
+        },
+        "examples": [
+          {
+            "word": "or",
+            "espeak": "ɔ ɹ",
+            "wikipron": "oʊ ɹ",
+            "ed": 1
+          },
+          {
+            "word": "during",
+            "espeak": "d ʊ ɹ ɹ ɪ ŋ",
+            "wikipron": "d ɪ ə ɹ ɪ ŋ",
+            "ed": 2
+          },
+          {
+            "word": "thanks",
+            "espeak": "θ æ ŋ k s",
+            "wikipron": "θ eɪ ŋ k s",
+            "ed": 1
+          },
+          {
+            "word": "possible",
+            "espeak": "p ɑ s ɪ b ə l",
+            "wikipron": "p ɑ s ə b ə l",
+            "ed": 1
+          },
+          {
+            "word": "natural",
+            "espeak": "n æ tʃ ɚ ɹ ə l",
+            "wikipron": "n æ tʃ ə ɹ ə l",
+            "ed": 1
+          },
+          {
+            "word": "population",
+            "espeak": "p ɑ p j ʊ l eɪ ʃ ə n",
+            "wikipron": "p ɑ p j ə l eɪ ʃ ə n",
+            "ed": 1
+          },
+          {
+            "word": "welcome",
+            "espeak": "w ɛ l k ʌ m",
+            "wikipron": "w ɛ l k ə m",
+            "ed": 1
+          },
+          {
+            "word": "immediately",
+            "espeak": "ɪ m i d ɪ ə t l i",
+            "wikipron": "ə m i d i ə t l i",
+            "ed": 2
+          },
+          {
+            "word": "significant",
+            "espeak": "s ɪ ɡ n ɪ f ɪ k ə n t",
+            "wikipron": "s ɪ ɡ n ɪ f ə k ə n t",
+            "ed": 1
+          },
+          {
+            "word": "sounds",
+            "espeak": "s aʊ n d z",
+            "wikipron": "s aʊ n z",
+            "ed": 1
+          },
+          {
+            "word": "opportunity",
+            "espeak": "ɑ p ɚ t u n ɪ t i",
+            "wikipron": "ɑ p ɚ t u n ə t i",
+            "ed": 1
+          },
+          {
+            "word": "regular",
+            "espeak": "ɹ ɛ ɡ j ʊ l ɚ",
+            "wikipron": "ɹ ɛ ɡ j ə l ɚ",
+            "ed": 1
+          },
+          {
+            "word": "secretary",
+            "espeak": "s ɛ k ɹ ə t ɹ i",
+            "wikipron": "s ɛ k ɹ ə t ɛ ɹ i",
+            "ed": 1
+          },
+          {
+            "word": "opinion",
+            "espeak": "ə p ɪ n i ə n",
+            "wikipron": "ə p ɪ n j ə n",
+            "ed": 1
+          },
+          {
+            "word": "reality",
+            "espeak": "ɹ ɪ æ l ɪ t i",
+            "wikipron": "ɹ i æ l ə t i",
+            "ed": 2
+          },
+          {
+            "word": "medicine",
+            "espeak": "m ɛ d ə s ə n",
+            "wikipron": "m ɛ d ɪ s ɪ n",
+            "ed": 2
+          },
+          {
+            "word": "orders",
+            "espeak": "ɔ ɹ d ɚ z",
+            "wikipron": "oʊ ɹ d ɚ z",
+            "ed": 1
+          },
+          {
+            "word": "forest",
+            "espeak": "f ɔ ɹ ɪ s t",
+            "wikipron": "f ɔ ɹ s t",
+            "ed": 1
+          },
+          {
+            "word": "originally",
+            "espeak": "ɚ ɹ ɪ dʒ ɪ n ə l i",
+            "wikipron": "ə ɹ ɪ dʒ ɪ n ə l i",
+            "ed": 1
+          },
+          {
+            "word": "appropriate",
+            "espeak": "ə p ɹ oʊ p ɹ ɪ ə t",
+            "wikipron": "ə p ɹ oʊ p ɹ i ə t",
+            "ed": 1
+          },
+          {
+            "word": "angry",
+            "espeak": "æ ŋ ɡ ɹ i",
+            "wikipron": "eɪ ŋ ɡ ɹ i",
+            "ed": 1
+          },
+          {
+            "word": "holiday",
+            "espeak": "h ɑ l ɪ d eɪ",
+            "wikipron": "h ɑ l ə d eɪ",
+            "ed": 1
+          },
+          {
+            "word": "studio",
+            "espeak": "s t u d ɪ oʊ",
+            "wikipron": "s t u d i oʊ",
+            "ed": 1
+          },
+          {
+            "word": "considering",
+            "espeak": "k ə n s ɪ d ɚ ɹ ɪ ŋ",
+            "wikipron": "k ə n s ɪ d ə ɹ ɪ ŋ",
+            "ed": 1
+          },
+          {
+            "word": "coverage",
+            "espeak": "k ʌ v ɚ ɹ ɪ dʒ",
+            "wikipron": "k ʌ v ə ɹ ɪ dʒ",
+            "ed": 1
+          },
+          {
+            "word": "estimated",
+            "espeak": "ɛ s t ɪ m eɪ t ɪ d",
+            "wikipron": "ɛ s t ə m eɪ t ɪ d",
+            "ed": 1
+          },
+          {
+            "word": "accurate",
+            "espeak": "æ k j ʊ ɹ ə t",
+            "wikipron": "æ k j ə ɹ ɪ t",
+            "ed": 2
+          },
+          {
+            "word": "exclusive",
+            "espeak": "ɛ k s k l u s ɪ v",
+            "wikipron": "ɪ k s k l u s ɪ v",
+            "ed": 1
+          },
+          {
+            "word": "circle",
+            "espeak": "s ɝ k ə l",
+            "wikipron": "s ɝ ɹ k ə l",
+            "ed": 1
+          },
+          {
+            "word": "experiences",
+            "espeak": "ɛ k s p i ə ɹ ɪ ə n s ɪ z",
+            "wikipron": "ɪ k s p ɪ ɹ i ə n s ɪ z",
+            "ed": 4
+          },
+          {
+            "word": "personality",
+            "espeak": "p ɝ s ə n æ l ɪ t i",
+            "wikipron": "p ɝ ɹ s ə n æ l t i",
+            "ed": 2
+          },
+          {
+            "word": "regularly",
+            "espeak": "ɹ ɛ ɡ j ʊ l ɚ l i",
+            "wikipron": "ɹ ɛ ɡ j ə l ɚ l i",
+            "ed": 1
+          },
+          {
+            "word": "swear",
+            "espeak": "s w ɛ ɹ",
+            "wikipron": "s w ɛ ɚ",
+            "ed": 1
+          },
+          {
+            "word": "contemporary",
+            "espeak": "k ə n t ɛ m p ɚ ɹ ɛ ɹ i",
+            "wikipron": "k ə n t ɛ m p ə ɹ ɛ ɹ i",
+            "ed": 1
+          },
+          {
+            "word": "monster",
+            "espeak": "m ɔ n s t ɚ",
+            "wikipron": "m ɑ n s t ɚ",
+            "ed": 1
+          },
+          {
+            "word": "wanting",
+            "espeak": "w ɔ n t ɪ ŋ",
+            "wikipron": "w ɑ n t ɪ ŋ",
+            "ed": 1
+          },
+          {
+            "word": "temporary",
+            "espeak": "t ɛ m p ɚ ɹ ɛ ɹ i",
+            "wikipron": "t ɛ m p ə ɹ ɛ ɹ i",
+            "ed": 1
+          }
+        ]
+      },
+      "pool": {
+        "n_words": 3000,
+        "n_in_wikipron": 2815,
+        "phoneme_error_rate": 0.02585,
+        "pct_exact": 88.38366,
+        "top_substitutions_espeak_to_wikipron": {
+          "ɚ→ə": 47,
+          "ɪ→ə": 44,
+          "ɪ→i": 36,
+          "ɔ→oʊ": 24,
+          "ɛ→ɪ": 22,
+          "ɹ→ɚ": 17,
+          "ə→ɪ": 8,
+          "ŋ→n": 7,
+          "ʊ→ə": 7,
+          "ɔ→ɑ": 6,
+          "u→ə": 6,
+          "ɚ→ɹ": 6,
+          "æ→eɪ": 5,
+          "ɑ→ɔ": 5,
+          "i→j": 4
+        },
+        "examples": [
+          {
+            "word": "or",
+            "espeak": "ɔ ɹ",
+            "wikipron": "oʊ ɹ",
+            "ed": 1
+          },
+          {
+            "word": "their",
+            "espeak": "ð ɛ ɹ",
+            "wikipron": "ð ɑ ɹ",
+            "ed": 1
+          },
+          {
+            "word": "first",
+            "espeak": "f ɝ s t",
+            "wikipron": "f ɚ s t",
+            "ed": 1
+          },
+          {
+            "word": "where",
+            "espeak": "w ɛ ɹ",
+            "wikipron": "w ɛ ɚ",
+            "ed": 1
+          },
+          {
+            "word": "here",
+            "espeak": "h ɪ ɹ",
+            "wikipron": "h i ɚ",
+            "ed": 2
+          },
+          {
+            "word": "year",
+            "espeak": "j ɪ ɹ",
+            "wikipron": "j i ɹ",
+            "ed": 1
+          },
+          {
+            "word": "before",
+            "espeak": "b ɪ f ɔ ɹ",
+            "wikipron": "b ɪ f oʊ ɹ",
+            "ed": 1
+          },
+          {
+            "word": "around",
+            "espeak": "ɚ ɹ aʊ n d",
+            "wikipron": "ə ɹ aʊ n d",
+            "ed": 1
+          },
+          {
+            "word": "during",
+            "espeak": "d ʊ ɹ ɹ ɪ ŋ",
+            "wikipron": "d ɪ ə ɹ ɪ ŋ",
+            "ed": 2
+          },
+          {
+            "word": "family",
+            "espeak": "f æ m ɪ l i",
+            "wikipron": "f æ m l i",
+            "ed": 1
+          },
+          {
+            "word": "business",
+            "espeak": "b ɪ z n ə s",
+            "wikipron": "b ɪ z n ɪ s",
+            "ed": 1
+          },
+          {
+            "word": "care",
+            "espeak": "k ɛ ɹ",
+            "wikipron": "k ɛ ɚ",
+            "ed": 1
+          },
+          {
+            "word": "anything",
+            "espeak": "ɛ n ɪ θ ɪ ŋ",
+            "wikipron": "ɛ n i θ ɪ ŋ",
+            "ed": 1
+          },
+          {
+            "word": "person",
+            "espeak": "p ɝ s ə n",
+            "wikipron": "p ɝ ɹ s ə n",
+            "ed": 1
+          },
+          {
+            "word": "everything",
+            "espeak": "ɛ v ɹ ɪ θ ɪ ŋ",
+            "wikipron": "ɛ v ɹ i θ ɪ ŋ",
+            "ed": 1
+          },
+          {
+            "word": "four",
+            "espeak": "f ɔ ɹ",
+            "wikipron": "f oʊ ɹ",
+            "ed": 1
+          },
+          {
+            "word": "support",
+            "espeak": "s ə p ɔ ɹ t",
+            "wikipron": "s ə p oʊ ɹ t",
+            "ed": 1
+          },
+          {
+            "word": "order",
+            "espeak": "ɔ ɹ d ɚ",
+            "wikipron": "oʊ ɹ d ɚ",
+            "ed": 1
+          },
+          {
+            "word": "thank",
+            "espeak": "θ æ ŋ k",
+            "wikipron": "θ eɪ ŋ k",
+            "ed": 1
+          },
+          {
+            "word": "everyone",
+            "espeak": "ɛ v ɹ ɪ w ʌ n",
+            "wikipron": "ɛ v ɹ i w ʌ n",
+            "ed": 1
+          },
+          {
+            "word": "general",
+            "espeak": "dʒ ɛ n ɚ ɹ ə l",
+            "wikipron": "dʒ ɛ n ə ɹ ə l",
+            "ed": 1
+          },
+          {
+            "word": "thanks",
+            "espeak": "θ æ ŋ k s",
+            "wikipron": "θ eɪ ŋ k s",
+            "ed": 1
+          },
+          {
+            "word": "video",
+            "espeak": "v ɪ d ɪ oʊ",
+            "wikipron": "v ɪ d i oʊ",
+            "ed": 1
+          },
+          {
+            "word": "office",
+            "espeak": "ɑ f ɪ s",
+            "wikipron": "ɔ f ɪ s",
+            "ed": 1
+          },
+          {
+            "word": "history",
+            "espeak": "h ɪ s t ɚ ɹ i",
+            "wikipron": "h ɪ s t ə ɹ i",
+            "ed": 1
+          },
+          {
+            "word": "research",
+            "espeak": "ɹ ɪ s ɝ tʃ",
+            "wikipron": "ɹ i s ɝ tʃ",
+            "ed": 1
+          },
+          {
+            "word": "anyone",
+            "espeak": "ɛ n ɪ w ʌ n",
+            "wikipron": "ɛ n i w ʌ n",
+            "ed": 1
+          },
+          {
+            "word": "girl",
+            "espeak": "ɡ ɝ l",
+            "wikipron": "ɡ ɝ ɹ l",
+            "ed": 1
+          },
+          {
+            "word": "air",
+            "espeak": "ɛ ɹ",
+            "wikipron": "eɪ ɹ",
+            "ed": 1
+          },
+          {
+            "word": "yeah",
+            "espeak": "j ɛ h",
+            "wikipron": "j ɛ",
+            "ed": 1
+          },
+          {
+            "word": "possible",
+            "espeak": "p ɑ s ɪ b ə l",
+            "wikipron": "p ɑ s ə b ə l",
+            "ed": 1
+          },
+          {
+            "word": "wanted",
+            "espeak": "w ɔ n t ɪ d",
+            "wikipron": "w ɑ n t ɪ d",
+            "ed": 1
+          },
+          {
+            "word": "community",
+            "espeak": "k ə m j u n ɪ t i",
+            "wikipron": "k ə m j u n ə t i",
+            "ed": 1
+          },
+          {
+            "word": "north",
+            "espeak": "n ɔ ɹ θ",
+            "wikipron": "n oʊ ɹ θ",
+            "ed": 1
+          },
+          {
+            "word": "million",
+            "espeak": "m ɪ l i ə n",
+            "wikipron": "m ɪ l j ə n",
+            "ed": 1
+          },
+          {
+            "word": "report",
+            "espeak": "ɹ ɪ p ɔ ɹ t",
+            "wikipron": "ɹ ɪ p oʊ ɹ t",
+            "ed": 1
+          },
+          {
+            "word": "third",
+            "espeak": "θ ɝ d",
+            "wikipron": "θ ɚ d",
+            "ed": 1
+          },
+          {
+            "word": "turn",
+            "espeak": "t ɝ n",
+            "wikipron": "t ɝ ɹ n",
+            "ed": 1
+          },
+          {
+            "word": "education",
+            "espeak": "ɛ dʒ u k eɪ ʃ ə n",
+            "wikipron": "ɛ dʒ ə k eɪ ʃ ə n",
+            "ed": 1
+          },
+          {
+            "word": "example",
+            "espeak": "ɛ ɡ z æ m p ə l",
+            "wikipron": "ə ɡ z æ m p ə l",
+            "ed": 1
+          }
+        ]
+      }
+    }
+  }
+}

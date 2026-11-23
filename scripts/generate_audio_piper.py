@@ -1,0 +1,326 @@
+"""Genera el audio de un idioma con Piper: palabras, pseudopalabras y cortes de fonema (F2).
+
+Entrada (contrato con F1):
+  data/lexicon/<lang>/vocab.tsv        word_id, word, phonemes, n_letters, n_phonemes, zipf, split
+  data/lexicon/<lang>/pseudowords.tsv  pseudo_id, spelling, phonemes, n_letters, n_phonemes
+  (phonemes = IPA normalizado separado por espacios, sin acento)
+Voces: data/voices/registry.json (habilitadas, del idioma) menos las que fallan el filtro de
+calidad (experiments/voices/quality.json).
+
+Para cada unidad y voz: N variaciones (noise_scale, noise_w_scale, length_scale con semilla).
+Las palabras de train además se cortan en fonemas (con todas las voces: `voice_role` en el
+índice separa el test de hablante no visto) y en silencio inicial/final.
+Escribe con utils/audio_store (data/audios/<lang>/{words,pseudowords,phonemes}/).
+Validación por corrida (opcional, GPU si hay): error de límites contra wav2vec2 sobre una
+muestra de palabras (`--validate-n`).
+
+Ejemplo de prueba:
+  .venv/bin/python scripts/generate_audio_piper.py --lang es \
+      --vocab tests/fixtures/lexicon/es/vocab.tsv --pseudowords tests/fixtures/lexicon/es/pseudowords.tsv \
+      --out-root /tmp/audios --variations 2 --max-voices 2 --limit 10 --validate-n 10
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import subprocess
+import sys
+import time
+from collections import Counter, defaultdict
+from datetime import datetime
+from importlib import metadata
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from utils.audio_store import AudioStore, clear, phoneme_unit_id  # noqa: E402
+from utils.piper_synth import (  # noqa: E402
+    DEFAULT_RANGES, QUALITY_THRESHOLDS, REGISTRY_PATH, STRESS_MODES, VOICES_DIR, PiperSynth,
+    extract_cut, is_quiet, load_registry, plan_cuts, sample_variations, voices_for,
+)
+
+QUALITY_PATH = ROOT / "experiments" / "voices" / "quality.json"
+
+
+def read_tsv(path):
+    with open(path, newline="", encoding="utf8") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def git_commit() -> str:
+    try:
+        c = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = subprocess.call(["git", "diff", "--quiet"], cwd=ROOT) != 0
+        return c + ("+cambios" if dirty else "")
+    except Exception:
+        return "desconocido"
+
+
+def versions() -> dict:
+    out = {}
+    for pkg in ("piper-tts", "onnxruntime", "numpy", "soundfile"):
+        try:
+            out[pkg] = metadata.version(pkg)
+        except metadata.PackageNotFoundError:
+            out[pkg] = None
+    return out
+
+
+def load_units_map(lang: str, path: str | None) -> dict | None:
+    """Mapa fonema → id ASCII de data/lexicon/<lang>/units.json.
+
+    Acepta `phonemes` como lista [{"id", "ipa", ...}] (formato de F1) o como dict {ipa: id}."""
+    p = Path(path) if path else ROOT / "data" / "lexicon" / lang / "units.json"
+    if not p.exists():
+        return None
+    d = json.loads(p.read_text(encoding="utf8"))
+    m = d.get("phonemes") if isinstance(d, dict) else None
+    if isinstance(m, list) and all(isinstance(x, dict) and "id" in x and "ipa" in x for x in m):
+        m = {x["ipa"]: x["id"] for x in m}
+    if isinstance(m, dict) and all(isinstance(v, str) for v in m.values()):
+        return m
+    print(f"aviso: {p} no trae 'phonemes' como [{{id, ipa}}] o {{ipa: id}}; uso ids ph_<hex>", file=sys.stderr)
+    return None
+
+
+def select_voices(lang, args):
+    reg = load_registry(args.registry)
+    vs = voices_for(lang, registry=reg)
+    roles = set(args.roles.split(","))
+    vs = [v for v in vs if v.role in roles]
+    if args.voices:
+        want = set(args.voices.split(","))
+        vs = [v for v in vs if v.voice_id in want]
+    rejected = []
+    if not args.ignore_quality and Path(args.quality).exists():
+        q = {r["voice_id"]: r for r in json.loads(Path(args.quality).read_text())["voces"]}
+        keep = []
+        for v in vs:
+            r = q.get(v.voice_id)
+            if r is not None and not r["pass"]:
+                rejected.append({"voice_id": v.voice_id, "reasons": r["reasons"]})
+            else:
+                keep.append(v)
+        vs = keep
+    if args.max_voices:
+        vs = vs[: args.max_voices]
+    return vs, rejected
+
+
+def stats(xs):
+    if not xs:
+        return {"n": 0}
+    a = np.asarray(xs, float)
+    return {"n": int(a.size), "min": round(float(a.min()), 1), "mediana": round(float(np.median(a)), 1),
+            "p95": round(float(np.percentile(a, 95)), 1), "max": round(float(a.max()), 1)}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--lang", required=True, choices=["es", "fr", "en"])
+    ap.add_argument("--vocab", help="vocab.tsv (defecto data/lexicon/<lang>/vocab.tsv)")
+    ap.add_argument("--pseudowords", help="pseudowords.tsv (defecto data/lexicon/<lang>/pseudowords.tsv)")
+    ap.add_argument("--out-root", default=str(ROOT / "data" / "audios"))
+    ap.add_argument("--registry", default=str(REGISTRY_PATH))
+    ap.add_argument("--quality", default=str(QUALITY_PATH))
+    ap.add_argument("--ignore-quality", action="store_true", help="no descartar voces que fallan el filtro")
+    ap.add_argument("--voices-dir", default=str(VOICES_DIR))
+    ap.add_argument("--roles", default="train,test")
+    ap.add_argument("--voices", help="lista de voice_id separados por coma")
+    ap.add_argument("--max-voices", type=int, default=0, help="usar sólo las primeras N voces (pruebas)")
+    ap.add_argument("--variations", type=int, default=5, help="variaciones por voz y unidad")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--noise-scale", type=float, nargs=2, default=DEFAULT_RANGES["noise_scale"],
+                    help="rango, como factor del valor por defecto de la voz")
+    ap.add_argument("--noise-w-scale", type=float, nargs=2, default=DEFAULT_RANGES["noise_w_scale"],
+                    help="rango, como factor del valor por defecto de la voz")
+    ap.add_argument("--length-scale", type=float, nargs=2, default=DEFAULT_RANGES["length_scale"],
+                    help="rango absoluto")
+    ap.add_argument("--stress", choices=STRESS_MODES, default="espeak")
+    ap.add_argument("--margin-ms", type=float, default=20.0)
+    ap.add_argument("--min-dur-ms", type=float, default=60.0)
+    ap.add_argument("--pad-mode", choices=["ceros", "contexto"], default="ceros")
+    ap.add_argument("--no-silence", action="store_true", help="no cortar la clase silencio")
+    ap.add_argument("--silence-max-ms", type=float, default=200.0)
+    ap.add_argument("--silence-max-rel-db", type=float, default=-25.0,
+                    help="un corte de silencio se descarta si no está este nivel por debajo de la palabra")
+    ap.add_argument("--units-json", help="mapa de ids de fonema (defecto data/lexicon/<lang>/units.json)")
+    ap.add_argument("--limit", type=int, default=0, help="sólo las primeras N palabras y N pseudopalabras")
+    ap.add_argument("--kinds", default="words,pseudowords")
+    ap.add_argument("--clear", action="store_true", help="borrar <lang>/<kind> antes de escribir")
+    ap.add_argument("--validate-n", type=int, default=20, help="palabras para validar con wav2vec2 (0 = no)")
+    ap.add_argument("--device", default=None)
+    args = ap.parse_args(argv)
+
+    lang = args.lang
+    t0 = time.time()
+    vocab_path = Path(args.vocab or ROOT / "data" / "lexicon" / lang / "vocab.tsv")
+    pseudo_path = Path(args.pseudowords or ROOT / "data" / "lexicon" / lang / "pseudowords.tsv")
+    kinds = args.kinds.split(",")
+    words = read_tsv(vocab_path) if "words" in kinds else []
+    pseudos = read_tsv(pseudo_path) if "pseudowords" in kinds and pseudo_path.exists() else []
+    if args.limit:
+        words, pseudos = words[: args.limit], pseudos[: args.limit]
+
+    voices, rejected = select_voices(lang, args)
+    if not voices:
+        sys.exit(f"no hay voces habilitadas para {lang}")
+    print(f"[{lang}] voces: {[v.voice_id for v in voices]}; descartadas por calidad: {rejected}")
+
+    root = Path(args.out_root)
+    if args.clear:
+        for k in kinds + (["phonemes"] if "words" in kinds else []):
+            clear(root, lang, k)
+    units_map = load_units_map(lang, args.units_json)
+    ranges = {"noise_scale": tuple(args.noise_scale), "noise_w_scale": tuple(args.noise_w_scale),
+              "length_scale": tuple(args.length_scale)}
+    synth = PiperSynth(args.voices_dir)
+
+    rng = np.random.default_rng(args.seed)
+    val_ids = set()
+    if args.validate_n and words:
+        idx = rng.choice(len(words), size=min(args.validate_n, len(words)), replace=False)
+        val_ids = {words[i]["word_id"] for i in idx}
+    val_items = []
+
+    report = {"durations_ms": defaultdict(list), "cuts_por_clase": Counter(), "cuts_padded": Counter(),
+              "sin_alineacion": [], "stress_source": Counter(), "errores": [],
+              "silencios_descartados": 0, "silencio_inicial_largo": []}
+    st_ph = AudioStore(root, lang, "phonemes") if "words" in kinds else None
+
+    def process(kind, unit_id, spelling, phon, split, store):
+        units = phon.split()
+        for v in voices:
+            defaults = synth.defaults(v.model)
+            stress_idx, src = synth.stress_for(v.model, units, lang, args.stress,
+                                               spelling=spelling if kind == "words" else None)
+            report["stress_source"][src] += 1
+            for var in sample_variations(args.variations, args.seed, f"{lang}|{v.voice_id}|{unit_id}",
+                                         defaults, ranges):
+                try:
+                    r = synth.synth_units(v, units, var, stress_idx)
+                except ValueError as e:
+                    report["errores"].append({"unit_id": unit_id, "voice": v.voice_id, "error": str(e)})
+                    break
+                sample = f"{v.slug}__v{var.k:02d}"
+                params = {**var.as_dict(), "stress_index": stress_idx, "stress_source": src,
+                          "piper_text": r.piper_text}
+                store.add(unit_id, sample, r.audio, r.sr, label=spelling, voice=v.model, speaker=v.speaker_id,
+                          split=split, voice_role=v.role, params=params)
+                report["durations_ms"][kind].append(len(r.audio) / r.sr * 1000)
+                if r.grouped is None:
+                    report["sin_alineacion"].append(f"{kind}:{unit_id}:{sample}")
+                    continue
+                if r.grouped.lead_end / r.sr * 1000 > QUALITY_THRESHOLDS["lead_silence_ms"]:
+                    report["silencio_inicial_largo"].append(f"{kind}:{unit_id}:{sample}")
+                if kind == "words" and var.k == 0 and unit_id in val_ids:
+                    val_items.append({"voice": v.voice_id, "unit_id": unit_id, "phonemes": units,
+                                      "starts_ms": [s / r.sr * 1000 for _, s, _ in r.grouped.segments],
+                                      "audio": r.audio, "sr": r.sr})
+                if kind != "words" or split != "train":
+                    continue
+                cuts = plan_cuts(r.grouped, r.sr, labels=units, margin_ms=args.margin_ms,
+                                 min_dur_ms=args.min_dur_ms, pad_mode=args.pad_mode,
+                                 include_silence=not args.no_silence, silence_max_ms=args.silence_max_ms)
+                for c in cuts:
+                    pos = {-1: "ini", -2: "fin"}.get(c.index, f"{c.index:02d}")
+                    seg = extract_cut(r.audio, c)
+                    if c.cls == "silencio" and not is_quiet(seg, r.audio, args.silence_max_rel_db):
+                        report["silencios_descartados"] += 1
+                        continue
+                    ms = lambda n: n / r.sr * 1000  # noqa: E731
+                    st_ph.add(phoneme_unit_id(c.label, units_map), f"{unit_id}__{sample}__{pos}", seg, r.sr,
+                              label=c.label, voice=v.model, speaker=v.speaker_id, split=split,
+                              voice_role=v.role, start_ms=ms(c.start), end_ms=ms(c.end),
+                              source_sample=f"{unit_id}/{sample}",
+                              params={**var.as_dict(), "class": c.cls, "core_start_ms": round(ms(c.core_start), 2),
+                                      "core_end_ms": round(ms(c.core_end), 2), "pad_left": c.pad_left,
+                                      "pad_right": c.pad_right, "position": c.index})
+                    report["cuts_por_clase"][c.cls] += 1
+                    report["durations_ms"]["phonemes_core"].append(ms(c.core_end - c.core_start))
+                    report["durations_ms"]["phonemes_cut"].append(len(seg) / r.sr * 1000)
+                    if c.pad_left or c.pad_right:
+                        report["cuts_padded"][c.cls] += 1
+
+    stores = {}
+    if words:
+        stores["words"] = AudioStore(root, lang, "words")
+        for w in words:
+            process("words", w["word_id"], w["word"], w["phonemes"], w["split"], stores["words"])
+    if pseudos:
+        stores["pseudowords"] = AudioStore(root, lang, "pseudowords")
+        for p in pseudos:
+            process("pseudowords", p["pseudo_id"], p["spelling"], p["phonemes"], "pseudo", stores["pseudowords"])
+    if st_ph is not None:
+        stores["phonemes"] = st_ph
+
+    validation = None
+    if val_items:
+        from utils.alignment_check import run_check
+
+        tv = time.time()
+        validation = run_check(val_items, device=args.device)
+        validation["segundos"] = round(time.time() - tv, 1)
+        (root / lang / "words").mkdir(parents=True, exist_ok=True)
+        (root / lang / "words" / "alignment_check.json").write_text(
+            json.dumps(validation, ensure_ascii=False, indent=1))
+
+    inputs = {"vocab": {"path": str(vocab_path), "sha256": sha256(vocab_path)} if words else None,
+              "pseudowords": {"path": str(pseudo_path), "sha256": sha256(pseudo_path)} if pseudos else None,
+              "registry": {"path": args.registry, "sha256": sha256(args.registry)},
+              "quality": {"path": args.quality, "sha256": sha256(args.quality)} if Path(args.quality).exists() else None,
+              "voices": {m: {"config_sha256": sha256(Path(args.voices_dir) / f"{m}.onnx.json"),
+                             "onnx_bytes": (Path(args.voices_dir) / f"{m}.onnx").stat().st_size}
+                         for m in sorted({v.model for v in voices})}}
+    params = {k: v for k, v in vars(args).items()}
+    params["ranges"] = ranges
+    summary = {
+        "lang": lang, "segundos": round(time.time() - t0, 1),
+        "voces": [v.voice_id for v in voices], "voces_descartadas": rejected,
+        "n_words": len(words), "n_pseudowords": len(pseudos),
+        "durations_ms": {k: stats(v) for k, v in report["durations_ms"].items()},
+        "cuts_por_clase": dict(report["cuts_por_clase"]), "cuts_con_relleno": dict(report["cuts_padded"]),
+        "silencios_descartados_por_energia": report["silencios_descartados"],
+        "silencio_inicial_largo": report["silencio_inicial_largo"],
+        "sin_alineacion": report["sin_alineacion"], "stress_source": dict(report["stress_source"]),
+        "errores": report["errores"],
+        "validacion": None if validation is None else {"summary": validation["summary"],
+                                                        "n_items": validation["n_items"],
+                                                        "n_skipped": validation["n_skipped"],
+                                                        "segundos": validation["segundos"]},
+    }
+    prov = {"created": datetime.now().isoformat(timespec="seconds"), "commit": git_commit(),
+            "script": "scripts/generate_audio_piper.py", "argv": sys.argv[1:], "params": params,
+            "seed": args.seed, "versions": versions(), "inputs": inputs,
+            "quality_thresholds": QUALITY_THRESHOLDS,
+            "convenciones": {"acento": "ver utils/piper_synth.STRESS_MODES",
+                             "oclusiva": "cierre + explosión (segmento de Piper entero)",
+                             "margen_ms": args.margin_ms, "duracion_min_ms": args.min_dur_ms,
+                             "relleno": args.pad_mode,
+                             "audio_no_bit_a_bit": "onnxruntime sortea el ruido de VITS sin semilla; "
+                                                   "lo reproducible son los parámetros"},
+            "summary": summary}
+    for st in stores.values():
+        st.save_index()
+        st.write_provenance(prov)
+    (root / lang).mkdir(parents=True, exist_ok=True)
+    (root / lang / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    print(json.dumps(summary, ensure_ascii=False, indent=1))
+    return summary
+
+
+if __name__ == "__main__":
+    main()

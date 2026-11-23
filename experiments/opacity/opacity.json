@@ -1,0 +1,7691 @@
+{
+  "version": "1.0.0",
+  "created": "2026-11-23T17:00:53",
+  "normalization_version": "1.0.0",
+  "espeak_version": "1.52.0",
+  "params": {
+    "langs": [
+      "es",
+      "fr",
+      "en"
+    ],
+    "voices": {
+      "es": "es-419",
+      "fr": "fr",
+      "en": "en-us"
+    },
+    "n_pool": 3000,
+    "n_vocab": 300,
+    "sizes": [
+      200,
+      50,
+      50
+    ],
+    "n_pseudo": 50,
+    "smd_max": 0.1,
+    "seed": 0,
+    "align": {
+      "max_g": 1,
+      "max_p": 2,
+      "allow_eps": true,
+      "n_iter": 50,
+      "n_restarts": 5,
+      "seed": 0
+    },
+    "bootstrap_B": 2000,
+    "estimator": "miller_madow",
+    "nivel_unidad": "letra",
+    "normalization_version": "1.0.0"
+  },
+  "provenance": {
+    "commit": "a1f85b2b62be40bdfd785e202d160150ca2f85ec",
+    "branch": "nextjs-migration",
+    "dirty": true,
+    "inputs": {
+      "wordfreq": "3.1.1",
+      "espeak_ng": "1.52.0",
+      "wikipron_sha256": {
+        "es": "d6d5b101b97c37401c901afa6ec5a3415f0c7d59f5d09ed9eeed6b319e897200",
+        "fr": "6f0fe8d7a50f4eb494eb478e5673cb72542484dccd048f46f3b12f75f4d51628",
+        "en": "b37fdf124df5cc77b56264fabc05e5dab70d1ad33edd696d1a377f361f4f0a95"
+      },
+      "code_sha256": {
+        "utils/ipa.py": "abd1c49326a744290b0db57a3b5aa37cf7e6fc7ca038f0fb76f62c5b6f60f523",
+        "utils/g2p_align.py": "91e77f032964dbb1e63aba31509f60e70de7d98122c98fb02dfb78bca35df90f",
+        "utils/opacity.py": "033a0641f3a944b251a5b7f0652b9a2e7556d621e7c057a7beed79ec687a732f",
+        "utils/vocab_builder.py": "0aaf28835ce8751f03b85f012ade5dd4675702375e5803c5668e068253d1002c",
+        "scripts/build_lexicon.py": "957e8008a269dfb8e1748dadbacfa043e18a74e4a93a2be57ae6cb918bb0534c"
+      }
+    },
+    "inputs_hash": "c5cfa9dbc2377511338ca967b2ce183076e436497c77f65c82aa5f1d3a7c3409",
+    "params": {
+      "langs": [
+        "es",
+        "fr",
+        "en"
+      ],
+      "voices": {
+        "es": "es-419",
+        "fr": "fr",
+        "en": "en-us"
+      },
+      "n_pool": 3000,
+      "n_vocab": 300,
+      "sizes": [
+        200,
+        50,
+        50
+      ],
+      "n_pseudo": 50,
+      "smd_max": 0.1,
+      "seed": 0,
+      "align": {
+        "max_g": 1,
+        "max_p": 2,
+        "allow_eps": true,
+        "n_iter": 50,
+        "n_restarts": 5,
+        "seed": 0
+      },
+      "bootstrap_B": 2000,
+      "estimator": "miller_madow",
+      "nivel_unidad": "letra",
+      "normalization_version": "1.0.0"
+    }
+  },
+  "definitions": {
+    "H_PG": "H(fonema|letra) en bits, Miller–Madow, sobre pares letra→trozo (ε, 1 o 2 fonemas)",
+    "type": "cada palabra cuenta una vez",
+    "token": "cada palabra pesa por su frecuencia (wordfreq)",
+    "ci": "IC 95 % por bootstrap sobre palabras (percentiles), con el mismo número de letras por réplica en todos los idiomas",
+    "value_eq": "media de las réplicas con tokens igualados",
+    "bayes_ceiling": "Σ_g p(g)·max_p p(p|g): techo del speller puntual (S0)",
+    "H_GP": "H(letra|trozo de fonemas), escritura"
+  },
+  "alignment": {
+    "es": {
+      "n_examined": 3032,
+      "n_ok": 3000,
+      "status_counts": {
+        "ok": 3000,
+        "otro_idioma": 29,
+        "sin_alineacion_posible": 2,
+        "fuera_de_inventario": 1
+      },
+      "n_unaligned": 0,
+      "pct_unaligned": 0.0,
+      "restarts": {
+        "H_by_restart": [
+          0.3009,
+          0.30096,
+          0.3009,
+          0.3009,
+          0.30437
+        ],
+        "sd_H": 0.00155,
+        "letter_agreement_with_best": [
+          1.0,
+          0.9997,
+          0.9995,
+          0.9999,
+          0.99302
+        ],
+        "logliks": [
+          -61890.4865,
+          -61892.04546,
+          -61890.48667,
+          -61890.48739,
+          -61938.73884
+        ],
+        "best_restart": 0
+      }
+    },
+    "fr": {
+      "n_examined": 3083,
+      "n_ok": 3000,
+      "status_counts": {
+        "ok": 3000,
+        "homografo_heterofono": 20,
+        "otro_idioma": 38,
+        "sin_alineacion_posible": 1,
+        "cambio_de_idioma": 23,
+        "fuera_de_inventario": 1
+      },
+      "n_unaligned": 0,
+      "pct_unaligned": 0.0,
+      "restarts": {
+        "H_by_restart": [
+          1.1814,
+          1.18965,
+          1.17997,
+          1.1827,
+          1.20407
+        ],
+        "sd_H": 0.00995,
+        "letter_agreement_with_best": [
+          0.98279,
+          0.9418,
+          1.0,
+          0.92866,
+          0.88621
+        ],
+        "logliks": [
+          -73588.01132,
+          -73701.76259,
+          -73567.58266,
+          -73622.10894,
+          -73904.90529
+        ],
+        "best_restart": 2
+      }
+    },
+    "en": {
+      "n_examined": 3070,
+      "n_ok": 3000,
+      "status_counts": {
+        "ok": 3000,
+        "homografo_heterofono": 44,
+        "otro_idioma": 23,
+        "sin_alineacion_posible": 3
+      },
+      "n_unaligned": 0,
+      "pct_unaligned": 0.0,
+      "restarts": {
+        "H_by_restart": [
+          1.49126,
+          1.50683,
+          1.49116,
+          1.49464,
+          1.48634
+        ],
+        "sd_H": 0.00774,
+        "letter_agreement_with_best": [
+          0.97481,
+          0.93949,
+          0.97655,
+          0.95748,
+          1.0
+        ],
+        "logliks": [
+          -72373.32108,
+          -72568.7246,
+          -72372.83559,
+          -72412.37229,
+          -72311.63503
+        ],
+        "best_restart": 4
+      }
+    }
+  },
+  "langs": {
+    "es": {
+      "rule_reading": {
+        "train": {
+          "mean_distance": 0.735,
+          "mean_normalized": 0.13566,
+          "pct_words_exact": 49.5,
+          "n_words": 200
+        },
+        "val_test": {
+          "mean_distance": 0.91,
+          "mean_normalized": 0.15721,
+          "pct_words_exact": 48.0,
+          "n_words": 100
+        }
+      },
+      "pseudowords": {
+        "n": 50,
+        "pct_rule_consistent": 52.0,
+        "mean_n_phonemes": 5.46,
+        "mean_n_phonemes_vocab": 5.58333,
+        "n_phonemes_hist": {
+          "2": 1,
+          "3": 8,
+          "4": 14,
+          "5": 8,
+          "6": 6,
+          "7": 2,
+          "8": 4,
+          "9": 3,
+          "10": 2,
+          "11": 2
+        },
+        "vocab_n_phonemes_hist": {
+          "2": 22,
+          "3": 46,
+          "4": 51,
+          "5": 47,
+          "6": 43,
+          "7": 28,
+          "8": 15,
+          "9": 20,
+          "10": 14,
+          "11": 8,
+          "12": 6
+        }
+      },
+      "train_classes": {
+        "n_phoneme_classes_vocab": 24,
+        "n_classes_ge20_train": 16,
+        "classes_lt20_train": {
+          "ɡ": 16,
+          "x": 8,
+          "r": 13,
+          "f": 12,
+          "w": 10,
+          "ʝ": 19,
+          "ɲ": 1,
+          "tʃ": 11
+        }
+      },
+      "scopes": {
+        "pool": {
+          "H_PG": {
+            "type": {
+              "value": 0.30187,
+              "value_eq": 0.30059,
+              "ci": [
+                0.28965,
+                0.31412
+              ],
+              "ci_percentile_raw": [
+                0.28837,
+                0.31284
+              ],
+              "sd": 0.00629
+            },
+            "token": {
+              "value": 0.23949,
+              "value_eq": 0.2335,
+              "ci": [
+                0.20175,
+                0.27704
+              ],
+              "ci_percentile_raw": [
+                0.19576,
+                0.27104
+              ],
+              "sd": 0.01923
+            }
+          },
+          "bayes_ceiling": {
+            "value": 0.91116,
+            "ci": [
+              0.90691,
+              0.91532
+            ]
+          },
+          "bayes_ceiling_token": {
+            "value": 0.92818,
+            "ci": [
+              0.91333,
+              0.94273
+            ]
+          },
+          "H_GP": {
+            "type": {
+              "value": 0.33163,
+              "value_eq": 0.33045,
+              "ci": [
+                0.31862,
+                0.34474
+              ],
+              "ci_percentile_raw": [
+                0.31743,
+                0.34356
+              ],
+              "sd": 0.0067
+            }
+          },
+          "H_PG_ctx1": {
+            "value": 0.00626,
+            "value_eq": 0.00509,
+            "ci": [
+              0.00436,
+              0.00816
+            ],
+            "ci_percentile_raw": [
+              0.0032,
+              0.007
+            ],
+            "sd": 0.00099
+          },
+          "bayes_ceiling_ctx1": {
+            "value": 0.9985,
+            "ci": [
+              0.99795,
+              0.99903
+            ]
+          },
+          "H_PG_ctx2": {
+            "value": 0.0002,
+            "value_eq": 0.00014,
+            "ci": [
+              6e-05,
+              0.00047
+            ],
+            "ci_percentile_raw": [
+              0.0,
+              0.00041
+            ],
+            "sd": 0.00013
+          },
+          "bayes_ceiling_ctx2": {
+            "value": 0.99995,
+            "ci": [
+              0.99983,
+              0.99999
+            ]
+          },
+          "complexity": {
+            "n_letter_types": 33,
+            "n_phoneme_types": 24,
+            "pct_letters_eps": 1.74581,
+            "pct_letters_two_phonemes": 0.19952,
+            "pct_words_equal_length": 87.7,
+            "mean_letters": 6.68267,
+            "mean_phonemes": 6.57933
+          },
+          "n_words": 3000,
+          "n_letter_tokens": 20048,
+          "per_letter": [
+            {
+              "letter": "e",
+              "n": 2347,
+              "p": 0.11707,
+              "H": 0.01023,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 0.99915
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00085
+                }
+              ],
+              "counts": {
+                "e": 2345,
+                "ε": 2
+              }
+            },
+            {
+              "letter": "a",
+              "n": 2298,
+              "p": 0.11462,
+              "H": 0.0116,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 0.99913
+                },
+                {
+                  "phoneme": "e+i",
+                  "p": 0.00044
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.00044
+                }
+              ],
+              "counts": {
+                "a": 2296,
+                "e+i": 1,
+                "e": 1
+              }
+            },
+            {
+              "letter": "o",
+              "n": 1718,
+              "p": 0.08569,
+              "H": 0.01503,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 0.99884
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00058
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.00058
+                }
+              ],
+              "counts": {
+                "o": 1716,
+                "ε": 1,
+                "u": 1
+              }
+            },
+            {
+              "letter": "i",
+              "n": 1596,
+              "p": 0.07961,
+              "H": 0.98984,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.62594
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.37093
+                },
+                {
+                  "phoneme": "d+o",
+                  "p": 0.00063
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.00063
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00063
+                }
+              ],
+              "counts": {
+                "i": 999,
+                "j": 592,
+                "d+o": 1,
+                "s": 1,
+                "ε": 1,
+                "t+ɾ": 1,
+                "e+s": 1
+              }
+            },
+            {
+              "letter": "r",
+              "n": 1543,
+              "p": 0.07697,
+              "H": 0.70418,
+              "top": [
+                {
+                  "phoneme": "ɾ",
+                  "p": 0.85418
+                },
+                {
+                  "phoneme": "r",
+                  "p": 0.1173
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.02852
+                }
+              ],
+              "counts": {
+                "ɾ": 1318,
+                "r": 181,
+                "ε": 44
+              }
+            },
+            {
+              "letter": "s",
+              "n": 1382,
+              "p": 0.06893,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "s": 1382
+              }
+            },
+            {
+              "letter": "n",
+              "n": 1380,
+              "p": 0.06883,
+              "H": 0.09632,
+              "top": [
+                {
+                  "phoneme": "n",
+                  "p": 0.98768
+                },
+                {
+                  "phoneme": "m",
+                  "p": 0.01232
+                }
+              ],
+              "counts": {
+                "n": 1363,
+                "m": 17
+              }
+            },
+            {
+              "letter": "c",
+              "n": 1117,
+              "p": 0.05572,
+              "H": 1.17729,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.58818
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.37243
+                },
+                {
+                  "phoneme": "tʃ",
+                  "p": 0.0376
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00179
+                }
+              ],
+              "counts": {
+                "k": 657,
+                "s": 416,
+                "tʃ": 42,
+                "ε": 2
+              }
+            },
+            {
+              "letter": "t",
+              "n": 1076,
+              "p": 0.05367,
+              "H": 0.01137,
+              "top": [
+                {
+                  "phoneme": "t",
+                  "p": 0.99907
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00093
+                }
+              ],
+              "counts": {
+                "t": 1075,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "l",
+              "n": 803,
+              "p": 0.04005,
+              "H": 0.83558,
+              "top": [
+                {
+                  "phoneme": "l",
+                  "p": 0.82814
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.08593
+                },
+                {
+                  "phoneme": "ʝ",
+                  "p": 0.08593
+                }
+              ],
+              "counts": {
+                "l": 665,
+                "ε": 69,
+                "ʝ": 69
+              }
+            },
+            {
+              "letter": "d",
+              "n": 796,
+              "p": 0.0397,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "d",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "d": 796
+              }
+            },
+            {
+              "letter": "u",
+              "n": 681,
+              "p": 0.03397,
+              "H": 1.29921,
+              "top": [
+                {
+                  "phoneme": "u",
+                  "p": 0.62261
+                },
+                {
+                  "phoneme": "w",
+                  "p": 0.25698
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.12041
+                }
+              ],
+              "counts": {
+                "u": 424,
+                "w": 175,
+                "ε": 82
+              }
+            },
+            {
+              "letter": "p",
+              "n": 621,
+              "p": 0.03098,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "p",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "p": 621
+              }
+            },
+            {
+              "letter": "m",
+              "n": 612,
+              "p": 0.03053,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "m",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "m": 612
+              }
+            },
+            {
+              "letter": "b",
+              "n": 291,
+              "p": 0.01452,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 291
+              }
+            },
+            {
+              "letter": "g",
+              "n": 288,
+              "p": 0.01437,
+              "H": 0.7272,
+              "top": [
+                {
+                  "phoneme": "ɡ",
+                  "p": 0.79861
+                },
+                {
+                  "phoneme": "x",
+                  "p": 0.20139
+                }
+              ],
+              "counts": {
+                "ɡ": 230,
+                "x": 58
+              }
+            },
+            {
+              "letter": "v",
+              "n": 270,
+              "p": 0.01347,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 270
+              }
+            },
+            {
+              "letter": "ó",
+              "n": 195,
+              "p": 0.00973,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "o": 195
+              }
+            },
+            {
+              "letter": "f",
+              "n": 179,
+              "p": 0.00893,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "f",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "f": 179
+              }
+            },
+            {
+              "letter": "h",
+              "n": 147,
+              "p": 0.00733,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ε": 147
+              }
+            },
+            {
+              "letter": "j",
+              "n": 129,
+              "p": 0.00643,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "x",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "x": 129
+              }
+            },
+            {
+              "letter": "í",
+              "n": 123,
+              "p": 0.00614,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "i": 123
+              }
+            },
+            {
+              "letter": "z",
+              "n": 87,
+              "p": 0.00434,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "s": 87
+              }
+            },
+            {
+              "letter": "á",
+              "n": 80,
+              "p": 0.00399,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "a": 80
+              }
+            },
+            {
+              "letter": "q",
+              "n": 63,
+              "p": 0.00314,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "k": 63
+              }
+            },
+            {
+              "letter": "y",
+              "n": 50,
+              "p": 0.00249,
+              "H": 0.86988,
+              "top": [
+                {
+                  "phoneme": "ʝ",
+                  "p": 0.72
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.28
+                }
+              ],
+              "counts": {
+                "ʝ": 36,
+                "i": 14
+              }
+            },
+            {
+              "letter": "é",
+              "n": 50,
+              "p": 0.00249,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "e": 50
+              }
+            },
+            {
+              "letter": "ñ",
+              "n": 43,
+              "p": 0.00214,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɲ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɲ": 43
+              }
+            },
+            {
+              "letter": "x",
+              "n": 43,
+              "p": 0.00214,
+              "H": 0.83488,
+              "top": [
+                {
+                  "phoneme": "k+s",
+                  "p": 0.83721
+                },
+                {
+                  "phoneme": "x",
+                  "p": 0.09302
+                },
+                {
+                  "phoneme": "k",
+                  "p": 0.06977
+                }
+              ],
+              "counts": {
+                "k+s": 36,
+                "x": 4,
+                "k": 3
+              }
+            },
+            {
+              "letter": "ú",
+              "n": 30,
+              "p": 0.0015,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "u",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "u": 30
+              }
+            },
+            {
+              "letter": "k",
+              "n": 5,
+              "p": 0.00025,
+              "H": 0.8662,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.8
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.2
+                }
+              ],
+              "counts": {
+                "k": 4,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "w",
+              "n": 4,
+              "p": 0.0002,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "w",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "w": 4
+              }
+            },
+            {
+              "letter": "ü",
+              "n": 1,
+              "p": 5e-05,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "u",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "u": 1
+              }
+            }
+          ],
+          "equal_tokens": 18461,
+          "scope": "pool"
+        },
+        "vocab": {
+          "H_PG": {
+            "type": {
+              "value": 0.4294,
+              "value_eq": 0.42191,
+              "ci": [
+                0.39194,
+                0.46632
+              ],
+              "ci_percentile_raw": [
+                0.38445,
+                0.45882
+              ],
+              "sd": 0.01912
+            },
+            "token": {
+              "value": 0.25634,
+              "value_eq": 0.24834,
+              "ci": [
+                0.18997,
+                0.33682
+              ],
+              "ci_percentile_raw": [
+                0.18197,
+                0.32882
+              ],
+              "sd": 0.03815
+            }
+          },
+          "bayes_ceiling": {
+            "value": 0.86811,
+            "ci": [
+              0.85236,
+              0.88301
+            ]
+          },
+          "bayes_ceiling_token": {
+            "value": 0.93519,
+            "ci": [
+              0.90482,
+              0.95665
+            ]
+          },
+          "H_GP": {
+            "type": {
+              "value": 0.43821,
+              "value_eq": 0.42903,
+              "ci": [
+                0.39604,
+                0.47933
+              ],
+              "ci_percentile_raw": [
+                0.38686,
+                0.47015
+              ],
+              "sd": 0.021
+            }
+          },
+          "H_PG_ctx1": {
+            "value": 0.00876,
+            "value_eq": 0.00617,
+            "ci": [
+              0.00259,
+              0.01527
+            ],
+            "ci_percentile_raw": [
+              0.0,
+              0.01268
+            ],
+            "sd": 0.00322
+          },
+          "bayes_ceiling_ctx1": {
+            "value": 0.99777,
+            "ci": [
+              0.99521,
+              0.99965
+            ]
+          },
+          "H_PG_ctx2": {
+            "value": 0.0,
+            "value_eq": 0.0,
+            "ci": [
+              0.0,
+              0.0
+            ],
+            "ci_percentile_raw": [
+              0.0,
+              0.0
+            ],
+            "sd": 0.0
+          },
+          "bayes_ceiling_ctx2": {
+            "value": 1.0,
+            "ci": [
+              1.0,
+              1.0
+            ]
+          },
+          "complexity": {
+            "n_letter_types": 30,
+            "n_phoneme_types": 24,
+            "pct_letters_eps": 6.84474,
+            "pct_letters_two_phonemes": 0.05565,
+            "pct_words_equal_length": 60.0,
+            "mean_letters": 5.99,
+            "mean_phonemes": 5.58333
+          },
+          "n_words": 300,
+          "n_letter_tokens": 1797,
+          "per_letter": [
+            {
+              "letter": "a",
+              "n": 230,
+              "p": 0.12799,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "a": 230
+              }
+            },
+            {
+              "letter": "e",
+              "n": 202,
+              "p": 0.11241,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "e": 202
+              }
+            },
+            {
+              "letter": "o",
+              "n": 154,
+              "p": 0.0857,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "o": 154
+              }
+            },
+            {
+              "letter": "r",
+              "n": 133,
+              "p": 0.07401,
+              "H": 1.1801,
+              "top": [
+                {
+                  "phoneme": "ɾ",
+                  "p": 0.69925
+                },
+                {
+                  "phoneme": "r",
+                  "p": 0.18797
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.11278
+                }
+              ],
+              "counts": {
+                "ɾ": 93,
+                "r": 25,
+                "ε": 15
+              }
+            },
+            {
+              "letter": "i",
+              "n": 131,
+              "p": 0.0729,
+              "H": 1.07122,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.63359
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.35115
+                },
+                {
+                  "phoneme": "d+o",
+                  "p": 0.00763
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.00763
+                }
+              ],
+              "counts": {
+                "i": 83,
+                "j": 46,
+                "d+o": 1,
+                "s": 1
+              }
+            },
+            {
+              "letter": "l",
+              "n": 111,
+              "p": 0.06177,
+              "H": 1.4786,
+              "top": [
+                {
+                  "phoneme": "l",
+                  "p": 0.53153
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.23423
+                },
+                {
+                  "phoneme": "ʝ",
+                  "p": 0.23423
+                }
+              ],
+              "counts": {
+                "l": 59,
+                "ε": 26,
+                "ʝ": 26
+              }
+            },
+            {
+              "letter": "s",
+              "n": 108,
+              "p": 0.0601,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "s": 108
+              }
+            },
+            {
+              "letter": "n",
+              "n": 105,
+              "p": 0.05843,
+              "H": 0.19405,
+              "top": [
+                {
+                  "phoneme": "n",
+                  "p": 0.97143
+                },
+                {
+                  "phoneme": "m",
+                  "p": 0.02857
+                }
+              ],
+              "counts": {
+                "n": 102,
+                "m": 3
+              }
+            },
+            {
+              "letter": "c",
+              "n": 98,
+              "p": 0.05454,
+              "H": 1.52551,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.4898
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.35714
+                },
+                {
+                  "phoneme": "tʃ",
+                  "p": 0.14286
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.0102
+                }
+              ],
+              "counts": {
+                "k": 48,
+                "s": 35,
+                "tʃ": 14,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "u",
+              "n": 83,
+              "p": 0.04619,
+              "H": 1.39292,
+              "top": [
+                {
+                  "phoneme": "u",
+                  "p": 0.54217
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.33735
+                },
+                {
+                  "phoneme": "w",
+                  "p": 0.12048
+                }
+              ],
+              "counts": {
+                "u": 45,
+                "ε": 28,
+                "w": 10
+              }
+            },
+            {
+              "letter": "t",
+              "n": 69,
+              "p": 0.0384,
+              "H": 0.11974,
+              "top": [
+                {
+                  "phoneme": "t",
+                  "p": 0.98551
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01449
+                }
+              ],
+              "counts": {
+                "t": 68,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "d",
+              "n": 65,
+              "p": 0.03617,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "d",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "d": 65
+              }
+            },
+            {
+              "letter": "h",
+              "n": 52,
+              "p": 0.02894,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ε": 52
+              }
+            },
+            {
+              "letter": "m",
+              "n": 45,
+              "p": 0.02504,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "m",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "m": 45
+              }
+            },
+            {
+              "letter": "p",
+              "n": 35,
+              "p": 0.01948,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "p",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "p": 35
+              }
+            },
+            {
+              "letter": "v",
+              "n": 30,
+              "p": 0.01669,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 30
+              }
+            },
+            {
+              "letter": "g",
+              "n": 26,
+              "p": 0.01447,
+              "H": 0.26294,
+              "top": [
+                {
+                  "phoneme": "ɡ",
+                  "p": 0.96154
+                },
+                {
+                  "phoneme": "x",
+                  "p": 0.03846
+                }
+              ],
+              "counts": {
+                "ɡ": 25,
+                "x": 1
+              }
+            },
+            {
+              "letter": "q",
+              "n": 22,
+              "p": 0.01224,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "k": 22
+              }
+            },
+            {
+              "letter": "b",
+              "n": 20,
+              "p": 0.01113,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 20
+              }
+            },
+            {
+              "letter": "ó",
+              "n": 15,
+              "p": 0.00835,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "o": 15
+              }
+            },
+            {
+              "letter": "f",
+              "n": 14,
+              "p": 0.00779,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "f",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "f": 14
+              }
+            },
+            {
+              "letter": "í",
+              "n": 12,
+              "p": 0.00668,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "i": 12
+              }
+            },
+            {
+              "letter": "j",
+              "n": 10,
+              "p": 0.00556,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "x",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "x": 10
+              }
+            },
+            {
+              "letter": "y",
+              "n": 9,
+              "p": 0.00501,
+              "H": 1.07123,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.55556
+                },
+                {
+                  "phoneme": "ʝ",
+                  "p": 0.44444
+                }
+              ],
+              "counts": {
+                "i": 5,
+                "ʝ": 4
+              }
+            },
+            {
+              "letter": "z",
+              "n": 7,
+              "p": 0.0039,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "s": 7
+              }
+            },
+            {
+              "letter": "á",
+              "n": 5,
+              "p": 0.00278,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "a": 5
+              }
+            },
+            {
+              "letter": "é",
+              "n": 2,
+              "p": 0.00111,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "e": 2
+              }
+            },
+            {
+              "letter": "ñ",
+              "n": 2,
+              "p": 0.00111,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɲ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɲ": 2
+              }
+            },
+            {
+              "letter": "w",
+              "n": 1,
+              "p": 0.00056,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "w",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "w": 1
+              }
+            },
+            {
+              "letter": "k",
+              "n": 1,
+              "p": 0.00056,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "k": 1
+              }
+            }
+          ],
+          "equal_tokens": 1797,
+          "scope": "vocab"
+        }
+      },
+      "H_PG": {
+        "type": {
+          "value": 0.4294,
+          "value_eq": 0.42191,
+          "ci": [
+            0.39194,
+            0.46632
+          ],
+          "ci_percentile_raw": [
+            0.38445,
+            0.45882
+          ],
+          "sd": 0.01912
+        },
+        "token": {
+          "value": 0.25634,
+          "value_eq": 0.24834,
+          "ci": [
+            0.18997,
+            0.33682
+          ],
+          "ci_percentile_raw": [
+            0.18197,
+            0.32882
+          ],
+          "sd": 0.03815
+        }
+      },
+      "H_GP": {
+        "type": {
+          "value": 0.43821,
+          "value_eq": 0.42903,
+          "ci": [
+            0.39604,
+            0.47933
+          ],
+          "ci_percentile_raw": [
+            0.38686,
+            0.47015
+          ],
+          "sd": 0.021
+        }
+      },
+      "H_PG_ctx1": {
+        "value": 0.00876,
+        "value_eq": 0.00617,
+        "ci": [
+          0.00259,
+          0.01527
+        ],
+        "ci_percentile_raw": [
+          0.0,
+          0.01268
+        ],
+        "sd": 0.00322
+      },
+      "H_PG_ctx2": {
+        "value": 0.0,
+        "value_eq": 0.0,
+        "ci": [
+          0.0,
+          0.0
+        ],
+        "ci_percentile_raw": [
+          0.0,
+          0.0
+        ],
+        "sd": 0.0
+      },
+      "bayes_ceiling": {
+        "value": 0.86811,
+        "ci": [
+          0.85236,
+          0.88301
+        ]
+      },
+      "bayes_ceiling_ctx1": {
+        "value": 0.99777,
+        "ci": [
+          0.99521,
+          0.99965
+        ]
+      },
+      "bayes_ceiling_ctx2": {
+        "value": 1.0,
+        "ci": [
+          1.0,
+          1.0
+        ]
+      },
+      "complexity": {
+        "n_letter_types": 30,
+        "n_phoneme_types": 24,
+        "pct_letters_eps": 6.84474,
+        "pct_letters_two_phonemes": 0.05565,
+        "pct_words_equal_length": 60.0,
+        "mean_letters": 5.99,
+        "mean_phonemes": 5.58333
+      },
+      "n_words": 300,
+      "n_letter_tokens": 1797,
+      "per_letter": [
+        {
+          "letter": "a",
+          "n": 230,
+          "p": 0.12799,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "a",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "a": 230
+          }
+        },
+        {
+          "letter": "e",
+          "n": 202,
+          "p": 0.11241,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "e",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "e": 202
+          }
+        },
+        {
+          "letter": "o",
+          "n": 154,
+          "p": 0.0857,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "o",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "o": 154
+          }
+        },
+        {
+          "letter": "r",
+          "n": 133,
+          "p": 0.07401,
+          "H": 1.1801,
+          "top": [
+            {
+              "phoneme": "ɾ",
+              "p": 0.69925
+            },
+            {
+              "phoneme": "r",
+              "p": 0.18797
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.11278
+            }
+          ],
+          "counts": {
+            "ɾ": 93,
+            "r": 25,
+            "ε": 15
+          }
+        },
+        {
+          "letter": "i",
+          "n": 131,
+          "p": 0.0729,
+          "H": 1.07122,
+          "top": [
+            {
+              "phoneme": "i",
+              "p": 0.63359
+            },
+            {
+              "phoneme": "j",
+              "p": 0.35115
+            },
+            {
+              "phoneme": "d+o",
+              "p": 0.00763
+            },
+            {
+              "phoneme": "s",
+              "p": 0.00763
+            }
+          ],
+          "counts": {
+            "i": 83,
+            "j": 46,
+            "d+o": 1,
+            "s": 1
+          }
+        },
+        {
+          "letter": "l",
+          "n": 111,
+          "p": 0.06177,
+          "H": 1.4786,
+          "top": [
+            {
+              "phoneme": "l",
+              "p": 0.53153
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.23423
+            },
+            {
+              "phoneme": "ʝ",
+              "p": 0.23423
+            }
+          ],
+          "counts": {
+            "l": 59,
+            "ε": 26,
+            "ʝ": 26
+          }
+        },
+        {
+          "letter": "s",
+          "n": 108,
+          "p": 0.0601,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "s",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "s": 108
+          }
+        },
+        {
+          "letter": "n",
+          "n": 105,
+          "p": 0.05843,
+          "H": 0.19405,
+          "top": [
+            {
+              "phoneme": "n",
+              "p": 0.97143
+            },
+            {
+              "phoneme": "m",
+              "p": 0.02857
+            }
+          ],
+          "counts": {
+            "n": 102,
+            "m": 3
+          }
+        },
+        {
+          "letter": "c",
+          "n": 98,
+          "p": 0.05454,
+          "H": 1.52551,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 0.4898
+            },
+            {
+              "phoneme": "s",
+              "p": 0.35714
+            },
+            {
+              "phoneme": "tʃ",
+              "p": 0.14286
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.0102
+            }
+          ],
+          "counts": {
+            "k": 48,
+            "s": 35,
+            "tʃ": 14,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "u",
+          "n": 83,
+          "p": 0.04619,
+          "H": 1.39292,
+          "top": [
+            {
+              "phoneme": "u",
+              "p": 0.54217
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.33735
+            },
+            {
+              "phoneme": "w",
+              "p": 0.12048
+            }
+          ],
+          "counts": {
+            "u": 45,
+            "ε": 28,
+            "w": 10
+          }
+        },
+        {
+          "letter": "t",
+          "n": 69,
+          "p": 0.0384,
+          "H": 0.11974,
+          "top": [
+            {
+              "phoneme": "t",
+              "p": 0.98551
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.01449
+            }
+          ],
+          "counts": {
+            "t": 68,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "d",
+          "n": 65,
+          "p": 0.03617,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "d",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "d": 65
+          }
+        },
+        {
+          "letter": "h",
+          "n": 52,
+          "p": 0.02894,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "ε",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "ε": 52
+          }
+        },
+        {
+          "letter": "m",
+          "n": 45,
+          "p": 0.02504,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "m",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "m": 45
+          }
+        },
+        {
+          "letter": "p",
+          "n": 35,
+          "p": 0.01948,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "p",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "p": 35
+          }
+        },
+        {
+          "letter": "v",
+          "n": 30,
+          "p": 0.01669,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "b",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "b": 30
+          }
+        },
+        {
+          "letter": "g",
+          "n": 26,
+          "p": 0.01447,
+          "H": 0.26294,
+          "top": [
+            {
+              "phoneme": "ɡ",
+              "p": 0.96154
+            },
+            {
+              "phoneme": "x",
+              "p": 0.03846
+            }
+          ],
+          "counts": {
+            "ɡ": 25,
+            "x": 1
+          }
+        },
+        {
+          "letter": "q",
+          "n": 22,
+          "p": 0.01224,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "k": 22
+          }
+        },
+        {
+          "letter": "b",
+          "n": 20,
+          "p": 0.01113,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "b",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "b": 20
+          }
+        },
+        {
+          "letter": "ó",
+          "n": 15,
+          "p": 0.00835,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "o",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "o": 15
+          }
+        },
+        {
+          "letter": "f",
+          "n": 14,
+          "p": 0.00779,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "f",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "f": 14
+          }
+        },
+        {
+          "letter": "í",
+          "n": 12,
+          "p": 0.00668,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "i",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "i": 12
+          }
+        },
+        {
+          "letter": "j",
+          "n": 10,
+          "p": 0.00556,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "x",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "x": 10
+          }
+        },
+        {
+          "letter": "y",
+          "n": 9,
+          "p": 0.00501,
+          "H": 1.07123,
+          "top": [
+            {
+              "phoneme": "i",
+              "p": 0.55556
+            },
+            {
+              "phoneme": "ʝ",
+              "p": 0.44444
+            }
+          ],
+          "counts": {
+            "i": 5,
+            "ʝ": 4
+          }
+        },
+        {
+          "letter": "z",
+          "n": 7,
+          "p": 0.0039,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "s",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "s": 7
+          }
+        },
+        {
+          "letter": "á",
+          "n": 5,
+          "p": 0.00278,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "a",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "a": 5
+          }
+        },
+        {
+          "letter": "é",
+          "n": 2,
+          "p": 0.00111,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "e",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "e": 2
+          }
+        },
+        {
+          "letter": "ñ",
+          "n": 2,
+          "p": 0.00111,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "ɲ",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "ɲ": 2
+          }
+        },
+        {
+          "letter": "w",
+          "n": 1,
+          "p": 0.00056,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "w",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "w": 1
+          }
+        },
+        {
+          "letter": "k",
+          "n": 1,
+          "p": 0.00056,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "k": 1
+          }
+        }
+      ],
+      "scope": "vocab"
+    },
+    "fr": {
+      "rule_reading": {
+        "train": {
+          "mean_distance": 1.63,
+          "mean_normalized": 0.34005,
+          "pct_words_exact": 23.0,
+          "n_words": 200
+        },
+        "val_test": {
+          "mean_distance": 1.66,
+          "mean_normalized": 0.35747,
+          "pct_words_exact": 18.0,
+          "n_words": 100
+        }
+      },
+      "pseudowords": {
+        "n": 50,
+        "pct_rule_consistent": 48.0,
+        "mean_n_phonemes": 5.28,
+        "mean_n_phonemes_vocab": 5.41667,
+        "n_phonemes_hist": {
+          "2": 2,
+          "3": 5,
+          "4": 11,
+          "5": 14,
+          "6": 9,
+          "7": 3,
+          "9": 4,
+          "10": 2
+        },
+        "vocab_n_phonemes_hist": {
+          "1": 7,
+          "2": 32,
+          "3": 29,
+          "4": 51,
+          "5": 47,
+          "6": 43,
+          "7": 28,
+          "8": 15,
+          "9": 29,
+          "10": 16,
+          "11": 3
+        }
+      },
+      "train_classes": {
+        "n_phoneme_classes_vocab": 34,
+        "n_classes_ge20_train": 19,
+        "classes_lt20_train": {
+          "ɑ̃": 13,
+          "f": 18,
+          "b": 19,
+          "ə": 19,
+          "u": 4,
+          "ʒ": 7,
+          "ɛ̃": 8,
+          "z": 17,
+          "w": 11,
+          "ʃ": 3,
+          "ɡ": 13,
+          "œ": 5,
+          "ø": 1,
+          "ɲ": 0,
+          "œ̃": 1
+        }
+      },
+      "scopes": {
+        "pool": {
+          "H_PG": {
+            "type": {
+              "value": 1.18269,
+              "value_eq": 1.1795,
+              "ci": [
+                1.16669,
+                1.19943
+              ],
+              "ci_percentile_raw": [
+                1.1635,
+                1.19624
+              ],
+              "sd": 0.00832
+            },
+            "token": {
+              "value": 1.24712,
+              "value_eq": 1.21327,
+              "ci": [
+                1.16804,
+                1.32332
+              ],
+              "ci_percentile_raw": [
+                1.1342,
+                1.28947
+              ],
+              "sd": 0.04045
+            }
+          },
+          "bayes_ceiling": {
+            "value": 0.65603,
+            "ci": [
+              0.64945,
+              0.66256
+            ]
+          },
+          "bayes_ceiling_token": {
+            "value": 0.62769,
+            "ci": [
+              0.59922,
+              0.65895
+            ]
+          },
+          "H_GP": {
+            "type": {
+              "value": 1.10313,
+              "value_eq": 1.1005,
+              "ci": [
+                1.08007,
+                1.12506
+              ],
+              "ci_percentile_raw": [
+                1.07744,
+                1.12243
+              ],
+              "sd": 0.01162
+            }
+          },
+          "H_PG_ctx1": {
+            "value": 0.18738,
+            "value_eq": 0.1708,
+            "ci": [
+              0.17798,
+              0.19701
+            ],
+            "ci_percentile_raw": [
+              0.16139,
+              0.18042
+            ],
+            "sd": 0.00488
+          },
+          "bayes_ceiling_ctx1": {
+            "value": 0.94757,
+            "ci": [
+              0.94445,
+              0.95063
+            ]
+          },
+          "H_PG_ctx2": {
+            "value": 0.02456,
+            "value_eq": 0.01868,
+            "ci": [
+              0.02082,
+              0.02829
+            ],
+            "ci_percentile_raw": [
+              0.01495,
+              0.02242
+            ],
+            "sd": 0.00189
+          },
+          "bayes_ceiling_ctx2": {
+            "value": 0.99333,
+            "ci": [
+              0.99221,
+              0.99443
+            ]
+          },
+          "complexity": {
+            "n_letter_types": 38,
+            "n_phoneme_types": 34,
+            "pct_letters_eps": 28.50692,
+            "pct_letters_two_phonemes": 1.78607,
+            "pct_words_equal_length": 10.7,
+            "mean_letters": 6.644,
+            "mean_phonemes": 4.86867
+          },
+          "n_words": 3000,
+          "n_letter_tokens": 19932,
+          "per_letter": [
+            {
+              "letter": "e",
+              "n": 2692,
+              "p": 0.13506,
+              "H": 0.99517,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.77415
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.1523
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.07095
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.00223
+                },
+                {
+                  "phoneme": "a+m",
+                  "p": 0.00037
+                }
+              ],
+              "counts": {
+                "ε": 2084,
+                "ɛ": 410,
+                "ə": 191,
+                "e": 6,
+                "a+m": 1
+              }
+            },
+            {
+              "letter": "r",
+              "n": 1706,
+              "p": 0.08559,
+              "H": 0.59064,
+              "top": [
+                {
+                  "phoneme": "ʁ",
+                  "p": 0.88804
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.08792
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.02403
+                }
+              ],
+              "counts": {
+                "ʁ": 1515,
+                "e": 150,
+                "ε": 41
+              }
+            },
+            {
+              "letter": "i",
+              "n": 1702,
+              "p": 0.08539,
+              "H": 2.18382,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.52409
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.12045
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.10517
+                },
+                {
+                  "phoneme": "ɛ̃",
+                  "p": 0.08696
+                },
+                {
+                  "phoneme": "s+j",
+                  "p": 0.08519
+                }
+              ],
+              "counts": {
+                "i": 892,
+                "j": 205,
+                "ɛ": 179,
+                "ɛ̃": 148,
+                "s+j": 145,
+                "ε": 96,
+                "j+ɛ̃": 30,
+                "e": 4,
+                "ə+z": 3
+              }
+            },
+            {
+              "letter": "t",
+              "n": 1492,
+              "p": 0.07485,
+              "H": 0.97591,
+              "top": [
+                {
+                  "phoneme": "t",
+                  "p": 0.60523
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.3941
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.00067
+                }
+              ],
+              "counts": {
+                "t": 903,
+                "ε": 588,
+                "s": 1
+              }
+            },
+            {
+              "letter": "n",
+              "n": 1459,
+              "p": 0.0732,
+              "H": 1.57752,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.41398
+                },
+                {
+                  "phoneme": "ɑ̃",
+                  "p": 0.33859
+                },
+                {
+                  "phoneme": "n",
+                  "p": 0.24469
+                },
+                {
+                  "phoneme": "ɛ̃",
+                  "p": 0.00274
+                }
+              ],
+              "counts": {
+                "ε": 604,
+                "ɑ̃": 494,
+                "n": 357,
+                "ɛ̃": 4
+              }
+            },
+            {
+              "letter": "s",
+              "n": 1423,
+              "p": 0.07139,
+              "H": 1.46195,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.52284
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.34786
+                },
+                {
+                  "phoneme": "z",
+                  "p": 0.11665
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.01265
+                }
+              ],
+              "counts": {
+                "ε": 744,
+                "s": 495,
+                "z": 166,
+                "e": 18
+              }
+            },
+            {
+              "letter": "a",
+              "n": 1409,
+              "p": 0.07069,
+              "H": 0.95682,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 0.62243
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.37757
+                }
+              ],
+              "counts": {
+                "a": 877,
+                "ε": 532
+              }
+            },
+            {
+              "letter": "o",
+              "n": 1219,
+              "p": 0.06116,
+              "H": 2.37799,
+              "top": [
+                {
+                  "phoneme": "ɔ̃",
+                  "p": 0.28548
+                },
+                {
+                  "phoneme": "ɔ",
+                  "p": 0.23134
+                },
+                {
+                  "phoneme": "o",
+                  "p": 0.20263
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.16161
+                },
+                {
+                  "phoneme": "w+a",
+                  "p": 0.09434
+                }
+              ],
+              "counts": {
+                "ɔ̃": 348,
+                "ɔ": 282,
+                "o": 247,
+                "u": 197,
+                "w+a": 115,
+                "w": 24,
+                "œ": 4,
+                "ə": 1,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "u",
+              "n": 953,
+              "p": 0.04781,
+              "H": 1.93313,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.39979
+                },
+                {
+                  "phoneme": "y",
+                  "p": 0.38195
+                },
+                {
+                  "phoneme": "o",
+                  "p": 0.08499
+                },
+                {
+                  "phoneme": "œ",
+                  "p": 0.07765
+                },
+                {
+                  "phoneme": "ø",
+                  "p": 0.04512
+                }
+              ],
+              "counts": {
+                "ε": 381,
+                "y": 364,
+                "o": 81,
+                "œ": 74,
+                "ø": 43,
+                "œ̃": 6,
+                "ɔ": 4
+              }
+            },
+            {
+              "letter": "c",
+              "n": 864,
+              "p": 0.04335,
+              "H": 1.45636,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.54398
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.29282
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.15856
+                },
+                {
+                  "phoneme": "ə+ɡ",
+                  "p": 0.00463
+                }
+              ],
+              "counts": {
+                "k": 470,
+                "s": 253,
+                "ε": 137,
+                "ə+ɡ": 4
+              }
+            },
+            {
+              "letter": "l",
+              "n": 819,
+              "p": 0.04109,
+              "H": 0.76218,
+              "top": [
+                {
+                  "phoneme": "l",
+                  "p": 0.81074
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.17827
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.01099
+                }
+              ],
+              "counts": {
+                "l": 664,
+                "ε": 146,
+                "j": 9
+              }
+            },
+            {
+              "letter": "p",
+              "n": 673,
+              "p": 0.03376,
+              "H": 0.52161,
+              "top": [
+                {
+                  "phoneme": "p",
+                  "p": 0.9049
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.07727
+                },
+                {
+                  "phoneme": "f",
+                  "p": 0.01783
+                }
+              ],
+              "counts": {
+                "p": 609,
+                "ε": 52,
+                "f": 12
+              }
+            },
+            {
+              "letter": "m",
+              "n": 673,
+              "p": 0.03376,
+              "H": 0.99226,
+              "top": [
+                {
+                  "phoneme": "m",
+                  "p": 0.78455
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.14859
+                },
+                {
+                  "phoneme": "ɑ̃",
+                  "p": 0.05795
+                },
+                {
+                  "phoneme": "a",
+                  "p": 0.00743
+                },
+                {
+                  "phoneme": "a+d",
+                  "p": 0.00149
+                }
+              ],
+              "counts": {
+                "m": 528,
+                "ε": 100,
+                "ɑ̃": 39,
+                "a": 5,
+                "a+d": 1
+              }
+            },
+            {
+              "letter": "é",
+              "n": 554,
+              "p": 0.02779,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "e": 554
+              }
+            },
+            {
+              "letter": "d",
+              "n": 452,
+              "p": 0.02268,
+              "H": 0.48238,
+              "top": [
+                {
+                  "phoneme": "d",
+                  "p": 0.90487
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.09071
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.00442
+                }
+              ],
+              "counts": {
+                "d": 409,
+                "ε": 41,
+                "e": 2
+              }
+            },
+            {
+              "letter": "v",
+              "n": 351,
+              "p": 0.01761,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "v",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "v": 351
+              }
+            },
+            {
+              "letter": "f",
+              "n": 265,
+              "p": 0.0133,
+              "H": 0.64052,
+              "top": [
+                {
+                  "phoneme": "f",
+                  "p": 0.87547
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.09811
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.02642
+                }
+              ],
+              "counts": {
+                "f": 232,
+                "ε": 26,
+                "e": 7
+              }
+            },
+            {
+              "letter": "g",
+              "n": 253,
+              "p": 0.01269,
+              "H": 1.5447,
+              "top": [
+                {
+                  "phoneme": "ʒ",
+                  "p": 0.48221
+                },
+                {
+                  "phoneme": "ɡ",
+                  "p": 0.38735
+                },
+                {
+                  "phoneme": "ɲ",
+                  "p": 0.09091
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.03953
+                }
+              ],
+              "counts": {
+                "ʒ": 122,
+                "ɡ": 98,
+                "ɲ": 23,
+                "ε": 10
+              }
+            },
+            {
+              "letter": "b",
+              "n": 219,
+              "p": 0.01099,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 219
+              }
+            },
+            {
+              "letter": "h",
+              "n": 203,
+              "p": 0.01018,
+              "H": 0.97946,
+              "top": [
+                {
+                  "phoneme": "ʃ",
+                  "p": 0.59113
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.40887
+                }
+              ],
+              "counts": {
+                "ʃ": 120,
+                "ε": 83
+              }
+            },
+            {
+              "letter": "q",
+              "n": 120,
+              "p": 0.00602,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "k": 120
+              }
+            },
+            {
+              "letter": "è",
+              "n": 93,
+              "p": 0.00467,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɛ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɛ": 93
+              }
+            },
+            {
+              "letter": "x",
+              "n": 86,
+              "p": 0.00431,
+              "H": 2.19616,
+              "top": [
+                {
+                  "phoneme": "k+s",
+                  "p": 0.38372
+                },
+                {
+                  "phoneme": "o",
+                  "p": 0.22093
+                },
+                {
+                  "phoneme": "ø",
+                  "p": 0.22093
+                },
+                {
+                  "phoneme": "ɡ+z",
+                  "p": 0.09302
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.06977
+                }
+              ],
+              "counts": {
+                "k+s": 33,
+                "o": 19,
+                "ø": 19,
+                "ɡ+z": 8,
+                "ε": 6,
+                "ø+z": 1
+              }
+            },
+            {
+              "letter": "j",
+              "n": 71,
+              "p": 0.00356,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ʒ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ʒ": 71
+              }
+            },
+            {
+              "letter": "y",
+              "n": 43,
+              "p": 0.00216,
+              "H": 2.38477,
+              "top": [
+                {
+                  "phoneme": "j",
+                  "p": 0.39535
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.23256
+                },
+                {
+                  "phoneme": "ɛ+j",
+                  "p": 0.16279
+                },
+                {
+                  "phoneme": "j+ɛ̃",
+                  "p": 0.09302
+                },
+                {
+                  "phoneme": "ɛ̃",
+                  "p": 0.06977
+                }
+              ],
+              "counts": {
+                "j": 17,
+                "i": 10,
+                "ɛ+j": 7,
+                "j+ɛ̃": 4,
+                "ɛ̃": 3,
+                "ɛ+i": 1,
+                "ɛ": 1
+              }
+            },
+            {
+              "letter": "z",
+              "n": 31,
+              "p": 0.00156,
+              "H": 0.89241,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 0.70968
+                },
+                {
+                  "phoneme": "z",
+                  "p": 0.29032
+                }
+              ],
+              "counts": {
+                "e": 22,
+                "z": 9
+              }
+            },
+            {
+              "letter": "ê",
+              "n": 30,
+              "p": 0.00151,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɛ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɛ": 30
+              }
+            },
+            {
+              "letter": "ô",
+              "n": 16,
+              "p": 0.0008,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "o": 16
+              }
+            },
+            {
+              "letter": "î",
+              "n": 13,
+              "p": 0.00065,
+              "H": 1.10224,
+              "top": [
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.76923
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.15385
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.07692
+                }
+              ],
+              "counts": {
+                "ɛ": 10,
+                "i": 2,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "ç",
+              "n": 10,
+              "p": 0.0005,
+              "H": 0.79406,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 0.8
+                },
+                {
+                  "phoneme": "ə+s",
+                  "p": 0.2
+                }
+              ],
+              "counts": {
+                "s": 8,
+                "ə+s": 2
+              }
+            },
+            {
+              "letter": "â",
+              "n": 9,
+              "p": 0.00045,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "a": 9
+              }
+            },
+            {
+              "letter": "û",
+              "n": 8,
+              "p": 0.0004,
+              "H": 1.09017,
+              "top": [
+                {
+                  "phoneme": "y",
+                  "p": 0.5
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.5
+                }
+              ],
+              "counts": {
+                "y": 4,
+                "ε": 4
+              }
+            },
+            {
+              "letter": "k",
+              "n": 7,
+              "p": 0.00035,
+              "H": 1.58488,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.57143
+                },
+                {
+                  "phoneme": "k",
+                  "p": 0.28571
+                },
+                {
+                  "phoneme": "k+e",
+                  "p": 0.14286
+                }
+              ],
+              "counts": {
+                "ε": 4,
+                "k": 2,
+                "k+e": 1
+              }
+            },
+            {
+              "letter": "œ",
+              "n": 5,
+              "p": 0.00025,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "œ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "œ": 5
+              }
+            },
+            {
+              "letter": "à",
+              "n": 4,
+              "p": 0.0002,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "a": 4
+              }
+            },
+            {
+              "letter": "ë",
+              "n": 2,
+              "p": 0.0001,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɛ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɛ": 2
+              }
+            },
+            {
+              "letter": "w",
+              "n": 2,
+              "p": 0.0001,
+              "H": 1.36067,
+              "top": [
+                {
+                  "phoneme": "w",
+                  "p": 0.5
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.5
+                }
+              ],
+              "counts": {
+                "w": 1,
+                "u": 1
+              }
+            },
+            {
+              "letter": "ù",
+              "n": 1,
+              "p": 5e-05,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ε": 1
+              }
+            }
+          ],
+          "equal_tokens": 18461,
+          "scope": "pool"
+        },
+        "vocab": {
+          "H_PG": {
+            "type": {
+              "value": 1.00516,
+              "value_eq": 0.97999,
+              "ci": [
+                0.94898,
+                1.06165
+              ],
+              "ci_percentile_raw": [
+                0.9238,
+                1.03647
+              ],
+              "sd": 0.02877
+            },
+            "token": {
+              "value": 0.89701,
+              "value_eq": 0.80895,
+              "ci": [
+                0.58217,
+                1.15008
+              ],
+              "ci_percentile_raw": [
+                0.4941,
+                1.06202
+              ],
+              "sd": 0.14969
+            }
+          },
+          "bayes_ceiling": {
+            "value": 0.72899,
+            "ci": [
+              0.70873,
+              0.74976
+            ]
+          },
+          "bayes_ceiling_token": {
+            "value": 0.76467,
+            "ci": [
+              0.66746,
+              0.86239
+            ]
+          },
+          "H_GP": {
+            "type": {
+              "value": 0.6546,
+              "value_eq": 0.63345,
+              "ci": [
+                0.59464,
+                0.71507
+              ],
+              "ci_percentile_raw": [
+                0.57349,
+                0.69392
+              ],
+              "sd": 0.03052
+            }
+          },
+          "H_PG_ctx1": {
+            "value": 0.09085,
+            "value_eq": 0.06414,
+            "ci": [
+              0.07065,
+              0.11222
+            ],
+            "ci_percentile_raw": [
+              0.04395,
+              0.08551
+            ],
+            "sd": 0.01054
+          },
+          "bayes_ceiling_ctx1": {
+            "value": 0.97468,
+            "ci": [
+              0.96768,
+              0.98098
+            ]
+          },
+          "H_PG_ctx2": {
+            "value": 0.0046,
+            "value_eq": 0.00326,
+            "ci": [
+              0.00134,
+              0.00903
+            ],
+            "ci_percentile_raw": [
+              0.0,
+              0.00769
+            ],
+            "sd": 0.00224
+          },
+          "bayes_ceiling_ctx2": {
+            "value": 0.99892,
+            "ci": [
+              0.9976,
+              0.99983
+            ]
+          },
+          "complexity": {
+            "n_letter_types": 33,
+            "n_phoneme_types": 34,
+            "pct_letters_eps": 15.24784,
+            "pct_letters_two_phonemes": 2.80172,
+            "pct_words_equal_length": 38.66667,
+            "mean_letters": 6.18667,
+            "mean_phonemes": 5.41667
+          },
+          "n_words": 300,
+          "n_letter_tokens": 1856,
+          "per_letter": [
+            {
+              "letter": "i",
+              "n": 203,
+              "p": 0.10938,
+              "H": 1.66238,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.66995
+                },
+                {
+                  "phoneme": "s+j",
+                  "p": 0.1133
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.0936
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.05911
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.03448
+                }
+              ],
+              "counts": {
+                "i": 136,
+                "s+j": 23,
+                "j": 19,
+                "ε": 12,
+                "ɛ": 7,
+                "ɛ̃": 5,
+                "j+ɛ̃": 1
+              }
+            },
+            {
+              "letter": "e",
+              "n": 188,
+              "p": 0.10129,
+              "H": 1.4891,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.55319
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.2766
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.15957
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.01064
+                }
+              ],
+              "counts": {
+                "ε": 104,
+                "ɛ": 52,
+                "ə": 30,
+                "e": 2
+              }
+            },
+            {
+              "letter": "r",
+              "n": 179,
+              "p": 0.09644,
+              "H": 0.43294,
+              "top": [
+                {
+                  "phoneme": "ʁ",
+                  "p": 0.92179
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.07263
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00559
+                }
+              ],
+              "counts": {
+                "ʁ": 165,
+                "e": 13,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "t",
+              "n": 159,
+              "p": 0.08567,
+              "H": 0.96579,
+              "top": [
+                {
+                  "phoneme": "t",
+                  "p": 0.67296
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.32075
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.00629
+                }
+              ],
+              "counts": {
+                "t": 107,
+                "ε": 51,
+                "s": 1
+              }
+            },
+            {
+              "letter": "a",
+              "n": 125,
+              "p": 0.06735,
+              "H": 0.53513,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 0.88
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.12
+                }
+              ],
+              "counts": {
+                "a": 110,
+                "ε": 15
+              }
+            },
+            {
+              "letter": "o",
+              "n": 125,
+              "p": 0.06735,
+              "H": 2.15815,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 0.312
+                },
+                {
+                  "phoneme": "ɔ̃",
+                  "p": 0.28
+                },
+                {
+                  "phoneme": "ɔ",
+                  "p": 0.232
+                },
+                {
+                  "phoneme": "w+a",
+                  "p": 0.112
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.064
+                }
+              ],
+              "counts": {
+                "o": 39,
+                "ɔ̃": 35,
+                "ɔ": 29,
+                "w+a": 14,
+                "u": 8
+              }
+            },
+            {
+              "letter": "n",
+              "n": 97,
+              "p": 0.05226,
+              "H": 1.56389,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.46392
+                },
+                {
+                  "phoneme": "n",
+                  "p": 0.36082
+                },
+                {
+                  "phoneme": "ɑ̃",
+                  "p": 0.16495
+                },
+                {
+                  "phoneme": "ɛ̃",
+                  "p": 0.01031
+                }
+              ],
+              "counts": {
+                "ε": 45,
+                "n": 35,
+                "ɑ̃": 16,
+                "ɛ̃": 1
+              }
+            },
+            {
+              "letter": "s",
+              "n": 91,
+              "p": 0.04903,
+              "H": 1.54013,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 0.53846
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.25275
+                },
+                {
+                  "phoneme": "z",
+                  "p": 0.1978
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.01099
+                }
+              ],
+              "counts": {
+                "s": 49,
+                "ε": 23,
+                "z": 18,
+                "e": 1
+              }
+            },
+            {
+              "letter": "é",
+              "n": 91,
+              "p": 0.04903,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "e",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "e": 91
+              }
+            },
+            {
+              "letter": "l",
+              "n": 88,
+              "p": 0.04741,
+              "H": 0.0979,
+              "top": [
+                {
+                  "phoneme": "l",
+                  "p": 0.98864
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01136
+                }
+              ],
+              "counts": {
+                "l": 87,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "c",
+              "n": 81,
+              "p": 0.04364,
+              "H": 1.16654,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.66667
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.2716
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.06173
+                }
+              ],
+              "counts": {
+                "k": 54,
+                "s": 22,
+                "ε": 5
+              }
+            },
+            {
+              "letter": "u",
+              "n": 78,
+              "p": 0.04203,
+              "H": 1.72858,
+              "top": [
+                {
+                  "phoneme": "y",
+                  "p": 0.64103
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.17949
+                },
+                {
+                  "phoneme": "œ",
+                  "p": 0.07692
+                },
+                {
+                  "phoneme": "ø",
+                  "p": 0.03846
+                },
+                {
+                  "phoneme": "œ̃",
+                  "p": 0.02564
+                }
+              ],
+              "counts": {
+                "y": 50,
+                "ε": 14,
+                "œ": 6,
+                "ø": 3,
+                "œ̃": 2,
+                "o": 2,
+                "ɔ": 1
+              }
+            },
+            {
+              "letter": "p",
+              "n": 74,
+              "p": 0.03987,
+              "H": 0.11302,
+              "top": [
+                {
+                  "phoneme": "p",
+                  "p": 0.98649
+                },
+                {
+                  "phoneme": "f",
+                  "p": 0.01351
+                }
+              ],
+              "counts": {
+                "p": 73,
+                "f": 1
+              }
+            },
+            {
+              "letter": "m",
+              "n": 62,
+              "p": 0.03341,
+              "H": 0.7012,
+              "top": [
+                {
+                  "phoneme": "m",
+                  "p": 0.87097
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.08065
+                },
+                {
+                  "phoneme": "ɑ̃",
+                  "p": 0.04839
+                }
+              ],
+              "counts": {
+                "m": 54,
+                "ε": 5,
+                "ɑ̃": 3
+              }
+            },
+            {
+              "letter": "d",
+              "n": 46,
+              "p": 0.02478,
+              "H": 0.2737,
+              "top": [
+                {
+                  "phoneme": "d",
+                  "p": 0.95652
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.04348
+                }
+              ],
+              "counts": {
+                "d": 44,
+                "ε": 2
+              }
+            },
+            {
+              "letter": "v",
+              "n": 40,
+              "p": 0.02155,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "v",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "v": 40
+              }
+            },
+            {
+              "letter": "f",
+              "n": 29,
+              "p": 0.01562,
+              "H": 0.48076,
+              "top": [
+                {
+                  "phoneme": "f",
+                  "p": 0.93103
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.03448
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.03448
+                }
+              ],
+              "counts": {
+                "f": 27,
+                "ε": 1,
+                "e": 1
+              }
+            },
+            {
+              "letter": "b",
+              "n": 27,
+              "p": 0.01455,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 27
+              }
+            },
+            {
+              "letter": "g",
+              "n": 21,
+              "p": 0.01131,
+              "H": 1.26961,
+              "top": [
+                {
+                  "phoneme": "ɡ",
+                  "p": 0.57143
+                },
+                {
+                  "phoneme": "ʒ",
+                  "p": 0.38095
+                },
+                {
+                  "phoneme": "ɲ",
+                  "p": 0.04762
+                }
+              ],
+              "counts": {
+                "ɡ": 12,
+                "ʒ": 8,
+                "ɲ": 1
+              }
+            },
+            {
+              "letter": "x",
+              "n": 12,
+              "p": 0.00647,
+              "H": 1.4009,
+              "top": [
+                {
+                  "phoneme": "k+s",
+                  "p": 0.58333
+                },
+                {
+                  "phoneme": "ɡ+z",
+                  "p": 0.33333
+                },
+                {
+                  "phoneme": "o",
+                  "p": 0.08333
+                }
+              ],
+              "counts": {
+                "k+s": 7,
+                "ɡ+z": 4,
+                "o": 1
+              }
+            },
+            {
+              "letter": "h",
+              "n": 6,
+              "p": 0.00323,
+              "H": 1.03852,
+              "top": [
+                {
+                  "phoneme": "ʃ",
+                  "p": 0.66667
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.33333
+                }
+              ],
+              "counts": {
+                "ʃ": 4,
+                "ε": 2
+              }
+            },
+            {
+              "letter": "q",
+              "n": 6,
+              "p": 0.00323,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "k": 6
+              }
+            },
+            {
+              "letter": "y",
+              "n": 6,
+              "p": 0.00323,
+              "H": 2.15316,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.5
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.16667
+                },
+                {
+                  "phoneme": "ɛ+j",
+                  "p": 0.16667
+                },
+                {
+                  "phoneme": "j+ɛ̃",
+                  "p": 0.16667
+                }
+              ],
+              "counts": {
+                "i": 3,
+                "j": 1,
+                "ɛ+j": 1,
+                "j+ɛ̃": 1
+              }
+            },
+            {
+              "letter": "j",
+              "n": 4,
+              "p": 0.00216,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ʒ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ʒ": 4
+              }
+            },
+            {
+              "letter": "è",
+              "n": 4,
+              "p": 0.00216,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɛ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɛ": 4
+              }
+            },
+            {
+              "letter": "à",
+              "n": 3,
+              "p": 0.00162,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "a",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "a": 3
+              }
+            },
+            {
+              "letter": "k",
+              "n": 3,
+              "p": 0.00162,
+              "H": 2.06586,
+              "top": [
+                {
+                  "phoneme": "k+e",
+                  "p": 0.33333
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.33333
+                },
+                {
+                  "phoneme": "k",
+                  "p": 0.33333
+                }
+              ],
+              "counts": {
+                "k+e": 1,
+                "ε": 1,
+                "k": 1
+              }
+            },
+            {
+              "letter": "z",
+              "n": 3,
+              "p": 0.00162,
+              "H": 1.15875,
+              "top": [
+                {
+                  "phoneme": "z",
+                  "p": 0.66667
+                },
+                {
+                  "phoneme": "e",
+                  "p": 0.33333
+                }
+              ],
+              "counts": {
+                "z": 2,
+                "e": 1
+              }
+            },
+            {
+              "letter": "ù",
+              "n": 1,
+              "p": 0.00054,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ε": 1
+              }
+            },
+            {
+              "letter": "ô",
+              "n": 1,
+              "p": 0.00054,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "o",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "o": 1
+              }
+            },
+            {
+              "letter": "ç",
+              "n": 1,
+              "p": 0.00054,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "s": 1
+              }
+            },
+            {
+              "letter": "ê",
+              "n": 1,
+              "p": 0.00054,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "ɛ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "ɛ": 1
+              }
+            },
+            {
+              "letter": "û",
+              "n": 1,
+              "p": 0.00054,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "y",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "y": 1
+              }
+            }
+          ],
+          "equal_tokens": 1797,
+          "scope": "vocab"
+        }
+      },
+      "H_PG": {
+        "type": {
+          "value": 1.00516,
+          "value_eq": 0.97999,
+          "ci": [
+            0.94898,
+            1.06165
+          ],
+          "ci_percentile_raw": [
+            0.9238,
+            1.03647
+          ],
+          "sd": 0.02877
+        },
+        "token": {
+          "value": 0.89701,
+          "value_eq": 0.80895,
+          "ci": [
+            0.58217,
+            1.15008
+          ],
+          "ci_percentile_raw": [
+            0.4941,
+            1.06202
+          ],
+          "sd": 0.14969
+        }
+      },
+      "H_GP": {
+        "type": {
+          "value": 0.6546,
+          "value_eq": 0.63345,
+          "ci": [
+            0.59464,
+            0.71507
+          ],
+          "ci_percentile_raw": [
+            0.57349,
+            0.69392
+          ],
+          "sd": 0.03052
+        }
+      },
+      "H_PG_ctx1": {
+        "value": 0.09085,
+        "value_eq": 0.06414,
+        "ci": [
+          0.07065,
+          0.11222
+        ],
+        "ci_percentile_raw": [
+          0.04395,
+          0.08551
+        ],
+        "sd": 0.01054
+      },
+      "H_PG_ctx2": {
+        "value": 0.0046,
+        "value_eq": 0.00326,
+        "ci": [
+          0.00134,
+          0.00903
+        ],
+        "ci_percentile_raw": [
+          0.0,
+          0.00769
+        ],
+        "sd": 0.00224
+      },
+      "bayes_ceiling": {
+        "value": 0.72899,
+        "ci": [
+          0.70873,
+          0.74976
+        ]
+      },
+      "bayes_ceiling_ctx1": {
+        "value": 0.97468,
+        "ci": [
+          0.96768,
+          0.98098
+        ]
+      },
+      "bayes_ceiling_ctx2": {
+        "value": 0.99892,
+        "ci": [
+          0.9976,
+          0.99983
+        ]
+      },
+      "complexity": {
+        "n_letter_types": 33,
+        "n_phoneme_types": 34,
+        "pct_letters_eps": 15.24784,
+        "pct_letters_two_phonemes": 2.80172,
+        "pct_words_equal_length": 38.66667,
+        "mean_letters": 6.18667,
+        "mean_phonemes": 5.41667
+      },
+      "n_words": 300,
+      "n_letter_tokens": 1856,
+      "per_letter": [
+        {
+          "letter": "i",
+          "n": 203,
+          "p": 0.10938,
+          "H": 1.66238,
+          "top": [
+            {
+              "phoneme": "i",
+              "p": 0.66995
+            },
+            {
+              "phoneme": "s+j",
+              "p": 0.1133
+            },
+            {
+              "phoneme": "j",
+              "p": 0.0936
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.05911
+            },
+            {
+              "phoneme": "ɛ",
+              "p": 0.03448
+            }
+          ],
+          "counts": {
+            "i": 136,
+            "s+j": 23,
+            "j": 19,
+            "ε": 12,
+            "ɛ": 7,
+            "ɛ̃": 5,
+            "j+ɛ̃": 1
+          }
+        },
+        {
+          "letter": "e",
+          "n": 188,
+          "p": 0.10129,
+          "H": 1.4891,
+          "top": [
+            {
+              "phoneme": "ε",
+              "p": 0.55319
+            },
+            {
+              "phoneme": "ɛ",
+              "p": 0.2766
+            },
+            {
+              "phoneme": "ə",
+              "p": 0.15957
+            },
+            {
+              "phoneme": "e",
+              "p": 0.01064
+            }
+          ],
+          "counts": {
+            "ε": 104,
+            "ɛ": 52,
+            "ə": 30,
+            "e": 2
+          }
+        },
+        {
+          "letter": "r",
+          "n": 179,
+          "p": 0.09644,
+          "H": 0.43294,
+          "top": [
+            {
+              "phoneme": "ʁ",
+              "p": 0.92179
+            },
+            {
+              "phoneme": "e",
+              "p": 0.07263
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.00559
+            }
+          ],
+          "counts": {
+            "ʁ": 165,
+            "e": 13,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "t",
+          "n": 159,
+          "p": 0.08567,
+          "H": 0.96579,
+          "top": [
+            {
+              "phoneme": "t",
+              "p": 0.67296
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.32075
+            },
+            {
+              "phoneme": "s",
+              "p": 0.00629
+            }
+          ],
+          "counts": {
+            "t": 107,
+            "ε": 51,
+            "s": 1
+          }
+        },
+        {
+          "letter": "a",
+          "n": 125,
+          "p": 0.06735,
+          "H": 0.53513,
+          "top": [
+            {
+              "phoneme": "a",
+              "p": 0.88
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.12
+            }
+          ],
+          "counts": {
+            "a": 110,
+            "ε": 15
+          }
+        },
+        {
+          "letter": "o",
+          "n": 125,
+          "p": 0.06735,
+          "H": 2.15815,
+          "top": [
+            {
+              "phoneme": "o",
+              "p": 0.312
+            },
+            {
+              "phoneme": "ɔ̃",
+              "p": 0.28
+            },
+            {
+              "phoneme": "ɔ",
+              "p": 0.232
+            },
+            {
+              "phoneme": "w+a",
+              "p": 0.112
+            },
+            {
+              "phoneme": "u",
+              "p": 0.064
+            }
+          ],
+          "counts": {
+            "o": 39,
+            "ɔ̃": 35,
+            "ɔ": 29,
+            "w+a": 14,
+            "u": 8
+          }
+        },
+        {
+          "letter": "n",
+          "n": 97,
+          "p": 0.05226,
+          "H": 1.56389,
+          "top": [
+            {
+              "phoneme": "ε",
+              "p": 0.46392
+            },
+            {
+              "phoneme": "n",
+              "p": 0.36082
+            },
+            {
+              "phoneme": "ɑ̃",
+              "p": 0.16495
+            },
+            {
+              "phoneme": "ɛ̃",
+              "p": 0.01031
+            }
+          ],
+          "counts": {
+            "ε": 45,
+            "n": 35,
+            "ɑ̃": 16,
+            "ɛ̃": 1
+          }
+        },
+        {
+          "letter": "s",
+          "n": 91,
+          "p": 0.04903,
+          "H": 1.54013,
+          "top": [
+            {
+              "phoneme": "s",
+              "p": 0.53846
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.25275
+            },
+            {
+              "phoneme": "z",
+              "p": 0.1978
+            },
+            {
+              "phoneme": "e",
+              "p": 0.01099
+            }
+          ],
+          "counts": {
+            "s": 49,
+            "ε": 23,
+            "z": 18,
+            "e": 1
+          }
+        },
+        {
+          "letter": "é",
+          "n": 91,
+          "p": 0.04903,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "e",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "e": 91
+          }
+        },
+        {
+          "letter": "l",
+          "n": 88,
+          "p": 0.04741,
+          "H": 0.0979,
+          "top": [
+            {
+              "phoneme": "l",
+              "p": 0.98864
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.01136
+            }
+          ],
+          "counts": {
+            "l": 87,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "c",
+          "n": 81,
+          "p": 0.04364,
+          "H": 1.16654,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 0.66667
+            },
+            {
+              "phoneme": "s",
+              "p": 0.2716
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.06173
+            }
+          ],
+          "counts": {
+            "k": 54,
+            "s": 22,
+            "ε": 5
+          }
+        },
+        {
+          "letter": "u",
+          "n": 78,
+          "p": 0.04203,
+          "H": 1.72858,
+          "top": [
+            {
+              "phoneme": "y",
+              "p": 0.64103
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.17949
+            },
+            {
+              "phoneme": "œ",
+              "p": 0.07692
+            },
+            {
+              "phoneme": "ø",
+              "p": 0.03846
+            },
+            {
+              "phoneme": "œ̃",
+              "p": 0.02564
+            }
+          ],
+          "counts": {
+            "y": 50,
+            "ε": 14,
+            "œ": 6,
+            "ø": 3,
+            "œ̃": 2,
+            "o": 2,
+            "ɔ": 1
+          }
+        },
+        {
+          "letter": "p",
+          "n": 74,
+          "p": 0.03987,
+          "H": 0.11302,
+          "top": [
+            {
+              "phoneme": "p",
+              "p": 0.98649
+            },
+            {
+              "phoneme": "f",
+              "p": 0.01351
+            }
+          ],
+          "counts": {
+            "p": 73,
+            "f": 1
+          }
+        },
+        {
+          "letter": "m",
+          "n": 62,
+          "p": 0.03341,
+          "H": 0.7012,
+          "top": [
+            {
+              "phoneme": "m",
+              "p": 0.87097
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.08065
+            },
+            {
+              "phoneme": "ɑ̃",
+              "p": 0.04839
+            }
+          ],
+          "counts": {
+            "m": 54,
+            "ε": 5,
+            "ɑ̃": 3
+          }
+        },
+        {
+          "letter": "d",
+          "n": 46,
+          "p": 0.02478,
+          "H": 0.2737,
+          "top": [
+            {
+              "phoneme": "d",
+              "p": 0.95652
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.04348
+            }
+          ],
+          "counts": {
+            "d": 44,
+            "ε": 2
+          }
+        },
+        {
+          "letter": "v",
+          "n": 40,
+          "p": 0.02155,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "v",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "v": 40
+          }
+        },
+        {
+          "letter": "f",
+          "n": 29,
+          "p": 0.01562,
+          "H": 0.48076,
+          "top": [
+            {
+              "phoneme": "f",
+              "p": 0.93103
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.03448
+            },
+            {
+              "phoneme": "e",
+              "p": 0.03448
+            }
+          ],
+          "counts": {
+            "f": 27,
+            "ε": 1,
+            "e": 1
+          }
+        },
+        {
+          "letter": "b",
+          "n": 27,
+          "p": 0.01455,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "b",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "b": 27
+          }
+        },
+        {
+          "letter": "g",
+          "n": 21,
+          "p": 0.01131,
+          "H": 1.26961,
+          "top": [
+            {
+              "phoneme": "ɡ",
+              "p": 0.57143
+            },
+            {
+              "phoneme": "ʒ",
+              "p": 0.38095
+            },
+            {
+              "phoneme": "ɲ",
+              "p": 0.04762
+            }
+          ],
+          "counts": {
+            "ɡ": 12,
+            "ʒ": 8,
+            "ɲ": 1
+          }
+        },
+        {
+          "letter": "x",
+          "n": 12,
+          "p": 0.00647,
+          "H": 1.4009,
+          "top": [
+            {
+              "phoneme": "k+s",
+              "p": 0.58333
+            },
+            {
+              "phoneme": "ɡ+z",
+              "p": 0.33333
+            },
+            {
+              "phoneme": "o",
+              "p": 0.08333
+            }
+          ],
+          "counts": {
+            "k+s": 7,
+            "ɡ+z": 4,
+            "o": 1
+          }
+        },
+        {
+          "letter": "h",
+          "n": 6,
+          "p": 0.00323,
+          "H": 1.03852,
+          "top": [
+            {
+              "phoneme": "ʃ",
+              "p": 0.66667
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.33333
+            }
+          ],
+          "counts": {
+            "ʃ": 4,
+            "ε": 2
+          }
+        },
+        {
+          "letter": "q",
+          "n": 6,
+          "p": 0.00323,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "k": 6
+          }
+        },
+        {
+          "letter": "y",
+          "n": 6,
+          "p": 0.00323,
+          "H": 2.15316,
+          "top": [
+            {
+              "phoneme": "i",
+              "p": 0.5
+            },
+            {
+              "phoneme": "j",
+              "p": 0.16667
+            },
+            {
+              "phoneme": "ɛ+j",
+              "p": 0.16667
+            },
+            {
+              "phoneme": "j+ɛ̃",
+              "p": 0.16667
+            }
+          ],
+          "counts": {
+            "i": 3,
+            "j": 1,
+            "ɛ+j": 1,
+            "j+ɛ̃": 1
+          }
+        },
+        {
+          "letter": "j",
+          "n": 4,
+          "p": 0.00216,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "ʒ",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "ʒ": 4
+          }
+        },
+        {
+          "letter": "è",
+          "n": 4,
+          "p": 0.00216,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "ɛ",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "ɛ": 4
+          }
+        },
+        {
+          "letter": "à",
+          "n": 3,
+          "p": 0.00162,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "a",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "a": 3
+          }
+        },
+        {
+          "letter": "k",
+          "n": 3,
+          "p": 0.00162,
+          "H": 2.06586,
+          "top": [
+            {
+              "phoneme": "k+e",
+              "p": 0.33333
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.33333
+            },
+            {
+              "phoneme": "k",
+              "p": 0.33333
+            }
+          ],
+          "counts": {
+            "k+e": 1,
+            "ε": 1,
+            "k": 1
+          }
+        },
+        {
+          "letter": "z",
+          "n": 3,
+          "p": 0.00162,
+          "H": 1.15875,
+          "top": [
+            {
+              "phoneme": "z",
+              "p": 0.66667
+            },
+            {
+              "phoneme": "e",
+              "p": 0.33333
+            }
+          ],
+          "counts": {
+            "z": 2,
+            "e": 1
+          }
+        },
+        {
+          "letter": "ù",
+          "n": 1,
+          "p": 0.00054,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "ε",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "ε": 1
+          }
+        },
+        {
+          "letter": "ô",
+          "n": 1,
+          "p": 0.00054,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "o",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "o": 1
+          }
+        },
+        {
+          "letter": "ç",
+          "n": 1,
+          "p": 0.00054,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "s",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "s": 1
+          }
+        },
+        {
+          "letter": "ê",
+          "n": 1,
+          "p": 0.00054,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "ɛ",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "ɛ": 1
+          }
+        },
+        {
+          "letter": "û",
+          "n": 1,
+          "p": 0.00054,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "y",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "y": 1
+          }
+        }
+      ],
+      "scope": "vocab"
+    },
+    "en": {
+      "rule_reading": {
+        "train": {
+          "mean_distance": 2.025,
+          "mean_normalized": 0.38831,
+          "pct_words_exact": 7.0,
+          "n_words": 200
+        },
+        "val_test": {
+          "mean_distance": 2.32,
+          "mean_normalized": 0.43105,
+          "pct_words_exact": 5.0,
+          "n_words": 100
+        }
+      },
+      "pseudowords": {
+        "n": 50,
+        "pct_rule_consistent": 22.0,
+        "mean_n_phonemes": 5.24,
+        "mean_n_phonemes_vocab": 5.49,
+        "n_phonemes_hist": {
+          "3": 9,
+          "4": 19,
+          "5": 5,
+          "6": 4,
+          "7": 3,
+          "8": 2,
+          "9": 7,
+          "10": 1
+        },
+        "vocab_n_phonemes_hist": {
+          "1": 1,
+          "2": 24,
+          "3": 43,
+          "4": 51,
+          "5": 47,
+          "6": 43,
+          "7": 28,
+          "8": 15,
+          "9": 32,
+          "10": 11,
+          "11": 3,
+          "12": 1,
+          "13": 1
+        }
+      },
+      "train_classes": {
+        "n_phoneme_classes_vocab": 41,
+        "n_classes_ge20_train": 18,
+        "classes_lt20_train": {
+          "ɚ": 15,
+          "eɪ": 15,
+          "f": 15,
+          "ŋ": 10,
+          "v": 16,
+          "ɔ": 9,
+          "oʊ": 9,
+          "ʌ": 15,
+          "u": 9,
+          "ʃ": 8,
+          "w": 9,
+          "ɡ": 17,
+          "dʒ": 10,
+          "h": 12,
+          "ɝ": 2,
+          "tʃ": 3,
+          "j": 8,
+          "θ": 2,
+          "aʊ": 6,
+          "ʊ": 3,
+          "ð": 1,
+          "ɔɪ": 1,
+          "ʒ": 1
+        }
+      },
+      "scopes": {
+        "pool": {
+          "H_PG": {
+            "type": {
+              "value": 1.49052,
+              "value_eq": 1.48625,
+              "ci": [
+                1.47399,
+                1.50661
+              ],
+              "ci_percentile_raw": [
+                1.46972,
+                1.50234
+              ],
+              "sd": 0.00839
+            },
+            "token": {
+              "value": 1.52762,
+              "value_eq": 1.47926,
+              "ci": [
+                1.44633,
+                1.59691
+              ],
+              "ci_percentile_raw": [
+                1.39797,
+                1.54855
+              ],
+              "sd": 0.03914
+            }
+          },
+          "bayes_ceiling": {
+            "value": 0.63014,
+            "ci": [
+              0.62477,
+              0.63565
+            ]
+          },
+          "bayes_ceiling_token": {
+            "value": 0.61563,
+            "ci": [
+              0.57917,
+              0.65239
+            ]
+          },
+          "H_GP": {
+            "type": {
+              "value": 0.92158,
+              "value_eq": 0.91942,
+              "ci": [
+                0.90262,
+                0.94122
+              ],
+              "ci_percentile_raw": [
+                0.90047,
+                0.93907
+              ],
+              "sd": 0.00972
+            }
+          },
+          "H_PG_ctx1": {
+            "value": 0.39205,
+            "value_eq": 0.34303,
+            "ci": [
+              0.3808,
+              0.40351
+            ],
+            "ci_percentile_raw": [
+              0.33179,
+              0.35449
+            ],
+            "sd": 0.00576
+          },
+          "bayes_ceiling_ctx1": {
+            "value": 0.88457,
+            "ci": [
+              0.88031,
+              0.88875
+            ]
+          },
+          "H_PG_ctx2": {
+            "value": 0.05943,
+            "value_eq": 0.04377,
+            "ci": [
+              0.05478,
+              0.06406
+            ],
+            "ci_percentile_raw": [
+              0.03912,
+              0.0484
+            ],
+            "sd": 0.00235
+          },
+          "bayes_ceiling_ctx2": {
+            "value": 0.98158,
+            "ci": [
+              0.97991,
+              0.98322
+            ]
+          },
+          "complexity": {
+            "n_letter_types": 26,
+            "n_phoneme_types": 41,
+            "pct_letters_eps": 18.41179,
+            "pct_letters_two_phonemes": 2.92509,
+            "pct_words_equal_length": 27.26667,
+            "mean_letters": 6.15367,
+            "mean_phonemes": 5.20067
+          },
+          "n_words": 3000,
+          "n_letter_tokens": 18461,
+          "per_letter": [
+            {
+              "letter": "e",
+              "n": 2364,
+              "p": 0.12805,
+              "H": 1.64053,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.59264
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.19628
+                },
+                {
+                  "phoneme": "ɪ",
+                  "p": 0.13917
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.05753
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.01184
+                }
+              ],
+              "counts": {
+                "ε": 1401,
+                "ɛ": 464,
+                "ɪ": 329,
+                "i": 136,
+                "ə": 28,
+                "i+ə": 6
+              }
+            },
+            {
+              "letter": "i",
+              "n": 1441,
+              "p": 0.07806,
+              "H": 1.64349,
+              "top": [
+                {
+                  "phoneme": "ɪ",
+                  "p": 0.59889
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.17696
+                },
+                {
+                  "phoneme": "aɪ",
+                  "p": 0.15406
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.0576
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.00486
+                }
+              ],
+              "counts": {
+                "ɪ": 863,
+                "ε": 255,
+                "aɪ": 222,
+                "i": 83,
+                "ə": 7,
+                "j": 6,
+                "eɪ": 3,
+                "i+ə": 2
+              }
+            },
+            {
+              "letter": "a",
+              "n": 1425,
+              "p": 0.07719,
+              "H": 2.7841,
+              "top": [
+                {
+                  "phoneme": "ə",
+                  "p": 0.24281
+                },
+                {
+                  "phoneme": "æ",
+                  "p": 0.22596
+                },
+                {
+                  "phoneme": "eɪ",
+                  "p": 0.21684
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.06526
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.06246
+                }
+              ],
+              "counts": {
+                "ə": 346,
+                "æ": 322,
+                "eɪ": 309,
+                "ε": 93,
+                "ɛ": 89,
+                "ɑ": 88,
+                "ɔ": 78,
+                "i": 78,
+                "ɪ+dʒ": 15,
+                "ɪ": 7
+              }
+            },
+            {
+              "letter": "t",
+              "n": 1352,
+              "p": 0.07324,
+              "H": 1.18596,
+              "top": [
+                {
+                  "phoneme": "t",
+                  "p": 0.79808
+                },
+                {
+                  "phoneme": "ʃ+ə",
+                  "p": 0.06583
+                },
+                {
+                  "phoneme": "θ",
+                  "p": 0.04808
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.04142
+                },
+                {
+                  "phoneme": "ð",
+                  "p": 0.02885
+                }
+              ],
+              "counts": {
+                "t": 1079,
+                "ʃ+ə": 89,
+                "θ": 65,
+                "ε": 56,
+                "ð": 39,
+                "tʃ": 19,
+                "tʃ+ɚ": 5
+              }
+            },
+            {
+              "letter": "r",
+              "n": 1329,
+              "p": 0.07199,
+              "H": 1.46303,
+              "top": [
+                {
+                  "phoneme": "ɹ",
+                  "p": 0.64108
+                },
+                {
+                  "phoneme": "ɚ",
+                  "p": 0.22272
+                },
+                {
+                  "phoneme": "ɝ",
+                  "p": 0.08578
+                },
+                {
+                  "phoneme": "ɚ+ɹ",
+                  "p": 0.03762
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01204
+                }
+              ],
+              "counts": {
+                "ɹ": 852,
+                "ɚ": 296,
+                "ɝ": 114,
+                "ɚ+ɹ": 50,
+                "ε": 16,
+                "ɹ+ɹ": 1
+              }
+            },
+            {
+              "letter": "s",
+              "n": 1316,
+              "p": 0.07129,
+              "H": 1.55964,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 0.56383
+                },
+                {
+                  "phoneme": "z",
+                  "p": 0.30319
+                },
+                {
+                  "phoneme": "ʃ",
+                  "p": 0.06079
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.06079
+                },
+                {
+                  "phoneme": "ʒ",
+                  "p": 0.01064
+                }
+              ],
+              "counts": {
+                "s": 742,
+                "z": 399,
+                "ʃ": 80,
+                "ε": 80,
+                "ʒ": 14,
+                "ɛ+s": 1
+              }
+            },
+            {
+              "letter": "n",
+              "n": 1315,
+              "p": 0.07123,
+              "H": 1.1982,
+              "top": [
+                {
+                  "phoneme": "n",
+                  "p": 0.71635
+                },
+                {
+                  "phoneme": "ŋ",
+                  "p": 0.18327
+                },
+                {
+                  "phoneme": "ə+n",
+                  "p": 0.08365
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01597
+                },
+                {
+                  "phoneme": "ɛ+n",
+                  "p": 0.00076
+                }
+              ],
+              "counts": {
+                "n": 942,
+                "ŋ": 241,
+                "ə+n": 110,
+                "ε": 21,
+                "ɛ+n": 1
+              }
+            },
+            {
+              "letter": "o",
+              "n": 1173,
+              "p": 0.06354,
+              "H": 2.78966,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.26769
+                },
+                {
+                  "phoneme": "oʊ",
+                  "p": 0.17221
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.16795
+                },
+                {
+                  "phoneme": "ɑ",
+                  "p": 0.14834
+                },
+                {
+                  "phoneme": "ɔ",
+                  "p": 0.11594
+                }
+              ],
+              "counts": {
+                "ε": 314,
+                "oʊ": 202,
+                "ə": 197,
+                "ɑ": 174,
+                "ɔ": 136,
+                "ʌ": 62,
+                "u": 46,
+                "ʊ": 23,
+                "ɔɪ": 11,
+                "w+ʌ": 6,
+                "ɹ+ə": 2
+              }
+            },
+            {
+              "letter": "l",
+              "n": 922,
+              "p": 0.04994,
+              "H": 0.90094,
+              "top": [
+                {
+                  "phoneme": "l",
+                  "p": 0.8026
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.13015
+                },
+                {
+                  "phoneme": "ə+l",
+                  "p": 0.06725
+                }
+              ],
+              "counts": {
+                "l": 740,
+                "ε": 120,
+                "ə+l": 62
+              }
+            },
+            {
+              "letter": "d",
+              "n": 793,
+              "p": 0.04296,
+              "H": 0.53352,
+              "top": [
+                {
+                  "phoneme": "d",
+                  "p": 0.91677
+                },
+                {
+                  "phoneme": "t",
+                  "p": 0.05422
+                },
+                {
+                  "phoneme": "dʒ",
+                  "p": 0.01387
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01261
+                },
+                {
+                  "phoneme": "d+i",
+                  "p": 0.00252
+                }
+              ],
+              "counts": {
+                "d": 727,
+                "t": 43,
+                "dʒ": 11,
+                "ε": 10,
+                "d+i": 2
+              }
+            },
+            {
+              "letter": "c",
+              "n": 781,
+              "p": 0.04231,
+              "H": 1.39908,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.64405
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.22279
+                },
+                {
+                  "phoneme": "tʃ",
+                  "p": 0.10755
+                },
+                {
+                  "phoneme": "ʃ",
+                  "p": 0.01793
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00768
+                }
+              ],
+              "counts": {
+                "k": 503,
+                "s": 174,
+                "tʃ": 84,
+                "ʃ": 14,
+                "ε": 6
+              }
+            },
+            {
+              "letter": "p",
+              "n": 539,
+              "p": 0.0292,
+              "H": 0.53714,
+              "top": [
+                {
+                  "phoneme": "p",
+                  "p": 0.90538
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.07792
+                },
+                {
+                  "phoneme": "f",
+                  "p": 0.01299
+                },
+                {
+                  "phoneme": "ə+f",
+                  "p": 0.00186
+                },
+                {
+                  "phoneme": "i+v",
+                  "p": 0.00186
+                }
+              ],
+              "counts": {
+                "p": 488,
+                "ε": 42,
+                "f": 7,
+                "ə+f": 1,
+                "i+v": 1
+              }
+            },
+            {
+              "letter": "u",
+              "n": 524,
+              "p": 0.02838,
+              "H": 2.86764,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.28244
+                },
+                {
+                  "phoneme": "ʌ",
+                  "p": 0.22901
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.1374
+                },
+                {
+                  "phoneme": "j+u",
+                  "p": 0.10687
+                },
+                {
+                  "phoneme": "aʊ",
+                  "p": 0.08015
+                }
+              ],
+              "counts": {
+                "ε": 148,
+                "ʌ": 120,
+                "u": 72,
+                "j+u": 56,
+                "aʊ": 42,
+                "ə": 36,
+                "ʊ": 19,
+                "j+ʊ": 14,
+                "ɪ": 5,
+                "ʊ+ɹ": 4,
+                "ʌ+f": 3,
+                "ɡ+j": 2,
+                "f": 2,
+                "w+ɪ": 1
+              }
+            },
+            {
+              "letter": "m",
+              "n": 516,
+              "p": 0.02795,
+              "H": 0.25952,
+              "top": [
+                {
+                  "phoneme": "m",
+                  "p": 0.9593
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.03876
+                },
+                {
+                  "phoneme": "ə+m",
+                  "p": 0.00194
+                }
+              ],
+              "counts": {
+                "m": 495,
+                "ε": 20,
+                "ə+m": 1
+              }
+            },
+            {
+              "letter": "g",
+              "n": 499,
+              "p": 0.02703,
+              "H": 1.38882,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.56112
+                },
+                {
+                  "phoneme": "ɡ",
+                  "p": 0.2986
+                },
+                {
+                  "phoneme": "dʒ",
+                  "p": 0.14028
+                }
+              ],
+              "counts": {
+                "ε": 280,
+                "ɡ": 149,
+                "dʒ": 70
+              }
+            },
+            {
+              "letter": "h",
+              "n": 465,
+              "p": 0.02519,
+              "H": 0.82536,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.74194
+                },
+                {
+                  "phoneme": "h",
+                  "p": 0.25806
+                }
+              ],
+              "counts": {
+                "ε": 345,
+                "h": 120
+              }
+            },
+            {
+              "letter": "y",
+              "n": 339,
+              "p": 0.01836,
+              "H": 1.83946,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.61947
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.14454
+                },
+                {
+                  "phoneme": "aɪ",
+                  "p": 0.09145
+                },
+                {
+                  "phoneme": "ɪ",
+                  "p": 0.05605
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.04425
+                }
+              ],
+              "counts": {
+                "i": 210,
+                "ε": 49,
+                "aɪ": 31,
+                "ɪ": 19,
+                "j": 15,
+                "ɔɪ": 11,
+                "eɪ": 3,
+                "ə": 1
+              }
+            },
+            {
+              "letter": "f",
+              "n": 324,
+              "p": 0.01755,
+              "H": 0.49924,
+              "top": [
+                {
+                  "phoneme": "f",
+                  "p": 0.89815
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.09877
+                },
+                {
+                  "phoneme": "ʌ+v",
+                  "p": 0.00309
+                }
+              ],
+              "counts": {
+                "f": 291,
+                "ε": 32,
+                "ʌ+v": 1
+              }
+            },
+            {
+              "letter": "b",
+              "n": 249,
+              "p": 0.01349,
+              "H": 0.16218,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 0.97992
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01606
+                },
+                {
+                  "phoneme": "eɪ+b",
+                  "p": 0.00402
+                }
+              ],
+              "counts": {
+                "b": 244,
+                "ε": 4,
+                "eɪ+b": 1
+              }
+            },
+            {
+              "letter": "w",
+              "n": 237,
+              "p": 0.01284,
+              "H": 1.76746,
+              "top": [
+                {
+                  "phoneme": "w",
+                  "p": 0.5654
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.25316
+                },
+                {
+                  "phoneme": "aʊ",
+                  "p": 0.08861
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.04641
+                },
+                {
+                  "phoneme": "j+u",
+                  "p": 0.02532
+                }
+              ],
+              "counts": {
+                "w": 134,
+                "ε": 60,
+                "aʊ": 21,
+                "u": 11,
+                "j+u": 6,
+                "w+ʌ": 4,
+                "w+ɪ": 1
+              }
+            },
+            {
+              "letter": "v",
+              "n": 233,
+              "p": 0.01262,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "v",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "v": 233
+              }
+            },
+            {
+              "letter": "k",
+              "n": 175,
+              "p": 0.00948,
+              "H": 0.93258,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.72
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.26857
+                },
+                {
+                  "phoneme": "k+eɪ",
+                  "p": 0.01143
+                }
+              ],
+              "counts": {
+                "k": 126,
+                "ε": 47,
+                "k+eɪ": 2
+              }
+            },
+            {
+              "letter": "x",
+              "n": 61,
+              "p": 0.0033,
+              "H": 1.08761,
+              "top": [
+                {
+                  "phoneme": "k+s",
+                  "p": 0.77049
+                },
+                {
+                  "phoneme": "ɡ+z",
+                  "p": 0.14754
+                },
+                {
+                  "phoneme": "ɛ+k",
+                  "p": 0.06557
+                },
+                {
+                  "phoneme": "k+ʃ",
+                  "p": 0.01639
+                }
+              ],
+              "counts": {
+                "k+s": 47,
+                "ɡ+z": 9,
+                "ɛ+k": 4,
+                "k+ʃ": 1
+              }
+            },
+            {
+              "letter": "j",
+              "n": 45,
+              "p": 0.00244,
+              "H": 0.44878,
+              "top": [
+                {
+                  "phoneme": "dʒ",
+                  "p": 0.91111
+                },
+                {
+                  "phoneme": "dʒ+ɔɪ",
+                  "p": 0.08889
+                }
+              ],
+              "counts": {
+                "dʒ": 41,
+                "dʒ+ɔɪ": 4
+              }
+            },
+            {
+              "letter": "q",
+              "n": 25,
+              "p": 0.00135,
+              "H": 0.43103,
+              "top": [
+                {
+                  "phoneme": "k+w",
+                  "p": 0.92
+                },
+                {
+                  "phoneme": "i+k",
+                  "p": 0.08
+                }
+              ],
+              "counts": {
+                "k+w": 23,
+                "i+k": 2
+              }
+            },
+            {
+              "letter": "z",
+              "n": 19,
+              "p": 0.00103,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "z",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "z": 19
+              }
+            }
+          ],
+          "equal_tokens": 18461,
+          "scope": "pool"
+        },
+        "vocab": {
+          "H_PG": {
+            "type": {
+              "value": 1.41041,
+              "value_eq": 1.3736,
+              "ci": [
+                1.35817,
+                1.46316
+              ],
+              "ci_percentile_raw": [
+                1.32137,
+                1.42635
+              ],
+              "sd": 0.02688
+            },
+            "token": {
+              "value": 1.11271,
+              "value_eq": 1.01889,
+              "ci": [
+                0.88446,
+                1.34337
+              ],
+              "ci_percentile_raw": [
+                0.79064,
+                1.24955
+              ],
+              "sd": 0.11753
+            }
+          },
+          "bayes_ceiling": {
+            "value": 0.64396,
+            "ci": [
+              0.62682,
+              0.66078
+            ]
+          },
+          "bayes_ceiling_token": {
+            "value": 0.75899,
+            "ci": [
+              0.67777,
+              0.82621
+            ]
+          },
+          "H_GP": {
+            "type": {
+              "value": 0.74138,
+              "value_eq": 0.7195,
+              "ci": [
+                0.68998,
+                0.79411
+              ],
+              "ci_percentile_raw": [
+                0.6681,
+                0.77222
+              ],
+              "sd": 0.02628
+            }
+          },
+          "H_PG_ctx1": {
+            "value": 0.2011,
+            "value_eq": 0.13675,
+            "ci": [
+              0.17614,
+              0.22721
+            ],
+            "ci_percentile_raw": [
+              0.11179,
+              0.16286
+            ],
+            "sd": 0.01327
+          },
+          "bayes_ceiling_ctx1": {
+            "value": 0.93571,
+            "ci": [
+              0.92647,
+              0.94424
+            ]
+          },
+          "H_PG_ctx2": {
+            "value": 0.01674,
+            "value_eq": 0.0099,
+            "ci": [
+              0.00993,
+              0.02434
+            ],
+            "ci_percentile_raw": [
+              0.0031,
+              0.01751
+            ],
+            "sd": 0.0037
+          },
+          "bayes_ceiling_ctx2": {
+            "value": 0.99451,
+            "ci": [
+              0.99208,
+              0.99654
+            ]
+          },
+          "complexity": {
+            "n_letter_types": 26,
+            "n_phoneme_types": 41,
+            "pct_letters_eps": 13.24176,
+            "pct_letters_two_phonemes": 3.73626,
+            "pct_words_equal_length": 47.0,
+            "mean_letters": 6.06667,
+            "mean_phonemes": 5.49
+          },
+          "n_words": 300,
+          "n_letter_tokens": 1820,
+          "per_letter": [
+            {
+              "letter": "e",
+              "n": 221,
+              "p": 0.12143,
+              "H": 1.80449,
+              "top": [
+                {
+                  "phoneme": "ε",
+                  "p": 0.49774
+                },
+                {
+                  "phoneme": "ɛ",
+                  "p": 0.27149
+                },
+                {
+                  "phoneme": "ɪ",
+                  "p": 0.15837
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.04977
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.0181
+                }
+              ],
+              "counts": {
+                "ε": 110,
+                "ɛ": 60,
+                "ɪ": 35,
+                "i": 11,
+                "ə": 4,
+                "i+ə": 1
+              }
+            },
+            {
+              "letter": "i",
+              "n": 164,
+              "p": 0.09011,
+              "H": 1.56003,
+              "top": [
+                {
+                  "phoneme": "ɪ",
+                  "p": 0.65854
+                },
+                {
+                  "phoneme": "aɪ",
+                  "p": 0.14024
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.14024
+                },
+                {
+                  "phoneme": "i",
+                  "p": 0.03659
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.0122
+                }
+              ],
+              "counts": {
+                "ɪ": 108,
+                "aɪ": 23,
+                "ε": 23,
+                "i": 6,
+                "j": 2,
+                "i+ə": 1,
+                "ə": 1
+              }
+            },
+            {
+              "letter": "n",
+              "n": 151,
+              "p": 0.08297,
+              "H": 1.02123,
+              "top": [
+                {
+                  "phoneme": "n",
+                  "p": 0.76821
+                },
+                {
+                  "phoneme": "ŋ",
+                  "p": 0.12583
+                },
+                {
+                  "phoneme": "ə+n",
+                  "p": 0.10596
+                }
+              ],
+              "counts": {
+                "n": 116,
+                "ŋ": 19,
+                "ə+n": 16
+              }
+            },
+            {
+              "letter": "a",
+              "n": 139,
+              "p": 0.07637,
+              "H": 2.68335,
+              "top": [
+                {
+                  "phoneme": "æ",
+                  "p": 0.28058
+                },
+                {
+                  "phoneme": "ə",
+                  "p": 0.25899
+                },
+                {
+                  "phoneme": "eɪ",
+                  "p": 0.17986
+                },
+                {
+                  "phoneme": "ɑ",
+                  "p": 0.10072
+                },
+                {
+                  "phoneme": "ɔ",
+                  "p": 0.05036
+                }
+              ],
+              "counts": {
+                "æ": 39,
+                "ə": 36,
+                "eɪ": 25,
+                "ɑ": 14,
+                "ɔ": 7,
+                "ε": 6,
+                "ɛ": 6,
+                "i": 4,
+                "ɪ+dʒ": 2
+              }
+            },
+            {
+              "letter": "t",
+              "n": 137,
+              "p": 0.07527,
+              "H": 0.82775,
+              "top": [
+                {
+                  "phoneme": "t",
+                  "p": 0.87591
+                },
+                {
+                  "phoneme": "ʃ+ə",
+                  "p": 0.06569
+                },
+                {
+                  "phoneme": "θ",
+                  "p": 0.0146
+                },
+                {
+                  "phoneme": "tʃ",
+                  "p": 0.0146
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.0146
+                }
+              ],
+              "counts": {
+                "t": 120,
+                "ʃ+ə": 9,
+                "θ": 2,
+                "tʃ": 2,
+                "ε": 2,
+                "tʃ+ɚ": 1,
+                "ð": 1
+              }
+            },
+            {
+              "letter": "s",
+              "n": 124,
+              "p": 0.06813,
+              "H": 1.40507,
+              "top": [
+                {
+                  "phoneme": "s",
+                  "p": 0.58065
+                },
+                {
+                  "phoneme": "z",
+                  "p": 0.33871
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.04839
+                },
+                {
+                  "phoneme": "ʃ",
+                  "p": 0.02419
+                },
+                {
+                  "phoneme": "ʒ",
+                  "p": 0.00806
+                }
+              ],
+              "counts": {
+                "s": 72,
+                "z": 42,
+                "ε": 6,
+                "ʃ": 3,
+                "ʒ": 1
+              }
+            },
+            {
+              "letter": "r",
+              "n": 123,
+              "p": 0.06758,
+              "H": 1.19421,
+              "top": [
+                {
+                  "phoneme": "ɹ",
+                  "p": 0.73984
+                },
+                {
+                  "phoneme": "ɚ",
+                  "p": 0.17886
+                },
+                {
+                  "phoneme": "ɚ+ɹ",
+                  "p": 0.04065
+                },
+                {
+                  "phoneme": "ɝ",
+                  "p": 0.03252
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.00813
+                }
+              ],
+              "counts": {
+                "ɹ": 91,
+                "ɚ": 22,
+                "ɚ+ɹ": 5,
+                "ɝ": 4,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "o",
+              "n": 110,
+              "p": 0.06044,
+              "H": 2.70168,
+              "top": [
+                {
+                  "phoneme": "ə",
+                  "p": 0.25455
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.23636
+                },
+                {
+                  "phoneme": "ɑ",
+                  "p": 0.19091
+                },
+                {
+                  "phoneme": "oʊ",
+                  "p": 0.10909
+                },
+                {
+                  "phoneme": "ɔ",
+                  "p": 0.1
+                }
+              ],
+              "counts": {
+                "ə": 28,
+                "ε": 26,
+                "ɑ": 21,
+                "oʊ": 12,
+                "ɔ": 11,
+                "ʌ": 7,
+                "u": 3,
+                "w+ʌ": 1,
+                "ʊ": 1
+              }
+            },
+            {
+              "letter": "l",
+              "n": 94,
+              "p": 0.05165,
+              "H": 1.09027,
+              "top": [
+                {
+                  "phoneme": "l",
+                  "p": 0.74468
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.12766
+                },
+                {
+                  "phoneme": "ə+l",
+                  "p": 0.12766
+                }
+              ],
+              "counts": {
+                "l": 70,
+                "ε": 12,
+                "ə+l": 12
+              }
+            },
+            {
+              "letter": "c",
+              "n": 83,
+              "p": 0.0456,
+              "H": 1.29889,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.6747
+                },
+                {
+                  "phoneme": "s",
+                  "p": 0.25301
+                },
+                {
+                  "phoneme": "tʃ",
+                  "p": 0.03614
+                },
+                {
+                  "phoneme": "ʃ",
+                  "p": 0.0241
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.01205
+                }
+              ],
+              "counts": {
+                "k": 56,
+                "s": 21,
+                "tʃ": 3,
+                "ʃ": 2,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "d",
+              "n": 75,
+              "p": 0.04121,
+              "H": 0.22329,
+              "top": [
+                {
+                  "phoneme": "d",
+                  "p": 0.97333
+                },
+                {
+                  "phoneme": "dʒ",
+                  "p": 0.01333
+                },
+                {
+                  "phoneme": "t",
+                  "p": 0.01333
+                }
+              ],
+              "counts": {
+                "d": 73,
+                "dʒ": 1,
+                "t": 1
+              }
+            },
+            {
+              "letter": "p",
+              "n": 68,
+              "p": 0.03736,
+              "H": 0.56037,
+              "top": [
+                {
+                  "phoneme": "p",
+                  "p": 0.89706
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.08824
+                },
+                {
+                  "phoneme": "f",
+                  "p": 0.01471
+                }
+              ],
+              "counts": {
+                "p": 61,
+                "ε": 6,
+                "f": 1
+              }
+            },
+            {
+              "letter": "g",
+              "n": 51,
+              "p": 0.02802,
+              "H": 1.55915,
+              "top": [
+                {
+                  "phoneme": "ɡ",
+                  "p": 0.43137
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.35294
+                },
+                {
+                  "phoneme": "dʒ",
+                  "p": 0.21569
+                }
+              ],
+              "counts": {
+                "ɡ": 22,
+                "ε": 18,
+                "dʒ": 11
+              }
+            },
+            {
+              "letter": "u",
+              "n": 49,
+              "p": 0.02692,
+              "H": 2.90319,
+              "top": [
+                {
+                  "phoneme": "ʌ",
+                  "p": 0.28571
+                },
+                {
+                  "phoneme": "u",
+                  "p": 0.22449
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.16327
+                },
+                {
+                  "phoneme": "j+u",
+                  "p": 0.08163
+                },
+                {
+                  "phoneme": "aʊ",
+                  "p": 0.08163
+                }
+              ],
+              "counts": {
+                "ʌ": 14,
+                "u": 11,
+                "ε": 8,
+                "j+u": 4,
+                "aʊ": 4,
+                "j+ʊ": 4,
+                "ʊ+ɹ": 1,
+                "ɡ+j": 1,
+                "ɪ": 1,
+                "ə": 1
+              }
+            },
+            {
+              "letter": "m",
+              "n": 46,
+              "p": 0.02527,
+              "H": 0.16678,
+              "top": [
+                {
+                  "phoneme": "m",
+                  "p": 0.97826
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.02174
+                }
+              ],
+              "counts": {
+                "m": 45,
+                "ε": 1
+              }
+            },
+            {
+              "letter": "y",
+              "n": 43,
+              "p": 0.02363,
+              "H": 1.8641,
+              "top": [
+                {
+                  "phoneme": "i",
+                  "p": 0.62791
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.13953
+                },
+                {
+                  "phoneme": "aɪ",
+                  "p": 0.11628
+                },
+                {
+                  "phoneme": "ɪ",
+                  "p": 0.04651
+                },
+                {
+                  "phoneme": "j",
+                  "p": 0.02326
+                }
+              ],
+              "counts": {
+                "i": 27,
+                "ε": 6,
+                "aɪ": 5,
+                "ɪ": 2,
+                "j": 1,
+                "eɪ": 1,
+                "ɔɪ": 1
+              }
+            },
+            {
+              "letter": "b",
+              "n": 28,
+              "p": 0.01538,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "b",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "b": 28
+              }
+            },
+            {
+              "letter": "h",
+              "n": 27,
+              "p": 0.01484,
+              "H": 0.97767,
+              "top": [
+                {
+                  "phoneme": "h",
+                  "p": 0.62963
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.37037
+                }
+              ],
+              "counts": {
+                "h": 17,
+                "ε": 10
+              }
+            },
+            {
+              "letter": "f",
+              "n": 22,
+              "p": 0.01209,
+              "H": 0.29955,
+              "top": [
+                {
+                  "phoneme": "f",
+                  "p": 0.95455
+                },
+                {
+                  "phoneme": "ʌ+v",
+                  "p": 0.04545
+                }
+              ],
+              "counts": {
+                "f": 21,
+                "ʌ+v": 1
+              }
+            },
+            {
+              "letter": "v",
+              "n": 21,
+              "p": 0.01154,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "v",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "v": 21
+              }
+            },
+            {
+              "letter": "w",
+              "n": 20,
+              "p": 0.01099,
+              "H": 1.64141,
+              "top": [
+                {
+                  "phoneme": "w",
+                  "p": 0.6
+                },
+                {
+                  "phoneme": "aʊ",
+                  "p": 0.2
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.15
+                },
+                {
+                  "phoneme": "j+u",
+                  "p": 0.05
+                }
+              ],
+              "counts": {
+                "w": 12,
+                "aʊ": 4,
+                "ε": 3,
+                "j+u": 1
+              }
+            },
+            {
+              "letter": "k",
+              "n": 12,
+              "p": 0.00659,
+              "H": 0.71013,
+              "top": [
+                {
+                  "phoneme": "k",
+                  "p": 0.83333
+                },
+                {
+                  "phoneme": "ε",
+                  "p": 0.16667
+                }
+              ],
+              "counts": {
+                "k": 10,
+                "ε": 2
+              }
+            },
+            {
+              "letter": "x",
+              "n": 5,
+              "p": 0.00275,
+              "H": 0.8662,
+              "top": [
+                {
+                  "phoneme": "k+s",
+                  "p": 0.8
+                },
+                {
+                  "phoneme": "ɡ+z",
+                  "p": 0.2
+                }
+              ],
+              "counts": {
+                "k+s": 4,
+                "ɡ+z": 1
+              }
+            },
+            {
+              "letter": "j",
+              "n": 3,
+              "p": 0.00165,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "dʒ",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "dʒ": 3
+              }
+            },
+            {
+              "letter": "q",
+              "n": 3,
+              "p": 0.00165,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "k+w",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "k+w": 3
+              }
+            },
+            {
+              "letter": "z",
+              "n": 1,
+              "p": 0.00055,
+              "H": 0.0,
+              "top": [
+                {
+                  "phoneme": "z",
+                  "p": 1.0
+                }
+              ],
+              "counts": {
+                "z": 1
+              }
+            }
+          ],
+          "equal_tokens": 1797,
+          "scope": "vocab"
+        }
+      },
+      "H_PG": {
+        "type": {
+          "value": 1.41041,
+          "value_eq": 1.3736,
+          "ci": [
+            1.35817,
+            1.46316
+          ],
+          "ci_percentile_raw": [
+            1.32137,
+            1.42635
+          ],
+          "sd": 0.02688
+        },
+        "token": {
+          "value": 1.11271,
+          "value_eq": 1.01889,
+          "ci": [
+            0.88446,
+            1.34337
+          ],
+          "ci_percentile_raw": [
+            0.79064,
+            1.24955
+          ],
+          "sd": 0.11753
+        }
+      },
+      "H_GP": {
+        "type": {
+          "value": 0.74138,
+          "value_eq": 0.7195,
+          "ci": [
+            0.68998,
+            0.79411
+          ],
+          "ci_percentile_raw": [
+            0.6681,
+            0.77222
+          ],
+          "sd": 0.02628
+        }
+      },
+      "H_PG_ctx1": {
+        "value": 0.2011,
+        "value_eq": 0.13675,
+        "ci": [
+          0.17614,
+          0.22721
+        ],
+        "ci_percentile_raw": [
+          0.11179,
+          0.16286
+        ],
+        "sd": 0.01327
+      },
+      "H_PG_ctx2": {
+        "value": 0.01674,
+        "value_eq": 0.0099,
+        "ci": [
+          0.00993,
+          0.02434
+        ],
+        "ci_percentile_raw": [
+          0.0031,
+          0.01751
+        ],
+        "sd": 0.0037
+      },
+      "bayes_ceiling": {
+        "value": 0.64396,
+        "ci": [
+          0.62682,
+          0.66078
+        ]
+      },
+      "bayes_ceiling_ctx1": {
+        "value": 0.93571,
+        "ci": [
+          0.92647,
+          0.94424
+        ]
+      },
+      "bayes_ceiling_ctx2": {
+        "value": 0.99451,
+        "ci": [
+          0.99208,
+          0.99654
+        ]
+      },
+      "complexity": {
+        "n_letter_types": 26,
+        "n_phoneme_types": 41,
+        "pct_letters_eps": 13.24176,
+        "pct_letters_two_phonemes": 3.73626,
+        "pct_words_equal_length": 47.0,
+        "mean_letters": 6.06667,
+        "mean_phonemes": 5.49
+      },
+      "n_words": 300,
+      "n_letter_tokens": 1820,
+      "per_letter": [
+        {
+          "letter": "e",
+          "n": 221,
+          "p": 0.12143,
+          "H": 1.80449,
+          "top": [
+            {
+              "phoneme": "ε",
+              "p": 0.49774
+            },
+            {
+              "phoneme": "ɛ",
+              "p": 0.27149
+            },
+            {
+              "phoneme": "ɪ",
+              "p": 0.15837
+            },
+            {
+              "phoneme": "i",
+              "p": 0.04977
+            },
+            {
+              "phoneme": "ə",
+              "p": 0.0181
+            }
+          ],
+          "counts": {
+            "ε": 110,
+            "ɛ": 60,
+            "ɪ": 35,
+            "i": 11,
+            "ə": 4,
+            "i+ə": 1
+          }
+        },
+        {
+          "letter": "i",
+          "n": 164,
+          "p": 0.09011,
+          "H": 1.56003,
+          "top": [
+            {
+              "phoneme": "ɪ",
+              "p": 0.65854
+            },
+            {
+              "phoneme": "aɪ",
+              "p": 0.14024
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.14024
+            },
+            {
+              "phoneme": "i",
+              "p": 0.03659
+            },
+            {
+              "phoneme": "j",
+              "p": 0.0122
+            }
+          ],
+          "counts": {
+            "ɪ": 108,
+            "aɪ": 23,
+            "ε": 23,
+            "i": 6,
+            "j": 2,
+            "i+ə": 1,
+            "ə": 1
+          }
+        },
+        {
+          "letter": "n",
+          "n": 151,
+          "p": 0.08297,
+          "H": 1.02123,
+          "top": [
+            {
+              "phoneme": "n",
+              "p": 0.76821
+            },
+            {
+              "phoneme": "ŋ",
+              "p": 0.12583
+            },
+            {
+              "phoneme": "ə+n",
+              "p": 0.10596
+            }
+          ],
+          "counts": {
+            "n": 116,
+            "ŋ": 19,
+            "ə+n": 16
+          }
+        },
+        {
+          "letter": "a",
+          "n": 139,
+          "p": 0.07637,
+          "H": 2.68335,
+          "top": [
+            {
+              "phoneme": "æ",
+              "p": 0.28058
+            },
+            {
+              "phoneme": "ə",
+              "p": 0.25899
+            },
+            {
+              "phoneme": "eɪ",
+              "p": 0.17986
+            },
+            {
+              "phoneme": "ɑ",
+              "p": 0.10072
+            },
+            {
+              "phoneme": "ɔ",
+              "p": 0.05036
+            }
+          ],
+          "counts": {
+            "æ": 39,
+            "ə": 36,
+            "eɪ": 25,
+            "ɑ": 14,
+            "ɔ": 7,
+            "ε": 6,
+            "ɛ": 6,
+            "i": 4,
+            "ɪ+dʒ": 2
+          }
+        },
+        {
+          "letter": "t",
+          "n": 137,
+          "p": 0.07527,
+          "H": 0.82775,
+          "top": [
+            {
+              "phoneme": "t",
+              "p": 0.87591
+            },
+            {
+              "phoneme": "ʃ+ə",
+              "p": 0.06569
+            },
+            {
+              "phoneme": "θ",
+              "p": 0.0146
+            },
+            {
+              "phoneme": "tʃ",
+              "p": 0.0146
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.0146
+            }
+          ],
+          "counts": {
+            "t": 120,
+            "ʃ+ə": 9,
+            "θ": 2,
+            "tʃ": 2,
+            "ε": 2,
+            "tʃ+ɚ": 1,
+            "ð": 1
+          }
+        },
+        {
+          "letter": "s",
+          "n": 124,
+          "p": 0.06813,
+          "H": 1.40507,
+          "top": [
+            {
+              "phoneme": "s",
+              "p": 0.58065
+            },
+            {
+              "phoneme": "z",
+              "p": 0.33871
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.04839
+            },
+            {
+              "phoneme": "ʃ",
+              "p": 0.02419
+            },
+            {
+              "phoneme": "ʒ",
+              "p": 0.00806
+            }
+          ],
+          "counts": {
+            "s": 72,
+            "z": 42,
+            "ε": 6,
+            "ʃ": 3,
+            "ʒ": 1
+          }
+        },
+        {
+          "letter": "r",
+          "n": 123,
+          "p": 0.06758,
+          "H": 1.19421,
+          "top": [
+            {
+              "phoneme": "ɹ",
+              "p": 0.73984
+            },
+            {
+              "phoneme": "ɚ",
+              "p": 0.17886
+            },
+            {
+              "phoneme": "ɚ+ɹ",
+              "p": 0.04065
+            },
+            {
+              "phoneme": "ɝ",
+              "p": 0.03252
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.00813
+            }
+          ],
+          "counts": {
+            "ɹ": 91,
+            "ɚ": 22,
+            "ɚ+ɹ": 5,
+            "ɝ": 4,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "o",
+          "n": 110,
+          "p": 0.06044,
+          "H": 2.70168,
+          "top": [
+            {
+              "phoneme": "ə",
+              "p": 0.25455
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.23636
+            },
+            {
+              "phoneme": "ɑ",
+              "p": 0.19091
+            },
+            {
+              "phoneme": "oʊ",
+              "p": 0.10909
+            },
+            {
+              "phoneme": "ɔ",
+              "p": 0.1
+            }
+          ],
+          "counts": {
+            "ə": 28,
+            "ε": 26,
+            "ɑ": 21,
+            "oʊ": 12,
+            "ɔ": 11,
+            "ʌ": 7,
+            "u": 3,
+            "w+ʌ": 1,
+            "ʊ": 1
+          }
+        },
+        {
+          "letter": "l",
+          "n": 94,
+          "p": 0.05165,
+          "H": 1.09027,
+          "top": [
+            {
+              "phoneme": "l",
+              "p": 0.74468
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.12766
+            },
+            {
+              "phoneme": "ə+l",
+              "p": 0.12766
+            }
+          ],
+          "counts": {
+            "l": 70,
+            "ε": 12,
+            "ə+l": 12
+          }
+        },
+        {
+          "letter": "c",
+          "n": 83,
+          "p": 0.0456,
+          "H": 1.29889,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 0.6747
+            },
+            {
+              "phoneme": "s",
+              "p": 0.25301
+            },
+            {
+              "phoneme": "tʃ",
+              "p": 0.03614
+            },
+            {
+              "phoneme": "ʃ",
+              "p": 0.0241
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.01205
+            }
+          ],
+          "counts": {
+            "k": 56,
+            "s": 21,
+            "tʃ": 3,
+            "ʃ": 2,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "d",
+          "n": 75,
+          "p": 0.04121,
+          "H": 0.22329,
+          "top": [
+            {
+              "phoneme": "d",
+              "p": 0.97333
+            },
+            {
+              "phoneme": "dʒ",
+              "p": 0.01333
+            },
+            {
+              "phoneme": "t",
+              "p": 0.01333
+            }
+          ],
+          "counts": {
+            "d": 73,
+            "dʒ": 1,
+            "t": 1
+          }
+        },
+        {
+          "letter": "p",
+          "n": 68,
+          "p": 0.03736,
+          "H": 0.56037,
+          "top": [
+            {
+              "phoneme": "p",
+              "p": 0.89706
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.08824
+            },
+            {
+              "phoneme": "f",
+              "p": 0.01471
+            }
+          ],
+          "counts": {
+            "p": 61,
+            "ε": 6,
+            "f": 1
+          }
+        },
+        {
+          "letter": "g",
+          "n": 51,
+          "p": 0.02802,
+          "H": 1.55915,
+          "top": [
+            {
+              "phoneme": "ɡ",
+              "p": 0.43137
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.35294
+            },
+            {
+              "phoneme": "dʒ",
+              "p": 0.21569
+            }
+          ],
+          "counts": {
+            "ɡ": 22,
+            "ε": 18,
+            "dʒ": 11
+          }
+        },
+        {
+          "letter": "u",
+          "n": 49,
+          "p": 0.02692,
+          "H": 2.90319,
+          "top": [
+            {
+              "phoneme": "ʌ",
+              "p": 0.28571
+            },
+            {
+              "phoneme": "u",
+              "p": 0.22449
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.16327
+            },
+            {
+              "phoneme": "j+u",
+              "p": 0.08163
+            },
+            {
+              "phoneme": "aʊ",
+              "p": 0.08163
+            }
+          ],
+          "counts": {
+            "ʌ": 14,
+            "u": 11,
+            "ε": 8,
+            "j+u": 4,
+            "aʊ": 4,
+            "j+ʊ": 4,
+            "ʊ+ɹ": 1,
+            "ɡ+j": 1,
+            "ɪ": 1,
+            "ə": 1
+          }
+        },
+        {
+          "letter": "m",
+          "n": 46,
+          "p": 0.02527,
+          "H": 0.16678,
+          "top": [
+            {
+              "phoneme": "m",
+              "p": 0.97826
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.02174
+            }
+          ],
+          "counts": {
+            "m": 45,
+            "ε": 1
+          }
+        },
+        {
+          "letter": "y",
+          "n": 43,
+          "p": 0.02363,
+          "H": 1.8641,
+          "top": [
+            {
+              "phoneme": "i",
+              "p": 0.62791
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.13953
+            },
+            {
+              "phoneme": "aɪ",
+              "p": 0.11628
+            },
+            {
+              "phoneme": "ɪ",
+              "p": 0.04651
+            },
+            {
+              "phoneme": "j",
+              "p": 0.02326
+            }
+          ],
+          "counts": {
+            "i": 27,
+            "ε": 6,
+            "aɪ": 5,
+            "ɪ": 2,
+            "j": 1,
+            "eɪ": 1,
+            "ɔɪ": 1
+          }
+        },
+        {
+          "letter": "b",
+          "n": 28,
+          "p": 0.01538,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "b",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "b": 28
+          }
+        },
+        {
+          "letter": "h",
+          "n": 27,
+          "p": 0.01484,
+          "H": 0.97767,
+          "top": [
+            {
+              "phoneme": "h",
+              "p": 0.62963
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.37037
+            }
+          ],
+          "counts": {
+            "h": 17,
+            "ε": 10
+          }
+        },
+        {
+          "letter": "f",
+          "n": 22,
+          "p": 0.01209,
+          "H": 0.29955,
+          "top": [
+            {
+              "phoneme": "f",
+              "p": 0.95455
+            },
+            {
+              "phoneme": "ʌ+v",
+              "p": 0.04545
+            }
+          ],
+          "counts": {
+            "f": 21,
+            "ʌ+v": 1
+          }
+        },
+        {
+          "letter": "v",
+          "n": 21,
+          "p": 0.01154,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "v",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "v": 21
+          }
+        },
+        {
+          "letter": "w",
+          "n": 20,
+          "p": 0.01099,
+          "H": 1.64141,
+          "top": [
+            {
+              "phoneme": "w",
+              "p": 0.6
+            },
+            {
+              "phoneme": "aʊ",
+              "p": 0.2
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.15
+            },
+            {
+              "phoneme": "j+u",
+              "p": 0.05
+            }
+          ],
+          "counts": {
+            "w": 12,
+            "aʊ": 4,
+            "ε": 3,
+            "j+u": 1
+          }
+        },
+        {
+          "letter": "k",
+          "n": 12,
+          "p": 0.00659,
+          "H": 0.71013,
+          "top": [
+            {
+              "phoneme": "k",
+              "p": 0.83333
+            },
+            {
+              "phoneme": "ε",
+              "p": 0.16667
+            }
+          ],
+          "counts": {
+            "k": 10,
+            "ε": 2
+          }
+        },
+        {
+          "letter": "x",
+          "n": 5,
+          "p": 0.00275,
+          "H": 0.8662,
+          "top": [
+            {
+              "phoneme": "k+s",
+              "p": 0.8
+            },
+            {
+              "phoneme": "ɡ+z",
+              "p": 0.2
+            }
+          ],
+          "counts": {
+            "k+s": 4,
+            "ɡ+z": 1
+          }
+        },
+        {
+          "letter": "j",
+          "n": 3,
+          "p": 0.00165,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "dʒ",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "dʒ": 3
+          }
+        },
+        {
+          "letter": "q",
+          "n": 3,
+          "p": 0.00165,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "k+w",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "k+w": 3
+          }
+        },
+        {
+          "letter": "z",
+          "n": 1,
+          "p": 0.00055,
+          "H": 0.0,
+          "top": [
+            {
+              "phoneme": "z",
+              "p": 1.0
+            }
+          ],
+          "counts": {
+            "z": 1
+          }
+        }
+      ],
+      "scope": "vocab"
+    }
+  },
+  "order": {
+    "pool_type": {
+      "order": [
+        "es",
+        "fr",
+        "en"
+      ],
+      "ci_non_overlapping": true,
+      "matches_es_fr_en": true
+    },
+    "pool_token": {
+      "order": [
+        "es",
+        "fr",
+        "en"
+      ],
+      "ci_non_overlapping": true,
+      "matches_es_fr_en": true
+    },
+    "vocab_type": {
+      "order": [
+        "es",
+        "fr",
+        "en"
+      ],
+      "ci_non_overlapping": true,
+      "matches_es_fr_en": true
+    },
+    "vocab_token": {
+      "order": [
+        "es",
+        "fr",
+        "en"
+      ],
+      "ci_non_overlapping": false,
+      "matches_es_fr_en": true
+    }
+  }
+}

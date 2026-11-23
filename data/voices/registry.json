@@ -1,0 +1,334 @@
+{
+ "version": 1,
+ "fecha": "2026-11-23",
+ "generado_por": "scripts/build_voice_registry.py",
+ "calidad": "experiments/voices/quality.json",
+ "plan": {
+  "voces_por_idioma": 9,
+  "test": 2,
+  "genero": "mismo reparto en los tres idiomas",
+  "fuente": "PLAN_DATOS.md §2, PLAN_IPA.md F2"
+ },
+ "estado": {
+  "es": "2 de 9 bajadas (daniela, claude; las dos F por F0). Con las 7 candidatas de 'faltan' (6 modelos, sharvard trae 2 hablantes) se llega a 9; varias serían M, así que el reparto de género se iguala recién al medirlas.",
+  "fr": "2 de 9 (upmc jessica y pierre). Con las 4 candidatas llega a 6: sin fr_FR-mls (descartada) Piper no tiene 9 voces francesas. Opciones: igualar a 6 por idioma, o medir más hablantes de fr_FR-mls con length_scale corregido.",
+  "en": "9 de 9 (libritts_r: 5 F + 4 M por F0, 2 de test). Todas comparten vocoder: sumar voces únicas de 'faltan' baja el riesgo 2 de PLAN_DATOS."
+ },
+ "voices": [
+  {
+   "voice_id": "es_AR-daniela-high",
+   "lang": "es",
+   "model": "es_AR-daniela-high",
+   "speaker_id": null,
+   "speaker_name": "daniela",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 180.8,
+   "role": "train",
+   "enabled": true,
+   "notes": "rol test pendiente: el idioma tiene sólo 2 voces bajadas"
+  },
+  {
+   "voice_id": "es_MX-claude-high",
+   "lang": "es",
+   "model": "es_MX-claude-high",
+   "speaker_id": null,
+   "speaker_name": "claude",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 188.3,
+   "role": "train",
+   "enabled": true,
+   "notes": "rol test pendiente: el idioma tiene sólo 2 voces bajadas"
+  },
+  {
+   "voice_id": "fr_FR-upmc-medium#0",
+   "lang": "fr",
+   "model": "fr_FR-upmc-medium",
+   "speaker_id": 0,
+   "speaker_name": "jessica",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 216.3,
+   "role": "train",
+   "enabled": true,
+   "notes": "rol test pendiente: el idioma tiene sólo 2 voces bajadas"
+  },
+  {
+   "voice_id": "fr_FR-upmc-medium#1",
+   "lang": "fr",
+   "model": "fr_FR-upmc-medium",
+   "speaker_id": 1,
+   "speaker_name": "pierre",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 122.1,
+   "role": "train",
+   "enabled": true,
+   "notes": "rol test pendiente: el idioma tiene sólo 2 voces bajadas"
+  },
+  {
+   "voice_id": "fr_FR-mls-medium",
+   "lang": "fr",
+   "model": "fr_FR-mls-medium",
+   "speaker_id": null,
+   "speaker_name": null,
+   "gender": null,
+   "gender_source": null,
+   "role": "train",
+   "enabled": false,
+   "notes": "descartada: fonemas de 185–325 ms de mediana en los 5 hablantes medidos y ruido de fondo audible (PLAN_DATOS §6)"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#14",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 14,
+   "speaker_name": "5712",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 200.7,
+   "role": "test",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#153",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 153,
+   "speaker_name": "126",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 177.7,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#555",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 555,
+   "speaker_name": "1460",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 174.7,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#757",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 757,
+   "speaker_name": "1944",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 204.2,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#833",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 833,
+   "speaker_name": "1740",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 196.1,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#78",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 78,
+   "speaker_name": "3540",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 124.2,
+   "role": "test",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#413",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 413,
+   "speaker_name": "1535",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 96.4,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#618",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 618,
+   "speaker_name": "3654",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 103.3,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  },
+  {
+   "voice_id": "en_US-libritts_r-medium#857",
+   "lang": "en",
+   "model": "en_US-libritts_r-medium",
+   "speaker_id": 857,
+   "speaker_name": "1607",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 127.1,
+   "role": "train",
+   "enabled": true,
+   "notes": "elegida al azar con semilla entre las que pasan el filtro"
+  }
+ ],
+ "faltan": {
+  "es": [
+   {
+    "model": "es_MX-ald-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "probable M (nombre)",
+    "notes": "es-419 como las bajadas"
+   },
+   {
+    "model": "es_ES-davefx-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "probable M (nombre)",
+    "notes": "espeak 'es': distinción θ/s; se le pasa IPA es-419 (sesea), escuchar"
+   },
+   {
+    "model": "es_ES-sharvard-medium",
+    "num_speakers": 2,
+    "quality": "medium",
+    "size_mb": 77,
+    "gender_hint": "2 hablantes (corpus Sharvard: F y M)",
+    "notes": "espeak 'es'; escuchar"
+   },
+   {
+    "model": "es_ES-carlfm-x_low",
+    "num_speakers": 1,
+    "quality": "x_low",
+    "size_mb": 28,
+    "gender_hint": "probable M (nombre)",
+    "notes": "x_low: 16 kHz, calidad baja"
+   },
+   {
+    "model": "es_ES-mls_10246-low",
+    "num_speakers": 1,
+    "quality": "low",
+    "size_mb": 63,
+    "gender_hint": "desconocido",
+    "notes": "low; MLS puede tener ruido como fr_FR-mls"
+   },
+   {
+    "model": "es_ES-mls_9972-low",
+    "num_speakers": 1,
+    "quality": "low",
+    "size_mb": 63,
+    "gender_hint": "desconocido",
+    "notes": "low; MLS puede tener ruido como fr_FR-mls"
+   }
+  ],
+  "fr": [
+   {
+    "model": "fr_FR-siwis-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "F (corpus SIWIS)",
+    "notes": ""
+   },
+   {
+    "model": "fr_FR-tom-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 64,
+    "gender_hint": "probable M (nombre)",
+    "notes": ""
+   },
+   {
+    "model": "fr_FR-gilles-low",
+    "num_speakers": 1,
+    "quality": "low",
+    "size_mb": 63,
+    "gender_hint": "probable M (nombre)",
+    "notes": "low"
+   },
+   {
+    "model": "fr_FR-mls_1840-low",
+    "num_speakers": 1,
+    "quality": "low",
+    "size_mb": 63,
+    "gender_hint": "desconocido",
+    "notes": "low; MLS puede tener ruido"
+   }
+  ],
+  "en": [
+   {
+    "model": "en_US-lessac-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "F",
+    "notes": "voz única: otro vocoder que libritts (riesgo 2 de PLAN_DATOS)"
+   },
+   {
+    "model": "en_US-ryan-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "M",
+    "notes": "voz única"
+   },
+   {
+    "model": "en_US-amy-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "F",
+    "notes": "voz única"
+   },
+   {
+    "model": "en_US-joe-medium",
+    "num_speakers": 1,
+    "quality": "medium",
+    "size_mb": 63,
+    "gender_hint": "M",
+    "notes": "voz única"
+   }
+  ]
+ },
+ "genero_por_idioma_f0": {
+  "es": {
+   "F": 2
+  },
+  "fr": {
+   "F": 1,
+   "M": 1
+  },
+  "en": {
+   "F": 5,
+   "M": 4
+  }
+ },
+ "licencias": "Atribuir cada voz según su MODEL_CARD (CC BY / CC BY-SA / Apache, PLAN_DATOS §2 y §5)."
+}
