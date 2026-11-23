@@ -116,6 +116,38 @@ Conclusión:
 - Mientras tanto, el banco de fonemas puede salir de espeak-ng (límites exactos), sabiendo que eso mete una diferencia de voz entre palabras y fonemas.
 - Falta la escucha humana: los wav están en `experiments/pilot_piper/wav/`.
 
+### Validación con un alineador independiente (2026-11-23)
+
+`scripts/validate_piper_alignment.py`: wav2vec2-xlsr-53-espeak-cv-ft (Xu et al. 2021), un reconocedor CTC de fonemas de espeak, con alineación forzada sobre la secuencia de fonemas conocida (`torchaudio.functional.forced_align`, pasos de 20 ms). Primero se calibra sobre el audio de espeak, cuyos límites son exactos; después se aplica a Piper. Error = límite de la fuente − límite del alineador, sólo límites internos. Salidas: `experiments/pilot_piper/boundary_errors.csv` y `boundary_summary.csv`.
+
+| Voz | Límites | Sesgo (mediana) | Error absoluto mediano | ≤ 20 ms | ≤ 40 ms |
+|---|---|---|---|---|---|
+| **espeak (límites exactos: piso del alineador)** | 169 | −25 ms | 27 ms | 38 % | 82 % |
+| es_AR-daniela-high | 73 | −2 ms | 12 ms | 73 % | 88 % |
+| es_MX-claude-high | 73 | +15 ms | 21 ms | 49 % | 89 % |
+| fr_FR-upmc-medium jessica | 51 | −7 ms | 19 ms | 53 % | 88 % |
+| fr_FR-upmc-medium pierre | 51 | −3 ms | 19 ms | 51 % | 80 % |
+| en_US-libritts_r-medium #0 | 45 | −16 ms | 19 ms | 51 % | 73 % |
+| en_US-libritts_r-medium #1 | 45 | −12 ms | 22 ms | 42 % | 78 % |
+
+Por clase de fonema (error absoluto mediano; sesgo entre paréntesis):
+
+| Clase | espeak (exacto) | Piper |
+|---|---|---|
+| Vocal | 23 ms (−22) | 14 ms (−1) |
+| Oclusiva | 5 ms (+1) | 41 ms (−40) |
+| Fricativa | 44 ms (−44) | 28 ms (−22) |
+| Nasal | 36 ms (−36) | 21 ms (+8) |
+| Líquida y otras | 32 ms (−25) | 19 ms (+9) |
+
+Lectura:
+- **El alineador no es más fino que lo que se quiere medir.** Sobre audio con límites exactos se equivoca 27 ms en mediana y llega tarde a las fricativas (−44 ms). Además espeak es voz robótica, fuera de lo que vio en su entrenamiento (Common Voice), así que este piso probablemente es pesimista.
+- **A esta resolución, Piper no se distingue de límites exactos:** todas sus voces tienen error mediano de 12–22 ms contra el alineador, menor que el de espeak. No hay ninguna voz con un corrimiento grande.
+- **Oclusivas, una diferencia de convención:** Piper empieza la oclusiva en el cierre (silencio) y el alineador y espeak en la explosión, unos 40 ms después. No es un error, pero hay que fijar la convención: la oclusiva cortada incluye cierre y explosión.
+- **Lo que esto no prueba:** que los límites de Piper sean buenos por debajo de ~25 ms. Para eso hace falta un alineador con pasos de 10 ms y límites modelados, como MFA (conda), o anotación manual de unas decenas de palabras.
+
+Decisión práctica propuesta: usar Piper para palabras **y** para cortar fonemas, con la convención de oclusivas de arriba, un margen de contexto de ±20 ms en cada corte, duración mínima, y filtrar voces con ruido (descartada `fr_FR-mls`). Revalidar con MFA cuando se instale conda.
+
 ## 7. Decisiones del usuario
 
 1. ¿Piper multivoz como principal (voz natural, alineación experimental) o espeak-ng (robótico, límites exactos)? Se puede empezar con espeak y sumar Piper cuando esté validado.
