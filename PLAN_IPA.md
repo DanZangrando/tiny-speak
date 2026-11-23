@@ -22,6 +22,30 @@ Redacción defendible:
 - **Predicción para idiomas reales:** es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).
 - **Conclusión permitida:** la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.
 
+## 0b. Cómo se entrena y se comprueba: los expertos como jueces
+
+Así funciona hoy, según `components/diagrams.py` (`get_reader_diagram`, `get_tiny_reader_diagram`) y `training/reader_module.py`, y según el usuario (2026-11-23). El plan lo conserva; los cambios de las fases F3–F5 se montan sobre este esquema.
+
+1. **Expertos sensoriales, entrenados primero y después congelados:**
+   - TinyEyes: imagen de una letra → identidad de la letra (el "ojo").
+   - TinyEars-fonemas (**juez 1**): espectrograma mel de un fonema → fonema.
+   - TinyEars-palabras (**juez 2**): espectrograma mel de una palabra hablada → palabra.
+2. **Bancos de "imágenes auditivas":** el centroide del embedding oculto de cada juez sobre audio real, por fonema (juez 1) y por palabra (juez 2).
+3. **TinySpeller (G2P):** cada letra de la palabra pasa por TinyEyes congelado, y el proyector la lleva al espacio oculto del juez 1: una serie de fonemas imaginados, uno por letra. Pérdida = `w_mse` · MSE contra el centroide del fonema blanco + `w_perceptual` · entropía cruzada del clasificador del juez 1 aplicado al fonema imaginado.
+4. **TinyReader (P2W):** recibe esa serie de fonemas imaginados (del speller congelado) y la integra con una Bi-LSTM en una imagen auditiva de la palabra, en el espacio oculto del juez 2. Pérdida = MSE contra el centroide de la palabra + entropía cruzada del clasificador del juez 2.
+5. **Comprobación del aprendizaje:** un fonema imaginado está bien si el juez 1 lo reconoce como el fonema correcto; una palabra leída está bien si el juez 2 la reconoce. La lectura se mide por si "el oído" reconoce lo que la vista imaginó.
+
+Qué cambia con este plan, dentro del mismo esquema:
+- **Blanco del juez 1 en G2P:** el fonema que la letra tiene **en esa palabra** (alineación IPA), no un fonema fijo por letra. El juez 1 tiene que haber aprendido fonemas reales, cortados de palabras (Piper), no nombres de letras.
+- **Jueces válidos antes de juzgar:** un juez en el azar no puede comprobar nada (hoy TinyEars-palabras está en 2 %). Umbrales de la sección 5, medidos en voces y variaciones que el juez no vio. El cuaderno 02 de la versión anterior entrenaba y evaluaba a los expertos sobre el 100 % de los datos: eso no dice si el juez es confiable.
+- **El juez 2 conoce todas las palabras** (las 300), porque el niño ya conoce la palabra hablada; el speller y el lector se entrenan sólo con las de train y se prueban en las retenidas.
+- **Juez independiente para evaluar (control nuevo):** el lector se entrena para que el juez 2 lo apruebe, así que medir con ese mismo juez es en parte circular: puede encontrar embeddings que el juez acepta pero que no se parecen a ninguna palabra real. Se evalúa también con:
+  - un **segundo juez** del mismo tipo, entrenado con otra semilla y nunca usado en la pérdida;
+  - el **centroide más cercano** en el espacio del juez (sin su clasificador).
+  
+  Si el juez de entrenamiento aprueba y el independiente no, el aprendizaje es del juez, no de la palabra.
+- **Oráculo:** en lugar de los fonemas imaginados, el lector recibe los centroides del juez 1 de los fonemas verdaderos. Mismo formato, mismo juez 2.
+
 ## 1. Decisiones del usuario (bloquean la fase 1)
 
 1. ¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.
