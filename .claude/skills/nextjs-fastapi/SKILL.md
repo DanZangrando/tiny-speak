@@ -5,7 +5,7 @@ description: "Cómo construir la app de un análisis de imágenes con Next.js y 
 
 # Next.js y FastAPI para análisis de imágenes
 
-- `pinned: next==16.4.4`
+- `pinned: next==16.4.6`
 - `pinned: fastapi==0.162.0`
 - `pinned: uvicorn==0.54.0`
 - `pinned: tailwindcss==4.3.3`
