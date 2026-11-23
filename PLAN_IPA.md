@@ -1,7 +1,8 @@
 # Plan: fonemas IPA, blanco alineado y opacidad medida
 
-Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **No implementado.** Se ejecuta después de la migración a Next.js + FastAPI, y después de que el usuario responda las decisiones de la sección 1. Los nodos propuestos (sección 9) todavía no están en `pipeline.yaml`: se pegan al arrancar la fase 1, sin renombrar ids existentes (los usa `api/schema.py`).
+Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **Estado al 2026-11-23:** F1 implementada y corrida (vocabulario, IPA, alineación y opacidad; cifras en `PREREGISTRO.md` y nodos `t_ipa`, `t_align`, `p_vocab` y `t_opacity` en `pipeline.yaml`); el código de F2 (audio con Piper) está implementado y probado en chico, falta la corrida completa; F3–F7 sin implementar. Los demás nodos de la sección 9 se agregan a `pipeline.yaml` al implementar su fase, sin renombrar ids existentes (los usa `api/schema.py`).
 
+<!-- section:hipotesis -->
 ## 0. Dónde vive el efecto
 
 La hipótesis del usuario: pasar de reconocer una serie de fonemas a la imagen auditiva de la palabra es más simple cuanto más transparente es la ortografía.
@@ -22,6 +23,7 @@ Redacción defendible:
 - **Predicción para idiomas reales:** es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).
 - **Conclusión permitida:** la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.
 
+<!-- section:jueces -->
 ## 0b. Cómo se entrena y se comprueba: los expertos como jueces
 
 Así funciona hoy, según `components/diagrams.py` (`get_reader_diagram`, `get_tiny_reader_diagram`) y `training/reader_module.py`, y según el usuario (2026-11-23). El plan lo conserva; los cambios de las fases F3–F5 se montan sobre este esquema.
@@ -46,6 +48,7 @@ Qué cambia con este plan, dentro del mismo esquema:
   Si el juez de entrenamiento aprueba y el independiente no, el aprendizaje es del juez, no de la palabra.
 - **Oráculo:** en lugar de los fonemas imaginados, el lector recibe los centroides del juez 1 de los fonemas verdaderos. Mismo formato, mismo juez 2.
 
+<!-- section:decisiones -->
 ## 1. Decisiones del usuario (bloquean la fase 1)
 
 1. ¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.
@@ -60,6 +63,7 @@ Qué cambia con este plan, dentro del mismo esquema:
 10. ¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?
 11. ¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).
 
+<!-- section:comprobado -->
 ## 2. Lo que se comprobó en esta PC
 
 - El comando `espeak-ng` no está; `libespeak-ng.so.1` (1.52.0) sí, con voces es, es-419, fr, en-US. Probado por ctypes: `es-419` perro→pˈero, cielo→sjˈelo; `fr` oiseau→wazˈo; `en-us` through→θɹˈuː.
@@ -68,6 +72,7 @@ Qué cambia con este plan, dentro del mismo esquema:
 - torchaudio 2.9 tiene `forced_align` y `MMS_FA`. No están phonemizer, epitran, transformers ni panphon.
 - Los diccionarios son traducciones (50/49/49 palabras), con expresiones de varias palabras, español sin tildes y homógrafos ("fils").
 
+<!-- section:fases -->
 ## 3. Fases
 
 ```
@@ -108,6 +113,7 @@ Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y e
 
 **F7. Ortografías artificiales (recomendada).** Fonología y audio del español fijos; grafías artificiales con H(P|G) de 0; 0,5; 1,0 y 1,5 bits, más un control barajado. Separa la ortografía de la voz, el léxico y la estructura silábica.
 
+<!-- section:opacidad -->
 ## 4. Opacidad (`t_opacity`)
 
 - Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).
@@ -118,6 +124,7 @@ Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y e
 - Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.
 - Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.
 
+<!-- section:controles -->
 ## 5. Controles y criterios de aceptación
 
 | Control | Criterio |
@@ -137,6 +144,7 @@ Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y e
 | Criterio | 0,80 en val durante 3 épocas, máximo 200, sin early stopping; censura declarada (mediana y fracción censurada); umbral absoluto, igual en los tres idiomas; más área bajo la curva |
 | Hiperparámetros | Los mismos en los tres idiomas |
 
+<!-- section:riesgos -->
 ## 6. Riesgos
 
 1. Vocabulario chico: con 50 palabras H está sesgada y el test tiene 10 palabras.

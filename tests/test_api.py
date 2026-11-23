@@ -55,6 +55,7 @@ def test_steps_contrato(client):
 def test_steps_por_grupo_y_fuentes(client):
     g = client.get("/api/steps", params={"group": "experimento"}).json()
     assert [s["id"] for s in g] == ["experiment"]
+    assert g[0]["route"] == "/entrenamiento/particion"
     fonts = next(p for p in client.get("/api/steps").json()[2]["params"] if p["key"] == "fonts")
     assert "DejaVu Sans" in fonts["choices"]
 
@@ -288,7 +289,11 @@ def test_resultados_desde_eval_results(client, tmp_path):
     assert len(lat["points"]) == 4 and len(lat["explained_variance"]) == 2
 
 
-def test_transparencia_reserva_la_opacidad(client):
+def test_transparencia_reserva_la_opacidad(client, tmp_path, monkeypatch):
+    from api import project
+
+    # sin depender de lo que haya en experiments/opacity/
+    monkeypatch.setattr(project, "OPACITY_JSON", tmp_path / "no_existe.json")
     t = client.get("/api/results/transparency").json()
     assert t["opacity"]["values"] is None
     assert all(r["mean"] is None for r in t["rows"])
@@ -305,3 +310,131 @@ def test_arquitectura_sin_pesos(client):
     a = client.get("/api/architecture", params={"model": "tiny_eyes"}).json()
     assert a["n_params"] > 0 and "TinyEyes" in a["summary"]
     assert client.get("/api/architecture", params={"model": "nada"}).status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# El proyecto desde los documentos (PLAN_IPA.md, PLAN_DATOS.md)
+# ---------------------------------------------------------------------------
+
+
+def test_hipotesis_sale_de_plan_ipa(client):
+    h = client.get("/api/project/hypothesis").json()
+    assert h["available"] and "fonemas" in h["question"]
+    assert h["h1"]["label"].startswith("H1") and h["h2"]["label"].startswith("H2")
+    assert h["variants"]["header"] and len(h["variants"]["rows"]) == 3  # S0, S1, oráculo
+    assert "oráculo" in h["effect"]
+    # cuál es la principal es una decisión pendiente del usuario
+    assert h["decision"]["state"] == "decision"
+    assert h["source"]["file"] == "PLAN_IPA.md"
+
+
+def test_proceso_letra_fonema_palabra_con_jueces(client):
+    p = client.get("/api/project/process").json()
+    edges = {(e["from"], e["to"]): e["kind"] for e in p["edges"]}
+    # el sentido es letra → fonema imaginado → palabra, no al revés
+    assert edges[("speller", "phon")] == "flow" and edges[("phon", "reader")] == "flow" and edges[("reader", "word")] == "flow"
+    assert edges[("judge1", "phon")] == "judge" and edges[("judge2", "word")] == "judge"
+    judges = [n for n in p["nodes"] if n["role"] == "juez"]
+    assert len(judges) == 2 and all(n["frozen"] for n in judges)
+    assert len(p["steps"]) == 5 and len(p["losses"]) == 2
+    assert all("entropía cruzada" in l["text"] for l in p["losses"])
+
+
+def test_plan_fases_y_decisiones(client):
+    pl = client.get("/api/project/plan").json()
+    ids = [f["id"] for f in pl["phases"]["phases"]]
+    assert ids == [f"F{i}" for i in range(8)]
+    keys = set(client.get("/api/meta").json()["phase_states"])
+    assert all(f["state"]["key"] in keys for f in pl["phases"]["phases"])
+    dec = pl["decisions"]
+    assert dec["pending"] >= 1
+    # la fuente de audio (Piper) está decidida
+    piper = next(d for d in dec["items"] if d["id"] == "ipa-5")
+    assert piper["state"] == "hecho"
+
+
+def test_metodo_controles_y_variantes(client):
+    m = client.get("/api/project/method").json()
+    assert m["controls"]["header"][0] == "Control"
+    rows = {r[0] for r in m["controls"]["rows"]}
+    assert {"TinyEars-fonemas", "TinyEars-palabras", "Oráculo"} <= rows
+    assert any((c["label"] or "").startswith("Juez independiente") for c in m["changes"])
+
+
+def test_seccion_de_documento(client):
+    assert client.get("/api/docs/plan_datos/piloto").json()["children"]
+    assert client.get("/api/docs/plan_datos/no_existe").status_code == 404
+    assert client.get("/api/docs/otro/x").status_code == 404
+
+
+def test_piloto_piper_y_archivos(client):
+    p = client.get("/api/data/pilot").json()
+    if not p["exists"]:
+        pytest.skip("sin experiments/pilot_piper")
+    assert p["boundaries"]["rows"] and p["checks"]["rows"]
+    w = p["words"][0]
+    r = client.get("/api/data/pilot/file", params={"name": w["files"][0]["name"]})
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+    assert client.get("/api/data/pilot/file", params={"name": "../checks.csv"}).status_code == 404
+    assert client.get("/api/data/pilot/file", params={"name": "raw_ipa.json"}).status_code == 404
+
+
+def test_datos_nuevos_pendientes_y_presentes(client, tmp_path, monkeypatch):
+    from api import project
+
+    monkeypatch.setattr(project, "LEXICON", tmp_path / "lexicon")
+    monkeypatch.setattr(project, "OPACITY_JSON", tmp_path / "opacity.json")
+    monkeypatch.setattr(project, "AUDIOS", tmp_path / "audios")
+    monkeypatch.setattr(project, "VOICES_JSON", tmp_path / "quality.json")
+    monkeypatch.setattr(project, "VOICE_REGISTRY", tmp_path / "registry.json")
+    monkeypatch.setattr(project, "PREREGISTRO", tmp_path / "PREREGISTRO.md")
+    monkeypatch.setattr(project, "REPO", tmp_path)
+    # sin archivos: pendiente, sin error
+    assert client.get("/api/data/opacity").json()["exists"] is False
+    lx = client.get("/api/data/lexicon").json()
+    assert all(not v["exists"] for v in lx["langs"].values())
+    assert client.get("/api/data/lexicon/vocab", params={"lang": "es"}).status_code == 404
+    vo = client.get("/api/data/voices").json()
+    assert vo["quality_exists"] is False and vo["registry_exists"] is False
+    assert client.get("/api/results/transparency").json()["opacity"]["values"] is None
+    # con archivos
+    for lang, z in (("es", "4.1"), ("fr", "4.3")):
+        d = tmp_path / "lexicon" / lang
+        d.mkdir(parents=True)
+        (d / "vocab.tsv").write_text(
+            "word_id\tword\tphonemes\tn_letters\tn_phonemes\tzipf\tsplit\n"
+            f"01\tperro\tp e r o\t5\t4\t{z}\ttrain\n02\tgato\tg a t o\t4\t4\t4.0\ttest\n", encoding="utf-8")
+    lx = client.get("/api/data/lexicon").json()
+    assert lx["langs"]["es"]["n"] == 2 and lx["langs"]["es"]["splits"] == {"train": 1, "test": 1}
+    assert lx["max_smd"]["zipf"]["pair"] == ["es", "fr"]
+    v = client.get("/api/data/lexicon/vocab", params={"lang": "es", "split": "train"}).json()
+    assert v["rows"][0]["word_id"] == "01"  # los ids quedan como texto
+    (tmp_path / "opacity.json").write_text(json.dumps({"langs": {
+        "es": {"H_PG": {"type": {"value": 0.3, "ci": [0.25, 0.35]}, "token": {"value": 0.2, "ci": [0.1, 0.3]}},
+               "H_GP": {"type": {"value": 0.4, "ci": [0.3, 0.5]}}, "bayes_ceiling": 0.92,
+               "per_letter": [{"letter": "c", "H": 0.9, "p": 0.04}]},
+        "en": {"H_PG": {"type": {"value": 0.9, "ci": [0.8, 1.0]}}}}}), encoding="utf-8")
+    o = client.get("/api/data/opacity").json()
+    es = next(s for s in o["summary"] if s["lang"] == "es")
+    assert es["H_PG_type"] == {"value": 0.3, "ci": [0.25, 0.35]} and es["bayes_ceiling"]["value"] == 0.92
+    assert es["H_GP"]["value"] == 0.4
+    letters = client.get("/api/data/opacity/letters", params={"lang": "es"}).json()
+    assert letters["rows"][0]["letter"] == "c" and "H" in letters["columns"]
+    assert client.get("/api/data/opacity/letters", params={"lang": "fr"}).status_code == 404
+    t = client.get("/api/results/transparency").json()
+    assert t["opacity"]["values"]["en"]["value"] == 0.9
+
+
+def test_voces_registro_y_calidad(client, tmp_path, monkeypatch):
+    from api import project
+
+    monkeypatch.setattr(project, "VOICES_JSON", tmp_path / "quality.json")
+    monkeypatch.setattr(project, "VOICE_REGISTRY", tmp_path / "registry.json")
+    (tmp_path / "quality.json").write_text(json.dumps({"fecha": "x", "umbrales": {"snr_db_min": 25}, "voces": [
+        {"voice_id": "fr_FR-mls-medium#3", "lang": "fr", "speaker_name": None, "gender_f0": "M", "pass": False,
+         "reasons": ["fonemas largos"], "metrics": {"snr_db": 30}}]}), encoding="utf-8")
+    (tmp_path / "registry.json").write_text(json.dumps({"estado": {"fr": "2 de 9"}, "voices": [
+        {"voice_id": "fr_FR-upmc-medium#0", "lang": "fr", "gender": "F", "role": "train", "enabled": True}]}), encoding="utf-8")
+    v = client.get("/api/data/voices").json()
+    assert v["quality"]["voices"][0]["pass"] is False and v["quality"]["voices"][0]["reasons"] == ["fonemas largos"]
+    assert v["registry"]["estado"]["fr"] == "2 de 9" and v["registry"]["voices"][0]["role"] == "train"

@@ -12,9 +12,9 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from api import config_store, data, pipeline_info, results, runs, schema
+from api import config_store, data, docs, pipeline_info, project, results, runs, schema
 from api.paths import WEB_OUT
-from api.states import CONTROL_STATES, DATA_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, RUN_STATES
+from api.states import CONTROL_STATES, DATA_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, PHASE_STATES, RUN_STATES
 
 app = FastAPI(title="TinySpeak API", version="0.1.0",
               description="Modelo computacional de la conciencia fonológica: pasos, corridas y resultados.")
@@ -160,7 +160,7 @@ def meta() -> dict:
     conds = {c["name"]: c for c in p.get("conditions", [])}
     langs = [{"code": c, "label": conds.get(c, {}).get("label", c), "orthography": conds.get(c, {}).get("orthography"),
               "color": LANGUAGE_COLORS[c]} for c in LANGUAGE_ORDER]
-    return {"control_states": CONTROL_STATES, "run_states": RUN_STATES, "data_states": DATA_STATES,
+    return {"control_states": CONTROL_STATES, "run_states": RUN_STATES, "data_states": DATA_STATES, "phase_states": PHASE_STATES,
             "languages": langs, "pathways": PATHWAYS, "title": p.get("title"), "question": p.get("question")}
 
 
@@ -406,7 +406,13 @@ def results_legacy(type: str | None = None, lang: str | None = None) -> dict:  #
 
 @app.get("/api/results/transparency")
 def results_transparency() -> dict:
-    return results.transparency()
+    out = results.transparency()
+    out["opacity"]["values"] = project.opacity_values()
+    out["opacity"]["path"] = project._rel(project.OPACITY_JSON)
+    hyp = project.hypothesis()
+    out["effect"] = hyp.get("effect")
+    out["variants"] = hyp.get("variants")
+    return out
 
 
 @app.get("/api/architecture")
@@ -433,6 +439,105 @@ def infer_read(body: ReadIn) -> dict:
     if not word or len(word) > 40:
         raise _422([{"key": "word", "message": "Escribí una palabra (hasta 40 letras)."}])
     return results.read_word(word, body.language)
+
+
+# ---------------------------------------------------------------------------
+# El proyecto: hipótesis, método, plan y datos nuevos (de los documentos)
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/project/hypothesis")
+def project_hypothesis() -> dict:
+    """PLAN_IPA.md §0: la pregunta, H1/H2, las variantes y el efecto ortográfico."""
+    return project.hypothesis()
+
+
+@app.get("/api/project/process")
+def project_process() -> dict:
+    """El proceso de lectura con los jueces (estructura del diagrama + PLAN_IPA.md §0b)."""
+    return project.process()
+
+
+@app.get("/api/project/method")
+def project_method() -> dict:
+    return project.method()
+
+
+@app.get("/api/project/plan")
+def project_plan() -> dict:
+    """Fases F0–F7 con su estado según lo que hay en disco, decisiones pendientes y riesgos."""
+    return project.plan()
+
+
+@app.get("/api/project/decisions")
+def project_decisions() -> dict:
+    return project.decisions()
+
+
+@app.get("/api/docs/{doc}/{key}")
+def docs_section(doc: str, key: str) -> dict:
+    if doc not in docs.DOCS:
+        raise _not_found(f"Documento desconocido: {doc}")
+    s = docs.section(doc, key)
+    if not s:
+        raise _not_found(f"No está la sección {key} en {doc}")
+    return s
+
+
+@app.get("/api/data/plan")
+def data_plan() -> dict:
+    """PLAN_DATOS.md: resumen, letras, audio y decisiones de datos."""
+    return project.data_plan()
+
+
+@app.get("/api/data/pilot")
+def data_pilot() -> dict:
+    """Piloto y validación de Piper (experiments/pilot_piper/)."""
+    return project.pilot()
+
+
+@app.get("/api/data/pilot/file")
+def data_pilot_file(name: str) -> FileResponse:
+    try:
+        path = project.pilot_file(name)
+    except KeyError:
+        raise _not_found(f"No está el archivo del piloto: {name}") from None
+    media = {"wav": "audio/wav", "png": "image/png", "csv": "text/csv"}[path.suffix[1:]]
+    return FileResponse(path, media_type=media)
+
+
+@app.get("/api/data/lexicon")
+def data_lexicon() -> dict:
+    """Vocabulario equiparado por idioma (data/lexicon/<lang>/vocab.tsv), o pendiente."""
+    return project.lexicon()
+
+
+@app.get("/api/data/lexicon/vocab")
+def data_vocab(lang: str, split: str | None = None, limit: int = Query(500, ge=1, le=5000)) -> dict:
+    try:
+        return project.vocab(lang, split, limit)
+    except KeyError:
+        raise _not_found(f"No hay vocabulario para {lang} todavía") from None
+
+
+@app.get("/api/data/opacity")
+def data_opacity() -> dict:
+    """Opacidad medida (experiments/opacity/opacity.json), o pendiente."""
+    return project.opacity()
+
+
+@app.get("/api/data/opacity/letters")
+def data_opacity_letters(lang: str) -> dict:
+    try:
+        return project.opacity_letters(lang)
+    except KeyError:
+        raise _not_found(f"No hay opacidad por letra para {lang} todavía") from None
+
+
+@app.get("/api/data/voices")
+def data_voices() -> dict:
+    """Audio Piper por idioma (index.tsv) y calidad de voces, o pendiente."""
+    return project.voices()
 
 
 # ---------------------------------------------------------------------------

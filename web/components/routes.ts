@@ -1,55 +1,74 @@
-// Navegación: sigue el proceso de la conciencia fonológica, de lo sensorial a
-// lo léxico. El color de cada grupo es el de su vía (tinyspeak-ui).
+// Navegación en el orden en que se entiende el proyecto: qué se pregunta, cómo
+// se responde, con qué datos, cómo se entrena, qué da y dónde está. Sólo rótulos:
+// el contenido de cada sección sale de la API (documentos del proyecto).
 export type NavItem = { href: string; label: string };
-export type NavGroup = { key: string; label: string; color: string; items: NavItem[] };
+export type Section = { key: string; href: string; label: string; color: string; items: NavItem[] };
 
-export const NAV: NavGroup[] = [
-  { key: "experimento", label: "Experimento", color: "var(--muted)", items: [{ href: "/experimento/", label: "Diccionario y partición" }] },
+export const SECTIONS: Section[] = [
+  { key: "proyecto", href: "/", label: "Proyecto", color: "var(--fg)", items: [] },
   {
-    key: "datos",
-    label: "Datos",
-    color: "var(--muted)",
-    items: [
-      { href: "/datos/audio/", label: "Audio" },
-      { href: "/datos/visual/", label: "Imágenes" },
-    ],
-  },
-  {
-    key: "via-auditiva",
-    label: "Vía auditiva",
-    color: "var(--sound)",
-    items: [
-      { href: "/via-auditiva/fonemas/", label: "TinyEars · fonemas" },
-      { href: "/via-auditiva/palabras/", label: "TinyEars · palabras" },
-    ],
-  },
-  { key: "via-visual", label: "Vía visual", color: "var(--ink)", items: [{ href: "/via-visual/grafemas/", label: "TinyEyes · grafemas" }] },
-  {
-    key: "lectura",
-    label: "Lectura",
+    key: "metodo",
+    href: "/metodo/",
+    label: "Método",
     color: "var(--lexicon)",
     items: [
-      { href: "/lectura/g2p/", label: "TinySpeller · G2P" },
-      { href: "/lectura/p2w/", label: "TinyReader · P2W" },
-      { href: "/lectura/recorrido/", label: "Recorrido de una palabra" },
+      { href: "/metodo/", label: "Proceso y jueces" },
+      { href: "/metodo/pipeline/", label: "Grafo del pipeline" },
+    ],
+  },
+  {
+    key: "datos",
+    href: "/datos/",
+    label: "Datos",
+    color: "var(--sound)",
+    items: [
+      { href: "/datos/", label: "Resumen" },
+      { href: "/datos/letras/", label: "Letras" },
+      { href: "/datos/audio/", label: "Audio" },
+      { href: "/datos/vocabulario/", label: "Vocabulario y opacidad" },
+    ],
+  },
+  {
+    key: "entrenamiento",
+    href: "/entrenamiento/",
+    label: "Entrenamiento",
+    color: "var(--ink)",
+    items: [
+      { href: "/entrenamiento/", label: "Etapas" },
+      { href: "/entrenamiento/ojo/", label: "1 · Ojo" },
+      { href: "/entrenamiento/juez-fonemas/", label: "2 · Juez 1" },
+      { href: "/entrenamiento/juez-palabras/", label: "3 · Juez 2" },
+      { href: "/entrenamiento/speller/", label: "4 · Speller" },
+      { href: "/entrenamiento/lector/", label: "5 · Lector" },
+      { href: "/entrenamiento/recorrido/", label: "Recorrido" },
+      { href: "/entrenamiento/corridas/", label: "Corridas" },
+      { href: "/entrenamiento/particion/", label: "Partición" },
     ],
   },
   {
     key: "resultados",
+    href: "/resultados/",
     label: "Resultados",
     color: "var(--fg)",
     items: [
+      { href: "/resultados/", label: "Entre idiomas" },
       { href: "/resultados/modelos/", label: "Modelos" },
-      { href: "/resultados/transparencia/", label: "Transparencia" },
     ],
   },
+  { key: "plan", href: "/plan/", label: "Plan", color: "var(--fg)", items: [] },
 ];
 
-export const NAV_EXTRA: NavItem[] = [
-  { href: "/pipeline/", label: "Pipeline" },
-  { href: "/corridas/", label: "Corridas" },
-];
+export function norm(p: string) {
+  return p.endsWith("/") ? p : `${p}/`;
+}
 
+export function sectionOf(path: string): Section {
+  const p = norm(path);
+  const hit = SECTIONS.filter((s) => s.href !== "/" && p.startsWith(s.href));
+  return hit[0] ?? SECTIONS[0];
+}
+
+/** Color de la vía de un paso del esquema (group de /api/steps). */
 export function groupColor(group: string): string {
-  return NAV.find((g) => g.key === group)?.color ?? "var(--fg)";
+  return { "via-auditiva": "var(--sound)", "via-visual": "var(--ink)", lectura: "var(--lexicon)" }[group] ?? "var(--muted)";
 }

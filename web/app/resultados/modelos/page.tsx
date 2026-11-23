@@ -72,7 +72,7 @@ export default function ModelosPage() {
                         </td>
                         <td className="pr-3">{r.summary.value != null ? Number(r.summary.value).toFixed(3) : "—"}</td>
                         <td className="pr-3">
-                          <Link className="font-mono text-xs underline decoration-dotted" href={`/corridas/?id=${encodeURIComponent(r.run_id)}`}>
+                          <Link className="font-mono text-xs underline decoration-dotted" href={`/entrenamiento/corridas/?id=${encodeURIComponent(r.run_id)}`}>
                             {r.run_id}
                           </Link>
                         </td>

@@ -1426,6 +1426,411 @@
      }
     }
    }
+  },
+  "/api/project/hypothesis": {
+   "get": {
+    "summary": "Project Hypothesis",
+    "description": "PLAN_IPA.md §0: la pregunta, H1/H2, las variantes y el efecto ortográfico.",
+    "operationId": "project_hypothesis_api_project_hypothesis_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Project Hypothesis Api Project Hypothesis Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/project/process": {
+   "get": {
+    "summary": "Project Process",
+    "description": "El proceso de lectura con los jueces (estructura del diagrama + PLAN_IPA.md §0b).",
+    "operationId": "project_process_api_project_process_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Project Process Api Project Process Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/project/method": {
+   "get": {
+    "summary": "Project Method",
+    "operationId": "project_method_api_project_method_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Project Method Api Project Method Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/project/plan": {
+   "get": {
+    "summary": "Project Plan",
+    "description": "Fases F0–F7 con su estado según lo que hay en disco, decisiones pendientes y riesgos.",
+    "operationId": "project_plan_api_project_plan_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Project Plan Api Project Plan Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/project/decisions": {
+   "get": {
+    "summary": "Project Decisions",
+    "operationId": "project_decisions_api_project_decisions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Project Decisions Api Project Decisions Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/docs/{doc}/{key}": {
+   "get": {
+    "summary": "Docs Section",
+    "operationId": "docs_section_api_docs__doc___key__get",
+    "parameters": [
+     {
+      "name": "doc",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Doc"
+      }
+     },
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Docs Section Api Docs  Doc   Key  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/plan": {
+   "get": {
+    "summary": "Data Plan",
+    "description": "PLAN_DATOS.md: resumen, letras, audio y decisiones de datos.",
+    "operationId": "data_plan_api_data_plan_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Data Plan Api Data Plan Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/pilot": {
+   "get": {
+    "summary": "Data Pilot",
+    "description": "Piloto y validación de Piper (experiments/pilot_piper/).",
+    "operationId": "data_pilot_api_data_pilot_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Data Pilot Api Data Pilot Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/pilot/file": {
+   "get": {
+    "summary": "Data Pilot File",
+    "operationId": "data_pilot_file_api_data_pilot_file_get",
+    "parameters": [
+     {
+      "name": "name",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/lexicon": {
+   "get": {
+    "summary": "Data Lexicon",
+    "description": "Vocabulario equiparado por idioma (data/lexicon/<lang>/vocab.tsv), o pendiente.",
+    "operationId": "data_lexicon_api_data_lexicon_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Data Lexicon Api Data Lexicon Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/lexicon/vocab": {
+   "get": {
+    "summary": "Data Vocab",
+    "operationId": "data_vocab_api_data_lexicon_vocab_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "split",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Split"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 5000,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Data Vocab Api Data Lexicon Vocab Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/opacity": {
+   "get": {
+    "summary": "Data Opacity",
+    "description": "Opacidad medida (experiments/opacity/opacity.json), o pendiente.",
+    "operationId": "data_opacity_api_data_opacity_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Data Opacity Api Data Opacity Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/opacity/letters": {
+   "get": {
+    "summary": "Data Opacity Letters",
+    "operationId": "data_opacity_letters_api_data_opacity_letters_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Data Opacity Letters Api Data Opacity Letters Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/data/voices": {
+   "get": {
+    "summary": "Data Voices",
+    "description": "Audio Piper por idioma (index.tsv) y calidad de voces, o pendiente.",
+    "operationId": "data_voices_api_data_voices_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Data Voices Api Data Voices Get"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {

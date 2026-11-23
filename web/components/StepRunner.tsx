@@ -58,7 +58,7 @@ export function RunsTable({ runs, showStep = false }: { runs: Run[]; showStep?: 
           {runs.map((r) => (
             <tr key={r.id} className="border-t align-top" style={{ borderColor: "var(--line)" }}>
               <td className="py-1.5 pr-3">
-                <Link href={`/corridas/?id=${encodeURIComponent(r.id)}`} className="font-mono text-xs underline decoration-dotted">
+                <Link href={`/entrenamiento/corridas/?id=${encodeURIComponent(r.id)}`} className="font-mono text-xs underline decoration-dotted">
                   {r.id}
                 </Link>
               </td>

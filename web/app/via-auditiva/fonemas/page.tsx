@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { StepPage } from "@/components/StepPage";
-
-export const metadata: Metadata = { title: "TinyEars · fonemas" };
+import { Redirect } from "@/components/ui";
 
 export default function Page() {
-  return <StepPage stepId="train_ears_phonemes" />;
+  return <Redirect to="/entrenamiento/juez-fonemas/" />;
 }

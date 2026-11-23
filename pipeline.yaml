@@ -203,18 +203,63 @@ graph:
         - {key: top_k, default: 1}
       control: {status: sin control, detail: "runner.evaluate_and_save (rama reader): el código que junta embeddings y matriz de confusión queda después de un continue y no corre; eval_results.pkl sale sin confusión. Falta: palabras retenidas, pseudopalabras y lector con pesos al azar."}
     - {id: d_lex, type: dato, label: "Predicciones léxicas por palabra (eval_results.pkl)", track: cuantificacion}
-    - id: t_opacity
+    - {id: in_freq, type: imagen, label: "Frecuencias léxicas por idioma (wordfreq 3.1.1, escala Zipf) y WikiPron como referencia de pronunciación"}
+    - id: t_ipa
       type: herramienta
-      label: "PLANIFICADO — Opacidad medida: transcripción IPA del vocabulario, alineación grafema-fonema y entropía H(fonema | grafema) por idioma"
+      label: "Transcripción IPA del pool con espeak-ng 1.52 y normalización fonémica versionada (utils/ipa.py)"
       agent: model-trainer
-      skills: []
+      skills: [ipa-alignment]
       needs: []
       track: cuantificacion
       params:
-        - {key: transcriptor, default: "a confirmar (propuesta: espeak-ng por idioma)"}
-        - {key: alineacion, default: "a confirmar (propuesta: alineación grafema-fonema por EM, tipo m2m-aligner)"}
-      control: {status: sin control, detail: "Planificado. Reemplaza al índice escrito a mano. Control: la entropía tiene que dar es < fr < en sobre el vocabulario usado, y revisar a mano una muestra de alineaciones."}
-    - {id: d_opacity, type: dato, label: "PLANIFICADO — Entropía grafema→fonema por idioma y por grafema, y alineaciones por palabra", track: cuantificacion}
+        - {key: voz_es, default: es-419, help: "Decisión pendiente del usuario: es-419 (seseo, ʝ) o es (θ, ʎ)"}
+        - {key: voz_fr, default: fr}
+        - {key: voz_en, default: en-us}
+        - {key: normalizacion, default: "1.0.0", help: "Tabla en utils/ipa.py; incluye j j → ʝ en es, n j → ɲ en fr, flap → t/d en en"}
+      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario: es 0,4 %, fr 2,2 %, en 3,1 % (criterio ≤ 5 %; experiments/opacity/validation.json). Falta la escucha de 20 palabras por idioma."}
+    - {id: d_ipa, type: dato, label: "data/lexicon/<lang>/pool.tsv e inventario data/fonemas/phonemes_ipa.json", track: cuantificacion}
+    - id: t_align
+      type: herramienta
+      label: "Alineación letra → fonema por EM (letra → ε | 1 | 2 fonemas; utils/g2p_align.py)"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: nivel_unidad, default: letra}
+        - {key: max_fonemas_por_letra, default: 2, min: 1, max: 3}
+        - {key: em_reinicios, default: 5, min: 1, max: 20}
+        - {key: seed, default: 0}
+      control: {status: parcial, detail: "sd de H entre reinicios: es 0,0015, fr 0,010, en 0,008 bits (< 0,02); 0 % sin alineación. Falta el patrón oro: 30 palabras por idioma a corregir a mano en experiments/opacity/gold_template_<lang>.tsv."}
+    - {id: d_align, type: dato, label: "Alineaciones por palabra (data/lexicon/<lang>/align.tsv)", track: cuantificacion}
+    - id: p_vocab
+      type: preproceso
+      label: "Vocabulario equiparado de 300 palabras por idioma, partición por palabras 200/50/50 y 50 pseudopalabras en fonemas (utils/vocab_builder.py)"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: n_palabras, default: 300, min: 60, max: 2000}
+        - {key: n_pseudopalabras, default: 50, min: 0, max: 500}
+        - {key: smd_max, default: 0.1}
+        - {key: seed, default: 0}
+      control: {status: parcial, detail: "SMD máximo 0,092 entre idiomas en n_letras, n_fonemas y Zipf (< 0,1). No cumple ≥ 20 tokens de train por clase fonémica: es 16/24, fr 19/34, en 18/41 clases (decisión pendiente: subir N, agrupar o aceptar). Pasan algunos nombres propios y siglas."}
+    - {id: d_vocab, type: dato, label: "data/lexicon/<lang>/vocab.tsv (split por palabra) y pseudowords.tsv", track: cuantificacion}
+    - id: t_opacity
+      type: herramienta
+      label: "Opacidad medida: H(fonema | letra) y H(letra | fonema), con contexto, techo de Bayes y complejidad (utils/opacity.py)"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: ponderacion, default: [tipo, token]}
+        - {key: estimador, default: miller_madow}
+        - {key: bootstrap_B, default: 2000}
+        - {key: contexto_k, default: [0, 1, 2]}
+      control: {status: parcial, detail: "Registrada antes de entrenar (PREREGISTRO.md). H(P|G) por tipo en el vocabulario: es 0,43 [0,39; 0,47], fr 1,01 [0,95; 1,06], en 1,41 [1,36; 1,46] bits: orden es < fr < en con IC sin solapamiento. Por token los IC se solapan. Mide las reglas de espeak, acotadas por WikiPron."}
+    - {id: d_opacity, type: dato, label: "experiments/opacity/opacity.json: entropías por idioma y por letra, techo de Bayes y complejidad", track: cuantificacion}
     - id: t_transp
       type: herramienta
       label: "PLANIFICADO — Comparación entre idiomas (transparencia ortográfica)"
@@ -286,8 +331,15 @@ graph:
     - {from: d_speller, to: t_transp}
     - {from: d_lex, to: t_transp}
     - {from: t_transp, to: d_transp}
-    - {from: in_dic, to: t_opacity}
-    - {from: in_inv, to: t_opacity}
+    - {from: in_freq, to: t_ipa}
+    - {from: t_ipa, to: d_ipa}
+    - {from: d_ipa, to: t_align}
+    - {from: t_align, to: d_align}
+    - {from: d_align, to: p_vocab}
+    - {from: in_freq, to: p_vocab}
+    - {from: p_vocab, to: d_vocab}
+    - {from: d_vocab, to: t_opacity}
+    - {from: d_align, to: t_opacity}
     - {from: t_opacity, to: d_opacity}
     - {from: d_opacity, to: t_transp}
     - {from: d_audio_w, to: t_preview}
@@ -300,7 +352,7 @@ measures:
   - {name: Exactitud de grafemas, from: [d_eyes], description: "Top-1 de TinyEyes en test, por idioma y semilla"}
   - {name: Exactitud G2P, from: [d_speller], description: "Fracción de grafemas cuya imagen fonémica clasifica TinyEars-fonemas como su unidad; y MSE contra el centroide"}
   - {name: Exactitud de lectura, from: [d_lex], description: "Fracción de palabras escritas cuyo acceso léxico acierta, en palabras retenidas (planificado) y en las de entrenamiento"}
-  - {name: Opacidad ortográfica, from: [d_opacity], description: "PLANIFICADO. H(fonema | grafema) en bits por idioma, ponderada por frecuencia del grafema en el vocabulario"}
+  - {name: Opacidad ortográfica, from: [d_opacity], description: "H(fonema | letra) en bits por idioma, por tipo y por token, con IC 95 % por bootstrap; también H(letra | fonema), H con contexto y techo de Bayes del speller puntual"}
   - {name: Efecto de transparencia, from: [d_transp], description: "PLANIFICADO. Diferencia es−fr−en en exactitud de lectura y en épocas hasta criterio, media y dispersión entre semillas, junto a las vías aisladas"}
 oversight:
   - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}

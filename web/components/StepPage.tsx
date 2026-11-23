@@ -16,15 +16,17 @@ const TABS = [
   { key: "arquitectura", label: "Arquitectura" },
 ] as const;
 
-export function StepHeader({ step, accent }: { step: Step; accent: string }) {
+export function StepHeader({ step, accent, sub = false }: { step: Step; accent: string; sub?: boolean }) {
+  const { meta } = useAppData();
+  const H = sub ? "h3" : "h1";
   return (
-    <header className="mb-5 space-y-3">
+    <header className={`${sub ? "" : "mb-6"} space-y-3`}>
       <div>
-        <p className="text-xs font-semibold tracking-wide uppercase" style={{ color: accent }}>
-          {step.group.replace("-", " ")} · nodo <code>{step.node_id}</code>
+        <p className="text-xs font-semibold tracking-wider uppercase" style={{ color: accent }}>
+          {meta?.pathways?.[step.group]?.label ?? step.group} · nodo <code>{step.node_id}</code>
         </p>
-        <h1 className="mt-1 text-2xl font-bold">{step.label}</h1>
-        <p className="mt-1 max-w-3xl text-muted">{step.description}</p>
+        <H className={`mt-1 font-bold tracking-tight ${sub ? "text-lg" : "text-2xl sm:text-3xl"}`}>{step.label}</H>
+        <p className="mt-1 max-w-3xl leading-relaxed text-muted">{step.description}</p>
         {step.node_label ? <p className="mt-1 text-xs text-muted">En pipeline.yaml: {step.node_label}</p> : null}
       </div>
       <ControlBox control={step.control} />
@@ -51,7 +53,7 @@ export function StepHeader({ step, accent }: { step: Step; accent: string }) {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="card p-4">
+    <section className="card p-4 sm:p-5">
       <h2 className="mb-3 text-lg font-semibold">{title}</h2>
       {children}
     </section>
@@ -237,7 +239,7 @@ function Lab({ step, runs }: { step: Step; runs: Run[] }) {
     return (
       <Notice tone="warn">
         El laboratorio de Streamlit para este paso reproducía como audio un embedding (problema 7 de MIGRACION.md): no se migró. Para ver una palabra paso a
-        paso usá <a className="underline" href="/lectura/recorrido/">Recorrido de una palabra</a>.
+        paso usá <a className="underline" href="/entrenamiento/recorrido/">Recorrido de una palabra</a>.
       </Notice>
     );
   async function run() {

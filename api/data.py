@@ -67,7 +67,7 @@ def status() -> dict:
     if any(p["words"]["state"] in ("missing", "empty") or p["units"]["state"] in ("missing", "empty") for p in per_lang):
         missing.append({"what": "Audio de palabras y unidades", "route": "/datos/audio", "step": "generate_audio"})
     if any(p["visual"]["state"] in ("missing", "empty") for p in per_lang):
-        missing.append({"what": "Imágenes de grafemas", "route": "/datos/visual", "step": "render_graphemes"})
+        missing.append({"what": "Imágenes de grafemas", "route": "/datos/letras", "step": "render_graphemes"})
     legacy = legacy_checkpoints()
     return {"languages": per_lang, "missing": missing,
             "legacy": {"meta_files": len(legacy), "ckpt_on_disk": sum(1 for x in legacy if x["ckpt_exists"])}}

@@ -91,8 +91,9 @@ def _reader_params(model_key: str, page: str, epochs: int) -> list[Param]:
     arch_src = f"{page}, pestaña Arquitectura"
     return _training_params(model_key, page, epochs, 16, 1e-3) + [
         Param("w_mse", "Peso estructural (MSE)", "float", 1.0, 0.0, 2.0, 0.1, source=src, config_path=f"{tp}.w_mse",
-              help="Error contra el centroide del banco (la 'codificación predictiva' es esta MSE)."),
-        Param("w_perceptual", "Peso categórico (entropía cruzada)", "float", 0.5, 0.0, 2.0, 0.1, source=src, config_path=f"{tp}.w_perceptual"),
+              help="Peso de la MSE contra el centroide del juez (del fonema para el speller, de la palabra para el lector)."),
+        Param("w_perceptual", "Peso categórico (entropía cruzada)", "float", 0.5, 0.0, 2.0, 0.1, source=src, config_path=f"{tp}.w_perceptual",
+              help="Peso de la entropía cruzada del clasificador del juez aplicado a lo imaginado."),
         Param("hidden_dim", "Dimensión oculta", "int", 256, 64, 2048, 64, source=arch_src, config_path=f"{ap}.hidden_dim", section="arquitectura"),
         Param("output_dim", "Dimensión de salida", "derived", None, source="training/reader_module.py", section="arquitectura",
               help="No se elige: TinyReaderLightning la toma del hidden_dim de TinyEars. El campo de Streamlit no llegaba al modelo."),
@@ -106,9 +107,10 @@ def _reader_params(model_key: str, page: str, epochs: int) -> list[Param]:
 
 STEPS: list[Step] = [
     Step(
-        id="experiment", node_id="p_split", label="Diccionario y partición", group="experimento", route="/experimento",
+        id="experiment", node_id="p_split", label="Diccionario y partición (código actual)", group="experimento", route="/entrenamiento/particion",
         kind="config", nodes=["in_dic", "in_inv"],
-        description="Vocabulario base (igual en los tres idiomas) y partición train/val/test dentro de cada clase.",
+        description="Lo que usa hoy el código: un diccionario traducido entre idiomas y una partición train/val/test dentro de cada clase. "
+                    "El plan lo reemplaza por un vocabulario equiparado por idioma y partición por palabras (PLAN_IPA.md, F1d).",
         params=[
             Param("base_dictionary", "Diccionario base", "choice", "animales", choices="dictionaries",
                   source="pages/00 (selector de diccionario)", config_path="experiment_config.base_dictionary", section="experimento",
@@ -124,9 +126,11 @@ STEPS: list[Step] = [
                       "message": "La partición tiene que sumar 1."}],
     ),
     Step(
-        id="generate_audio", node_id="p_tts_words", label="Audio: síntesis gTTS y aumentación", group="datos", route="/datos/audio",
+        id="generate_audio", node_id="p_tts_words", label="Audio del código actual: gTTS (a reemplazar por Piper)", group="datos", route="/datos/audio",
         kind="generate", long=True, queue="cpu", nodes=["p_tts_phon", "d_audio_w", "d_audio_ph"],
-        description="Genera palabras del diccionario y unidades aisladas del inventario para los tres idiomas. Usa la red (gTTS). Borra data/audios/ antes de generar.",
+        description="Lo que hace hoy el código: gTTS (una voz por idioma, por la red) lee las palabras del diccionario y las unidades del inventario, "
+                    "que son grafemas y no fonemas IPA (probablemente dice el nombre de la letra). Decidido reemplazarlo por Piper multivoz "
+                    "(PLAN_IPA.md §1, decisión 5). Borra data/audios/ antes de generar.",
         params=[
             Param("num_variaciones", "Variaciones por palabra", "int", 5, 1, 15, 1, source="pages/00, Aumentación de audio",
                   config_path="configuracion_audio.num_variaciones", section="aumentación"),
@@ -139,9 +143,10 @@ STEPS: list[Step] = [
         ],
     ),
     Step(
-        id="render_graphemes", node_id="p_render", label="Imágenes: render de grafemas", group="datos", route="/datos/visual",
+        id="render_graphemes", node_id="p_render", label="Letras del código actual: fuentes del sistema", group="datos", route="/datos/letras",
         kind="generate", long=True, queue="cpu", nodes=["d_img", "in_fonts"],
-        description="Renderiza cada grafema (letras y dígrafos de los tres idiomas) con fuentes, rotación y ruido. Borra data/visual/ antes de generar.",
+        description="Lo que hace hoy el código: renderiza cada grafema del inventario (letras y dígrafos) con fuentes del sistema, rotación y ruido. "
+                    "El plan pasa a letras de Google Fonts partidas por familia, con manuscrito sólo en test (PLAN_DATOS.md §1). Borra data/visual/ antes de generar.",
         params=[
             Param("fonts", "Fuentes tipográficas", "multichoice", ["DejaVu Sans"], choices="fonts", source="pages/00 · utils/visual.SYSTEM_FONTS",
                   config_path="visual_dataset.image_params.fonts", section="aumentación"),
@@ -156,50 +161,55 @@ STEPS: list[Step] = [
         ],
     ),
     Step(
-        id="train_ears_phonemes", node_id="t_ears_ph", label="TinyEars-fonemas", group="via-auditiva", route="/via-auditiva/fonemas",
-        kind="train", long=True, queue="gpu", model_type="tiny_ears_phonemes", primary_metric="val_top1", metric_scale=100.0,
-        nodes=["d_ears_ph", "t_bank_ph"],
-        description="Estímulo auditivo → unidad del inventario. Su espacio latente es la 'imagen fonémica' de referencia.",
-        params=_training_params("tiny_ears_phonemes", "pages/03", 50, 16, 1e-3) + _ears_arch("tiny_ears_phonemes", "pages/03"),
-    ),
-    Step(
-        id="train_ears_words", node_id="t_ears_w", label="TinyEars-palabras", group="via-auditiva", route="/via-auditiva/palabras",
-        kind="train", long=True, queue="gpu", model_type="tiny_ears_words", primary_metric="val_top1", metric_scale=100.0,
-        nodes=["d_ears_w", "t_bank_w"],
-        description="Estímulo auditivo → palabra hablada. Es el léxico auditivo al que tiene que llegar el lector.",
-        params=_training_params("tiny_ears_words", "pages/04", 50, 16, 1e-3) + _ears_arch("tiny_ears_words", "pages/04"),
-    ),
-    Step(
-        id="train_eyes", node_id="t_eyes", label="TinyEyes", group="via-visual", route="/via-visual/grafemas",
+        id="train_eyes", node_id="t_eyes", label="TinyEyes · el ojo", group="via-visual", route="/entrenamiento/ojo",
         kind="train", long=True, queue="gpu", model_type="tiny_eyes", primary_metric="val_top1", metric_scale=100.0,
         nodes=["d_eyes"],
-        description="Imagen de un grafema → identidad del grafema.",
+        description="Imagen de una letra → identidad de la letra. Experto visual: se entrena primero y se congela. Hoy sus clases son los grafemas del inventario (incluye dígrafos).",
         params=_training_params("tiny_eyes", "pages/05", 50, 32, 1e-3) + [
             Param("hidden_dim", "Dimensión oculta", "int", 512, 64, 2048, 64, source="pages/05, pestaña Arquitectura",
                   config_path="architectures.tiny_eyes.hidden_dim", section="arquitectura"),
         ],
     ),
     Step(
-        id="train_speller", node_id="t_speller", label="TinySpeller (G2P)", group="lectura", route="/lectura/g2p",
+        id="train_ears_phonemes", node_id="t_ears_ph", label="TinyEars-fonemas · juez 1", group="via-auditiva", route="/entrenamiento/juez-fonemas",
+        kind="train", long=True, queue="gpu", model_type="tiny_ears_phonemes", primary_metric="val_top1", metric_scale=100.0,
+        nodes=["d_ears_ph", "t_bank_ph"],
+        description="Espectrograma mel de un fonema → fonema. Se entrena primero con audio real y se congela: juzga los fonemas que imagina TinySpeller, "
+                    "y su espacio oculto es donde viven esos fonemas imaginados. Hoy sus clases son las unidades del inventario (grafemas leídos por gTTS), no fonemas IPA.",
+        params=_training_params("tiny_ears_phonemes", "pages/03", 50, 16, 1e-3) + _ears_arch("tiny_ears_phonemes", "pages/03"),
+    ),
+    Step(
+        id="train_ears_words", node_id="t_ears_w", label="TinyEars-palabras · juez 2", group="via-auditiva", route="/entrenamiento/juez-palabras",
+        kind="train", long=True, queue="gpu", model_type="tiny_ears_words", primary_metric="val_top1", metric_scale=100.0,
+        nodes=["d_ears_w", "t_bank_w"],
+        description="Espectrograma mel de una palabra hablada → palabra. Se entrena primero con audio real y se congela: juzga la imagen auditiva "
+                    "de la palabra que arma TinyReader. Tiene que conocer todas las palabras, porque el niño ya conoce la palabra hablada.",
+        params=_training_params("tiny_ears_words", "pages/04", 50, 16, 1e-3) + _ears_arch("tiny_ears_words", "pages/04"),
+    ),
+    Step(
+        id="train_speller", node_id="t_speller", label="TinySpeller · G2P", group="lectura", route="/entrenamiento/speller",
         kind="train", long=True, queue="gpu", model_type="tiny_speller", primary_metric="val_phoneme_acc", metric_scale=1.0,
         depends_on=["train_eyes", "train_ears_phonemes"], nodes=["d_speller"],
-        description="Embedding visual de un grafema (TinyEyes) → imagen fonémica en el espacio de TinyEars-fonemas.",
+        description="Cada letra pasa por TinyEyes congelado y el speller la proyecta al espacio oculto del juez 1: un fonema imaginado por letra. "
+                    "Se aprende a que el juez 1 reconozca el fonema correcto. Hoy el blanco es un fonema fijo por grafema; el plan lo cambia por el fonema que la letra tiene en esa palabra.",
         params=_reader_params("tiny_speller", "pages/06", 50),
     ),
     Step(
-        id="train_reader", node_id="t_reader", label="TinyReader (P2W)", group="lectura", route="/lectura/p2w",
+        id="train_reader", node_id="t_reader", label="TinyReader · P2W", group="lectura", route="/entrenamiento/lector",
         kind="train", long=True, queue="gpu", model_type="tiny_reader", primary_metric="val_word_acc", metric_scale=1.0,
         depends_on=["train_speller", "train_eyes", "train_ears_words"], nodes=["t_concat", "d_seq", "d_reader", "t_lex", "d_lex"],
-        description="Secuencia de imágenes fonémicas → imagen auditiva de la palabra, y acceso léxico.",
+        description="Recibe la serie de fonemas imaginados (speller congelado) y la integra con una BiLSTM en una imagen auditiva de la palabra, "
+                    "en el espacio oculto del juez 2. La lectura acierta si el juez 2 reconoce la palabra.",
         params=_reader_params("tiny_reader", "pages/07", 100),
     ),
     Step(
-        id="read", node_id="t_concat", label="Recorrido de lectura", group="lectura", route="/lectura/recorrido",
+        id="read", node_id="t_concat", label="Recorrido de una palabra", group="lectura", route="/entrenamiento/recorrido",
         kind="eval", nodes=["t_preview"],
-        description="Una palabra escrita, paso a paso: segmentación en grafemas, imágenes, TinyEyes, TinySpeller y acceso léxico.",
+        description="Una palabra escrita, paso a paso, con el código actual: segmentación en grafemas, una imagen por grafema, TinyEyes, fonemas imaginados (TinySpeller) "
+                    "e imagen auditiva de la palabra juzgada por el juez 2.",
     ),
     Step(
-        id="transparency", node_id="t_transp", label="Comparación entre idiomas", group="resultados", route="/resultados/transparencia",
+        id="transparency", node_id="t_transp", label="Comparación entre idiomas", group="resultados", route="/resultados",
         kind="eval", implemented=False, nodes=["t_opacity", "d_opacity", "d_transp"],
         description="Media y dispersión entre semillas por idioma y etapa, al lado de la opacidad medida. Sin p-valores.",
     ),

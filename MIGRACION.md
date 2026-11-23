@@ -88,7 +88,7 @@ El plan completo de este cambio, con fases, controles y decisiones pendientes, e
 2. ¿La dificultad se juzga en épocas hasta criterio, en exactitud en palabras no vistas / pseudopalabras, o en las dos?
 3. ¿Cuántas semillas? ¿Qué criterio de "épocas hasta criterio"?
 4. ¿El diccionario base está equiparado entre idiomas?
-5. ¿Una sola voz de gTTS por idioma?
+5. ~~¿Una sola voz de gTTS por idioma?~~ Decidido: Piper multivoz (`PLAN_DATOS.md` §6).
 6. ¿TinyEyes aprende a segmentar dígrafos o se los da hechos?
 7. ¿Codificación predictiva = MSE contra el centroide, o lazo top-down explícito?
 8. ¿Hace falta el modo "resultados" publicado en `public/` desde el principio?

@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { StepPage } from "@/components/StepPage";
-
-export const metadata: Metadata = { title: "TinyReader · P2W" };
+import { Redirect } from "@/components/ui";
 
 export default function Page() {
-  return <StepPage stepId="train_reader" />;
+  return <Redirect to="/entrenamiento/lector/" />;
 }

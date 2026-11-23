@@ -2,6 +2,7 @@
 
 Revisión de `methods-evidence-reviewer` (2026-11-23), en dos partes: imágenes de letras y audio. Completa las fases F1 y F2 de `PLAN_IPA.md`. **No implementado.** Las pruebas se hicieron fuera del proyecto, en un directorio temporal.
 
+<!-- section:resumen -->
 ## Resumen
 
 | Qué hace falta | Principal | Respaldo | Validación externa |
@@ -13,6 +14,7 @@ Revisión de `methods-evidence-reviewer` (2026-11-23), en dos partes: imágenes 
 | Frecuencias para equiparar | wordfreq (Zipf igual en los tres idiomas) | — | SUBTLEX-US, Lexique, EsPal |
 | Pseudopalabras | Recombinación onset-rima **en fonemas**, sintetizadas con la misma voz | Wuggy (genera ortografía) | — |
 
+<!-- section:grafemas -->
 ## 1. Grafemas
 
 **No hay un dataset manuscrito abierto con las 47 letras de los tres idiomas** (26 base + ñ á í ó ú ü + à â ç é è ê ë î ï ô ù û ÿ œ æ).
@@ -36,6 +38,7 @@ Propuesta:
 
 Encontrado en el código: `utils/visual.py` hace `letter.upper()` (hoy no hay minúsculas) y cae a DejaVu sin avisar si una fuente falla.
 
+<!-- section:audio -->
 ## 2. Audio de palabras y fonemas
 
 **Piper** (OHF-Voice/piper1-gpl ≥ 1.5) acepta fonemas crudos `[[...]]` y devuelve, con `include_alignments=True`, las muestras de audio de cada fonema (resolución ≈ 11,6 ms; marcado como experimental). Eso da etiqueta y audio de la misma fuente, con voces naturales.
@@ -54,6 +57,7 @@ Descartados como principal: MMS-TTS (no comercial, entra por letras, sin duracio
 
 Dato de la literatura: EARSHOT (Magnuson et al. 2020) entrenó con 10 voces sintéticas y 1000 palabras, y generalizó a voces no vistas sólo 33 %. El test de hablante no visto se reporta aparte.
 
+<!-- section:transcripcion -->
 ## 3. Transcripción: lo que hay que normalizar
 
 Prueba de espeak contra WikiPron (400 palabras al azar por idioma, mayormente raras):
@@ -72,10 +76,12 @@ Hay que repetirlo sobre las palabras frecuentes reales, contra Lexique y CMUdict
 
 Dialecto: daniela (es_AR) y claude (es_MX) usan `es-419`; las voces es_ES usan `es` (θ, ʎ). Si se pasa a Piper la transcripción es-419 como `[[...]]`, todas las voces dicen los mismos fonemas, pero una voz es_ES seseando hay que escucharla.
 
+<!-- section:pseudopalabras -->
 ## 4. Pseudopalabras
 
 Wuggy genera ortografía, y fonemizarla con espeak mete justo la ambigüedad que se quiere medir. Mejor: generar la pseudopalabra **en fonemas** (onset-rima sobre el léxico IPA de train), sintetizarla con la misma voz desde `[[fonemas]]`, y guardar la grafía aparte.
 
+<!-- section:riesgos -->
 ## 5. Riesgos
 
 1. Distinto número de voces por idioma confunde el efecto: igualar número y género.
@@ -85,6 +91,7 @@ Wuggy genera ortografía, y fonemizarla con espeak mete justo la ambigüedad que
 5. Sin test manuscrito para la mayoría de los acentos franceses.
 6. Licencias: atribución de voces y fuentes; MBROLA, MMS y XTTS restringen el uso.
 
+<!-- section:piloto -->
 ## 6. Piloto de Piper (2026-11-23)
 
 `scripts/pilot_piper.py` y `scripts/pilot_piper_report.py`; salidas en `experiments/pilot_piper/` (los wav no se versionan). Piper 1.8.0, 20 palabras por idioma elegidas por su ortografía difícil (perro/pero, gente, guerra, pingüino; oiseau, femme, fils; through, knight, colonel, yacht), 2 voces por idioma, y espeak-ng 1.52 con eventos como referencia de límites exactos. Los dos audios son distintos, así que no se comparan instantes: se compara si cada segmento tiene la firma acústica de su clase.
@@ -116,6 +123,7 @@ Conclusión:
 - Mientras tanto, el banco de fonemas puede salir de espeak-ng (límites exactos), sabiendo que eso mete una diferencia de voz entre palabras y fonemas.
 - Falta la escucha humana: los wav están en `experiments/pilot_piper/wav/`.
 
+<!-- section:validacion -->
 ### Validación con un alineador independiente (2026-11-23)
 
 `scripts/validate_piper_alignment.py`: wav2vec2-xlsr-53-espeak-cv-ft (Xu et al. 2021), un reconocedor CTC de fonemas de espeak, con alineación forzada sobre la secuencia de fonemas conocida (`torchaudio.functional.forced_align`, pasos de 20 ms). Primero se calibra sobre el audio de espeak, cuyos límites son exactos; después se aplica a Piper. Error = límite de la fuente − límite del alineador, sólo límites internos. Salidas: `experiments/pilot_piper/boundary_errors.csv` y `boundary_summary.csv`.
@@ -148,6 +156,7 @@ Lectura:
 
 Decisión práctica propuesta: usar Piper para palabras **y** para cortar fonemas, con la convención de oclusivas de arriba, un margen de contexto de ±20 ms en cada corte, duración mínima, y filtrar voces con ruido (descartada `fr_FR-mls`). Revalidar con MFA cuando se instale conda.
 
+<!-- section:decisiones -->
 ## 7. Decisiones del usuario
 
 1. ~~¿Piper o espeak-ng?~~ **Decidido (2026-11-23): Piper para palabras y fonemas**, con la convención de oclusivas, margen de ±20 ms, duración mínima y filtro de voces. espeak-ng queda como respaldo.

@@ -14,7 +14,7 @@ export function StatusStrip() {
   if (error || !status) return null;
   const gpu = status.gpu ?? {};
   return (
-    <Link href="/corridas/" className="hidden items-center gap-2 sm:flex" title="Ver corridas">
+    <Link href="/entrenamiento/corridas/" className="hidden items-center gap-2 xl:flex" title="Ver corridas">
       <Pill color={gpu.busy ? "var(--sound)" : gpu.available ? "var(--lexicon)" : "var(--muted)"}>
         GPU {gpu.available === false ? "no disponible" : gpu.busy ? "ocupada" : "libre"}
       </Pill>

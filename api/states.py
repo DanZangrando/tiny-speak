@@ -45,6 +45,21 @@ PATHWAYS: dict[str, dict] = {
 }
 
 
+# Estado de una parte del proyecto (fases, decisiones): una sola tabla para el
+# front end. "decision" = espera una decisión del usuario.
+PHASE_STATES: dict[str, dict] = {
+    "hecho": {"label": "Hecho", "color": "#1f8a70", "help": "Las salidas de esta parte están en disco."},
+    "en curso": {"label": "En curso", "color": "#e8743b", "help": "Hay salidas en disco, pero no todas."},
+    "planificado": {"label": "Planificado", "color": "#7b8090", "help": "Está en el plan; todavía no hay salidas."},
+    "decision": {"label": "Decisión pendiente", "color": "#b7791f", "help": "Espera una decisión del usuario."},
+    "sin control": {"label": "Sin control", "color": "#c0392b", "help": "Ningún control comprueba todavía esta salida."},
+}
+
+
+def phase_state(key: str) -> dict:
+    return {"key": key, **PHASE_STATES.get(key, PHASE_STATES["planificado"])}
+
+
 def control_state(status: str | None) -> dict:
     key = (status or "sin control").strip().lower()
     return {"key": key, **CONTROL_STATES.get(key, CONTROL_STATES["sin control"])}
