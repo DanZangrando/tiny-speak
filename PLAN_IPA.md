@@ -1,0 +1,277 @@
+# Plan: fonemas IPA, blanco alineado y opacidad medida
+
+Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **No implementado.** Se ejecuta después de la migración a Next.js + FastAPI, y después de que el usuario responda las decisiones de la sección 1. Los nodos propuestos (sección 9) todavía no están en `pipeline.yaml`: se pegan al arrancar la fase 1, sin renombrar ids existentes (los usa `api/schema.py`).
+
+## 0. Dónde vive el efecto
+
+La hipótesis del usuario: pasar de reconocer una serie de fonemas a la imagen auditiva de la palabra es más simple cuanto más transparente es la ortografía.
+
+La literatura ubica el efecto de la profundidad ortográfica en la **decodificación grafema → fonema** (Seymour et al. 2003; Katz & Frost 1992; Ziegler & Goswami 2005). Si el speller entrega el fonema correcto de cada palabra, el lector recibe fonología limpia, y en el paso fonemas → palabra ya no hay ortografía: lo que cambia entre idiomas es fonología, largo, sílabas y voz. Por eso hay dos formas de la hipótesis, y el diseño mide las dos con tres variantes:
+
+| Variante | Qué es | Predicción |
+|---|---|---|
+| **S0, speller puntual** | Cada letra aislada → fonema. No puede usar contexto; su techo es el de Bayes, Σ_g p(g)·max_p p(p\|g). En inglés transmite la ambigüedad al lector. | **H2**: el efecto aparece en P2W (reparar una secuencia "por regla" hacia la palabra real). Es la lectura literal de la hipótesis. |
+| **S1, speller con ventana ±k** | Reglas sensibles al contexto local (c ante e/i). | **H1**: el efecto aparece en el speller (más épocas, menos exactitud en palabras no vistas en inglés); P2W(S1) se acerca al oráculo. |
+| **P2W oráculo** | El lector recibe los fonemas verdaderos. | Control: mide la dificultad fonológica y léxica sin ortografía. |
+
+**Efecto ortográfico = diferencia entre idiomas de P2W(S0) − la del oráculo**, con su dispersión entre semillas. Para H2 el predictor por palabra es la distancia de edición fonémica entre la pronunciación por regla y la real.
+
+Redacción defendible:
+- **H2 (principal propuesta):** "Cuando la decodificación usa correspondencias grafema-fonema sin contexto, acceder a la forma hablada de la palabra cuesta más cuanto más se aleja la pronunciación por regla de la real, y esa distancia crece con la opacidad H(fonema|grafema) de la ortografía."
+- **H1:** "En un modelo que aprende a convertir grafemas en fonemas según la palabra, la dificultad de aprendizaje aumenta con H(fonema|grafema), con la fonología del léxico fija."
+- **Predicción para idiomas reales:** es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).
+- **Conclusión permitida:** la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.
+
+## 1. Decisiones del usuario (bloquean la fase 1)
+
+1. ¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.
+2. ¿Unidad visual = letra (la segmentación se aprende) o grafema multiletra (dado)?
+3. ¿Español con voz `es-419` (seseo, [ʝ]) o castellano `es` (θ)? No hay rioplatense con [ʃ].
+4. ¿Transcripción fonémica (alófonos β ð ɣ ɾ normalizados) o fonética?
+5. ¿espeak-ng para palabras **y** fonemas (voz robótica, una sola fuente, límites exactos) o voz natural gTTS con alineación forzada?
+6. ¿Autorizás instalar `espeak-ng` (apt) o `phonemizer` (pip), y descargar SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict y Wuggy?
+7. ¿Vocabulario equiparado independiente por idioma (N = 300) en lugar de las traducciones de `basico_español`?
+8. ¿Cinco semillas con la cadena entera por semilla, o vías aisladas fijas?
+9. ¿Criterio = 0,80 durante 3 épocas, máximo 200? ¿Dificultad por épocas hasta criterio, por exactitud en palabras retenidas y pseudopalabras, o ambas (recomendado, más área bajo la curva)?
+10. ¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?
+11. ¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).
+
+## 2. Lo que se comprobó en esta PC
+
+- El comando `espeak-ng` no está; `libespeak-ng.so.1` (1.52.0) sí, con voces es, es-419, fr, en-US. Probado por ctypes: `es-419` perro→pˈero, cielo→sjˈelo; `fr` oiseau→wazˈo; `en-us` through→θɹˈuː.
+- **Eventos de fonema de espeak:** sintetizar "chancho" da el instante de cada fonema (tS@48, 'a@108, n@218, tS@336, o@395 ms). Es alineación forzada exacta y gratis sobre su propio audio.
+- El fonema aislado con `[[...]]` es frágil (vocal epentética, deletreo).
+- torchaudio 2.9 tiene `forced_align` y `MMS_FA`. No están phonemizer, epitran, transformers ni panphon.
+- Los diccionarios son traducciones (50/49/49 palabras), con expresiones de varias palabras, español sin tildes y homógrafos ("fils").
+
+## 3. Fases
+
+```
+F0 decisiones + instalación ─┬─> F1a pool y frecuencias ─> F1b IPA ─> F1c alineación ─> F1d vocabulario equiparado + partición + pseudopalabras ─> F1e opacidad (pre-registro)
+                             └─> F2-código (audio por idioma, eventos espeak, letras)   (paralelo con F1a–c)
+F1d ─> F2-corrida (síntesis de palabras y pseudopalabras, cortes de fonema, render de letras)
+F2 ─> F3 vías aisladas × idioma × semilla (ears_ph ‖ ears_w ‖ eyes) ─> bancos por idioma ─> control de vías aisladas
+F3 ─┬─> F4 speller (S0 ‖ S1 ‖ barajado) ─> F5 lector (P2W(S0) ‖ P2W(S1) ‖ nulos)
+    ├─> F5-oráculo (paralelo con F4)
+    └─> F7 ortografías artificiales (paralelo con F4/F5)
+F1e + F4 + F5 + oráculo + F7 ─> F6 comparación (idioma × variante × semilla, y por ítem)
+```
+
+**F1. Vocabulario, IPA, alineación y opacidad (CPU).**
+- F1a: unas 3000 palabras frecuentes por idioma, una sola palabra, con tildes, sin homógrafos heterófonos.
+- F1b: espeak-ng con separador `_`; normalización fonémica explícita y versionada (es β→b, ð→d, ɣ→g; fr `nj`→ɲ si Lexique lo confirma; en ɾ→t/d; sin acentos). Inventario `data/fonemas/phonemes_ipa.json`; el `phonemes.json` actual queda como rama de comparación.
+- F1c: alineación letra→{ε, 1, 2 fonemas} por EM propia (`utils/g2p_align.py`, ~150 líneas, con reinicios y semilla). m2m-aligner o Phonetisaurus sólo como referencia de validación. Restringida al inventario del modelo.
+- F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).
+- F1e: opacidad registrada **antes de entrenar**; las predicciones se escriben con el orden medido.
+
+**F2. Audio y letras por idioma.** espeak-ng (es-419 / fr-fr / en-us) para palabras, pseudopalabras y cortes de fonema guiados por sus eventos; los cortes se hacen sobre el audio base y la aumentación va después. Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y el mapa en `data/lexicon/<lang>/units.json` (arregla el bug 8). Unidad visual = letra del idioma, con diacríticos. gTTS y `[[...]]` quedan como ramas de comparación.
+
+**F3. Vías aisladas por idioma y semilla.** TinyEars-fonemas (cortes, con clase silencio para ε), TinyEars-palabras (todas las palabras: el niño conoce la palabra hablada) y TinyEyes. Bancos por idioma con M = 20 muestras al azar de palabras de train, guardados como artefacto de la corrida.
+
+**F4. Speller.** Nuevo `WordSpellerDataset`: cada ítem es una palabra con una imagen por letra y el fonema alineado por posición; las palabras de test usan imágenes del split de test de TinyEyes. `models/tiny_speller.py` con `context: none | window | bilstm`. BiLSTM sólo como cota superior: puede memorizar la palabra y hacer el trabajo del lector. Métricas: exactitud por token, en letras ambiguas, palabra entera, κ, y techo de Bayes en el meta.
+
+**F5. Lector.** P2W(S0), P2W(S1), oráculo (mismo formato y largo de entrada) y nulos. `evaluate_and_save` evalúa en test y pseudopalabras (arregla los bugs 2 y 3). Pseudopalabras: rango del audio correcto entre 20 distractores del mismo largo (azar 1/21).
+
+**F6. Comparación.** Tabla idioma × variante × semilla, con media e IC entre semillas, el azar y el techo de Bayes al lado, y H(P|G) y H(G|P). Sin p-valores entre 3 idiomas: la evidencia dosis–respuesta sale del análisis por ítem (modelo mixto, palabra y semilla aleatorias) y de F7.
+
+**F7. Ortografías artificiales (recomendada).** Fonología y audio del español fijos; grafías artificiales con H(P|G) de 0; 0,5; 1,0 y 1,5 bits, más un control barajado. Separa la ortografía de la voz, el léxico y la estructura silábica.
+
+## 4. Opacidad (`t_opacity`)
+
+- Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).
+- Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).
+- Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.
+- H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).
+- Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.
+- Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.
+- Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.
+
+## 5. Controles y criterios de aceptación
+
+| Control | Criterio |
+|---|---|
+| Transcripción | Error por fonema ≤ 5 % contra CMUdict (en) y Lexique (fr); 0 símbolos fuera del inventario; escucha de 20 palabras por idioma |
+| Alineación | Acuerdo ≥ 95 % por letra con 30 palabras alineadas a mano por idioma; sd de H entre reinicios < 0,02 bits; ≤ 2 % sin alineación |
+| Vocabulario | Mismo N; SMD < 0,1 entre idiomas en n_letras, n_fonemas y Zipf; ninguna forma compartida entre train y test |
+| Audio | Eventos de fonema = fonemas IPA en el 100 % de las palabras; ≥ 20 tokens de train por clase fonémica |
+| TinyEyes | Test ≥ 98 % por idioma; ≥ 90 % con una fuente no vista |
+| TinyEars-fonemas | κ en test ≥ 0,8 por idioma; calidad del banco reportada |
+| TinyEars-palabras | Test ≥ 90 % por idioma (hoy está en azar) |
+| Speller S0 | Test dentro de ±0,05 del techo de Bayes; si lo supera, hay fuga |
+| Nulos | Speller barajado ≈ max p(fonema); speller transparentizado (en con el fonema más frecuente por letra) como manipulación causal; lector al azar ≈ 1/N; lector con orden barajado por debajo del normal |
+| Oráculo | Si ya ordena los idiomas como P2W(S0), el efecto no es ortográfico |
+| Opacidad | Registrada antes de entrenar; si no da es < fr < en con IC sin solapamiento, se avisa antes de seguir |
+| Réplica | ≥ 5 semillas por idioma y variante; cadena entera por semilla |
+| Criterio | 0,80 en val durante 3 épocas, máximo 200, sin early stopping; censura declarada (mediana y fracción censurada); umbral absoluto, igual en los tres idiomas; más área bajo la curva |
+| Hiperparámetros | Los mismos en los tres idiomas |
+
+## 6. Riesgos
+
+1. Vocabulario chico: con 50 palabras H está sesgada y el test tiene 10 palabras.
+2. Circularidad de espeak: la opacidad medida es la de sus reglas. Cruce con léxicos de referencia.
+3. Dialecto y normalización cambian H; dejar alófonos sube la del español de forma espuria.
+4. El español también tiene ambigüedad por letra (c, g, h, qu/gu, y, r/rr): S0 no llega a 100 % ni en español.
+5. Clases raras (ε, k+s) dan bancos ruidosos.
+6. Cortes de oclusivas de 50–60 ms: hace falta duración mínima o padding.
+7. Inventarios distintos (es ~24–28, fr ~35, en ~40): usar κ y mostrar el azar.
+8. Sólo tres idiomas: no hay inferencia entre idiomas sin F7 y el análisis por ítem.
+9. La diferencia es–fr puede no separarse del ruido entre semillas.
+10. Cómputo: ~165 corridas (3 idiomas × 5 semillas × variantes) en la RTX 3080. Estimar con una corrida piloto.
+
+## 7. Archivos por fase
+
+- **F1:** nuevos `utils/ipa.py`, `utils/g2p_align.py`, `utils/opacity.py`, `utils/vocab_builder.py`, `data/lexicon/<lang>/{pool,vocab,align,pseudowords}.tsv`, `units.json`, `data/fonemas/phonemes_ipa.json`. Cambian `utils/vocabulary.py`, `api/schema.py`, `training/runner.py` y tests.
+- **F2:** `utils/audio.py` (síntesis espeak con eventos, cortes, `save_audio_file(lang, kind, unit_id, …)`), `training/audio_dataset.py`, `training/config.py`, `utils/graphemes.py`, `utils/visual.py`, `training/visual_dataset.py`.
+- **F3:** `training/reader_module.py` (bancos por idioma como artefactos), `training/audio_module.py` (clase silencio), `training/runner.py` (cadena por semilla).
+- **F4:** `training/reader_dataset.py` (`WordSpellerDataset`), `models/tiny_speller.py` (`context`, `ventana_k`), `training/reader_module.py`, `training/callbacks.py` (criterio y área bajo la curva desde `history.jsonl`).
+- **F5:** `training/reader_module.py` (`speller_fuente`), `training/reader_dataset.py`, `runner.evaluate_and_save`.
+- **F6:** nuevo `training/transparency.py`, `GET /api/results/transparency`, `/resultados/transparencia`.
+- **F7:** nuevo `utils/artificial_orthography.py`.
+
+Agentes: todo lo de entrenamiento en `model-trainer` (a traer del gremio). Skill nueva `ipa-alignment` (transcripción, normalización, EM, entropías); actualizar `tts-stimuli` para espeak con eventos. Supervisan `methods-evidence-reviewer` y `protocol-auditor` (que H se registre antes de entrenar y que se evalúe en test). `app` agrega la opacidad al lado de cada resultado y la tabla por letra.
+
+## 8. Parámetros nuevos para `api/schema.py`
+
+- `transcribe_vocab` (generate, cpu, `t_ipa`): `voz_es` (es-419 | es), `voz_fr` (fr-fr | fr-BE), `voz_en` (en-us | en-gb-x-rp), `nivel` (fonemico | fonetico), `quitar_acento`.
+- `build_vocab` (config, `p_vocab`): `n_palabras` 300 (60–2000), `fraccion_val`, `fraccion_test`, `n_pseudopalabras` 50, `generador_pseudo` (recombinacion | wuggy), `smd_max` 0.1, `seed`.
+- `align_g2p` (cpu, `t_align`): `nivel_unidad` (letra | grafema), `max_fonemas_por_letra` 2 (1–3), `permitir_epsilon`, `em_iter` 50, `em_reinicios` 5, `seed`.
+- `measure_opacity` (eval, cpu, `t_opacity`): `ponderacion` (tipo, token), `estimador` (miller_madow | plugin), `bootstrap_B` 2000, `contexto_k` (0, 1, 2), `igualar_tokens`.
+- `generate_audio` suma `sintetizador` (espeak-ng | gtts), `fuente_fonema` (cortes_de_palabras | aislado_espeak), `duracion_min_ms`, `incluir_silencio`, `seed`; borra sólo `<lang>/<kind>`, no todo `data/audios/`.
+- `train_speller` suma `blanco` (alineado | fijo), `contexto` (none | window | bilstm), `ventana_k`, `muestreo`, `criterio` 0.8, `epocas_consecutivas` 3; `epochs` pasa a ser máximo (200).
+- `train_reader` suma `speller_fuente` (S0 | S1 | oraculo | barajado | azar), `criterio`, `epocas_consecutivas`, `n_distractores_pseudo` 20.
+- `transparency` (eval): `seeds` 5, `cadena_por_semilla`, `metricas`.
+- Banco: `n_muestras_banco` 20.
+
+Las variantes (S0, S1, nulos, oráculo) son parámetros de corrida, no pasos nuevos, y quedan en `provenance.params`.
+
+## 9. Nodos para `pipeline.yaml` (pegar al arrancar F1)
+
+Nodos nuevos:
+
+```yaml
+    - {id: in_freq, type: imagen, label: "Listas de frecuencia y léxicos de referencia por idioma (SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict) — a descargar"}
+    - id: t_ipa
+      type: herramienta
+      label: "PLANIFICADO — Transcripción IPA del pool de candidatos con espeak-ng y normalización fonémica"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: transcriptor, default: espeak-ng 1.52}
+        - {key: voz_es, default: es-419, help: "Seseo y yeísmo [ʝ]; 'es' da [θ] y cambia la opacidad medida"}
+        - {key: voz_fr, default: fr-fr}
+        - {key: voz_en, default: en-us}
+        - {key: nivel, default: fonemico}
+        - {key: quitar_acento, default: true}
+      control: {status: sin control, detail: "Planificado. Error por fonema ≤ 5 % contra CMUdict y Lexique; 0 símbolos fuera del inventario; escucha de 20 palabras por idioma."}
+    - {id: d_ipa, type: dato, label: "PLANIFICADO — data/lexicon/<lang>/pool.tsv e inventario phonemes_ipa.json", track: cuantificacion}
+    - id: t_align
+      type: herramienta
+      label: "PLANIFICADO — Alineación letra→fonema por EM (letra→ε | 1 | 2 fonemas)"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: nivel_unidad, default: letra}
+        - {key: max_fonemas_por_letra, default: 2, min: 1, max: 3}
+        - {key: permitir_epsilon, default: true}
+        - {key: em_iter, default: 50, min: 5, max: 500}
+        - {key: em_reinicios, default: 5, min: 1, max: 20}
+        - {key: seed, default: 0}
+      control: {status: sin control, detail: "Planificado. Acuerdo ≥ 95 % con 30 palabras por idioma alineadas a mano; sd de H entre reinicios < 0,02 bits; ≤ 2 % sin alineación."}
+    - {id: d_align, type: dato, label: "PLANIFICADO — Alineaciones por palabra (data/lexicon/<lang>/align.tsv)", track: cuantificacion}
+    - id: p_vocab
+      type: preproceso
+      label: "PLANIFICADO — Vocabulario equiparado por idioma, partición por palabras y pseudopalabras"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: n_palabras, default: 300, min: 60, max: 2000}
+        - {key: fraccion_val, default: 0.167}
+        - {key: fraccion_test, default: 0.167}
+        - {key: n_pseudopalabras, default: 50, min: 0, max: 500}
+        - {key: generador_pseudo, default: "recombinación onset-rima (o Wuggy)"}
+        - {key: smd_max, default: 0.1}
+        - {key: seed, default: 0}
+      control: {status: sin control, detail: "Planificado. Mismo N; SMD < 0,1 en n_letras, n_fonemas y Zipf; ninguna forma compartida entre train y test."}
+    - {id: d_vocab, type: dato, label: "PLANIFICADO — data/lexicon/<lang>/vocab.tsv y pseudowords.tsv", track: cuantificacion}
+    - id: t_reader_oracle
+      type: herramienta
+      label: "PLANIFICADO — P2W oráculo: centroides de los fonemas alineados → imagen auditiva de la palabra (sin ortografía)"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: epochs_max, default: 200, min: 1, max: 1000}
+        - {key: criterio, default: 0.8}
+        - {key: epocas_consecutivas, default: 3}
+      control: {status: sin control, detail: "Planificado. Si el oráculo ya ordena los idiomas como P2W(S0), el efecto no es ortográfico."}
+    - {id: d_reader_oracle, type: dato, label: "PLANIFICADO — Métricas de P2W oráculo por idioma y semilla", track: cuantificacion}
+    - id: t_nulls
+      type: herramienta
+      label: "PLANIFICADO — Nulos: speller barajado, speller transparentizado, lector al azar, lector con orden barajado"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: variantes, default: [speller_barajado, speller_transparente, lector_azar, lector_orden_barajado]}
+      control: {status: sin control, detail: "Planificado. Speller barajado ≈ max p(fonema); lector al azar ≈ 1/N; orden barajado por debajo del lector normal."}
+    - {id: d_nulls, type: dato, label: "PLANIFICADO — Métricas de los nulos", track: cuantificacion}
+    - id: t_artificial
+      type: herramienta
+      label: "PLANIFICADO — Ortografías artificiales sobre la fonología del español con H(P|G) controlada"
+      agent: model-trainer
+      skills: [cognitive-model-eval, ipa-alignment]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: niveles_H, default: [0.0, 0.5, 1.0, 1.5], help: bits}
+      control: {status: sin control, detail: "Planificado. H medida de cada ortografía dentro de ±0,05 bits de la pedida."}
+    - {id: d_artificial, type: dato, label: "PLANIFICADO — Dificultad por nivel de H artificial y semilla", track: cuantificacion}
+```
+
+Nodos que cambian (mismo id): `p_tts_words` (espeak-ng con eventos, por idioma en disco, con semilla), `p_tts_phon` (cortes de fonema desde palabras de train, clase silencio), `t_opacity` (H(P|G) y H(G|P), techo de Bayes, contexto, Miller–Madow, bootstrap), `t_speller` (blanco alineado, `contexto`, criterio), `t_reader` (`speller_fuente`, palabras retenidas y pseudopalabras), `t_transp` (efecto ortográfico = P2W(S0) − oráculo, análisis por ítem). `p_split`, `t_bank_ph`, `t_bank_w` y `t_concat` cambian sólo su texto: partición por palabras, bancos por idioma con M = 20 al azar, segmentación por letras desde `d_align`.
+
+Aristas nuevas:
+
+```yaml
+    - {from: in_freq, to: t_ipa}
+    - {from: t_ipa, to: d_ipa}
+    - {from: d_ipa, to: t_align}
+    - {from: t_align, to: d_align}
+    - {from: d_align, to: p_vocab}
+    - {from: in_freq, to: p_vocab}
+    - {from: p_vocab, to: d_vocab}
+    - {from: d_vocab, to: t_opacity}
+    - {from: d_align, to: t_opacity}
+    - {from: d_vocab, to: p_tts_words}
+    - {from: d_align, to: p_tts_phon}
+    - {from: d_audio_w, to: p_tts_phon}
+    - {from: d_vocab, to: p_split}
+    - {from: d_align, to: t_speller}
+    - {from: d_align, to: t_concat}
+    - {from: d_bank_ph, to: t_reader_oracle}
+    - {from: d_align, to: t_reader_oracle}
+    - {from: d_bank_w, to: t_reader_oracle}
+    - {from: d_ears_w, to: t_reader_oracle}
+    - {from: t_reader_oracle, to: d_reader_oracle}
+    - {from: d_reader_oracle, to: t_transp}
+    - {from: d_speller, to: t_nulls}
+    - {from: d_seq, to: t_nulls}
+    - {from: t_nulls, to: d_nulls}
+    - {from: d_nulls, to: t_transp}
+    - {from: d_bank_ph, to: t_artificial}
+    - {from: d_bank_w, to: t_artificial}
+    - {from: t_artificial, to: d_artificial}
+    - {from: d_artificial, to: t_transp}
+```
+
+Se quitan `in_dic → t_opacity`, `in_inv → t_opacity` y `c_aud → p_tts_phon`. `in_dic` e `in_inv` quedan como rama de comparación ("vocabulario traducido; unidades = grafemas").
+
+Medidas nuevas: techo de Bayes del speller puntual (de `d_opacity`), efecto ortográfico = P2W(S0) − oráculo (de `d_transp`), rango de pseudopalabras (de `d_lex`). Controles nuevos: cruce de transcripciones contra léxicos, patrón oro de alineación, pre-registro de H antes de entrenar.

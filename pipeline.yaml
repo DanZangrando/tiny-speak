@@ -1,12 +1,12 @@
 project: tiny-speak
 title: "TinySpeak: conciencia fonológica y adquisición de la lectura (es/fr/en)"
-question: "¿Un lector artificial que decodifica grafemas a imágenes fonémicas, las concatena y accede al léxico auditivo aprende antes y mejor en una ortografía transparente (es) que en una intermedia (fr) y una opaca (en)? Lo refutaría que, con vocabulario, inventario y datos equivalentes y varias semillas, la exactitud de lectura de palabras no vistas no ordene es > fr > en, o que el orden aparezca ya en las vías auditiva o visual aisladas (entonces no es efecto ortográfico)."
+question: "El evento de conciencia fonológica que interesa es el paso de reconocer una serie de fonemas (decodificados de los grafemas) a la imagen auditiva de la palabra. Hipótesis (del usuario, 2026-11-23): ese paso es más simple y directo cuanto más transparente es la ortografía, es decir, cuanto menor es la variabilidad fonémica de cada grafema (de cuántas formas se pronuncia según la palabra). En español las palabras se dicen como se leen; en inglés lo escrito y lo pronunciado divergen mucho, y el aprendizaje debería ser más difícil. La opacidad se mide desde los datos, como la entropía condicional H(fonema | grafema) sobre el vocabulario transcripto en IPA, no se escribe a mano. Predicción: la dificultad de aprender el paso secuencia fonémica → imagen auditiva de la palabra (épocas hasta criterio y exactitud en palabras no vistas) crece con esa entropía (esperado es < fr < en). Lo refutaría que, con vocabulario y datos equiparados y varias semillas, la dificultad no siga a la entropía, o que el orden aparezca ya en las vías auditiva o visual aisladas (entonces no es efecto ortográfico)."
 sample: "Estímulos sintéticos: audio gTTS (una voz por idioma) con aumentación de tono, velocidad y volumen; imágenes de grafemas renderizadas con fuentes del sistema, rotación y ruido. Sin datos humanos."
 replicates: "a confirmar. Hoy n = 1 entrenamiento por modelo e idioma, semilla de partición fija (42) y sin seed_everything: no hay réplica. La unidad de réplica tiene que ser la semilla de entrenamiento."
 conditions:
-  - {name: es, label: Español, orthography: transparente, opacity_index: "a confirmar (experiments/experiment_utils.py dice 0.1, sin fuente)"}
-  - {name: fr, label: Francés, orthography: intermedia, opacity_index: "a confirmar (0.7, sin fuente)"}
-  - {name: en, label: Inglés, orthography: opaca, opacity_index: "a confirmar (0.9, sin fuente)"}
+  - {name: es, label: Español, orthography: transparente, opacity_index: "medida desde los datos (t_opacity, planificado); experiments/experiment_utils.py decía 0.1, sin fuente"}
+  - {name: fr, label: Francés, orthography: intermedia, opacity_index: "medida desde los datos (t_opacity, planificado); el índice viejo decía 0.7, sin fuente"}
+  - {name: en, label: Inglés, orthography: opaca, opacity_index: "medida desde los datos (t_opacity, planificado); el índice viejo decía 0.9, sin fuente"}
 channels:
   - {name: auditivo, marker: gTTS + aumentación, target: "Palabras y unidades del inventario (hoy grafemas, no fonemas IPA)", laser_nm: no aplica, band_nm: no aplica}
   - {name: visual, marker: Render PIL, target: "Grafemas (79, unión de alfabetos es/en/fr con dígrafos)", laser_nm: no aplica, band_nm: no aplica}
@@ -203,6 +203,18 @@ graph:
         - {key: top_k, default: 1}
       control: {status: sin control, detail: "runner.evaluate_and_save (rama reader): el código que junta embeddings y matriz de confusión queda después de un continue y no corre; eval_results.pkl sale sin confusión. Falta: palabras retenidas, pseudopalabras y lector con pesos al azar."}
     - {id: d_lex, type: dato, label: "Predicciones léxicas por palabra (eval_results.pkl)", track: cuantificacion}
+    - id: t_opacity
+      type: herramienta
+      label: "PLANIFICADO — Opacidad medida: transcripción IPA del vocabulario, alineación grafema-fonema y entropía H(fonema | grafema) por idioma"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: transcriptor, default: "a confirmar (propuesta: espeak-ng por idioma)"}
+        - {key: alineacion, default: "a confirmar (propuesta: alineación grafema-fonema por EM, tipo m2m-aligner)"}
+      control: {status: sin control, detail: "Planificado. Reemplaza al índice escrito a mano. Control: la entropía tiene que dar es < fr < en sobre el vocabulario usado, y revisar a mano una muestra de alineaciones."}
+    - {id: d_opacity, type: dato, label: "PLANIFICADO — Entropía grafema→fonema por idioma y por grafema, y alineaciones por palabra", track: cuantificacion}
     - id: t_transp
       type: herramienta
       label: "PLANIFICADO — Comparación entre idiomas (transparencia ortográfica)"
@@ -274,6 +286,10 @@ graph:
     - {from: d_speller, to: t_transp}
     - {from: d_lex, to: t_transp}
     - {from: t_transp, to: d_transp}
+    - {from: in_dic, to: t_opacity}
+    - {from: in_inv, to: t_opacity}
+    - {from: t_opacity, to: d_opacity}
+    - {from: d_opacity, to: t_transp}
     - {from: d_audio_w, to: t_preview}
     - {from: d_img, to: t_preview}
     - {from: d_lex, to: t_preview}
@@ -284,6 +300,7 @@ measures:
   - {name: Exactitud de grafemas, from: [d_eyes], description: "Top-1 de TinyEyes en test, por idioma y semilla"}
   - {name: Exactitud G2P, from: [d_speller], description: "Fracción de grafemas cuya imagen fonémica clasifica TinyEars-fonemas como su unidad; y MSE contra el centroide"}
   - {name: Exactitud de lectura, from: [d_lex], description: "Fracción de palabras escritas cuyo acceso léxico acierta, en palabras retenidas (planificado) y en las de entrenamiento"}
+  - {name: Opacidad ortográfica, from: [d_opacity], description: "PLANIFICADO. H(fonema | grafema) en bits por idioma, ponderada por frecuencia del grafema en el vocabulario"}
   - {name: Efecto de transparencia, from: [d_transp], description: "PLANIFICADO. Diferencia es−fr−en en exactitud de lectura y en épocas hasta criterio, media y dispersión entre semillas, junto a las vías aisladas"}
 oversight:
   - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
@@ -295,6 +312,7 @@ missing_controls:
   - "Varias semillas de entrenamiento por idioma (unidad de réplica), con seed_everything"
   - "Evaluación en test, no en val (val elige el checkpoint)"
   - "Palabras retenidas y pseudopalabras para el lector: la predicción de transparencia es sobre decodificación de lo no visto"
+  - "Blanco de G2P dependiente de la palabra: el fonema que el grafema tiene en esa palabra (alineación IPA), no un fonema fijo por grafema; si no, el modelo nunca ve la variabilidad que define la hipótesis"
   - "Unidades fonológicas reales (IPA, p. ej. con espeak) en vez de nombres de letras, y verificación de escucha"
   - "Separar los audios por idioma en disco y en los bancos de centroides"
   - "Lector con pesos al azar y TinySpeller con mapeo grafema→fonema barajado como nulos"

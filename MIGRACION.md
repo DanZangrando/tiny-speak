@@ -53,10 +53,10 @@ En disco no hay `.wav`, `.jpg` ni `.ckpt`: sólo los `.ckpt.meta.json`. La app a
 ## Problemas detectados (no los arregla la migración salvo que se diga)
 
 Errores de código:
-1. `training/runner.py:46` usa `st.error` sin importar streamlit.
+1. `training/runner.py:46` usa `st.error` sin importar streamlit. (arreglado en 5538829)
 2. `runner.evaluate_and_save` (rama reader): el código de embeddings y confusión queda después de un `continue`.
 3. `evaluate_and_save` evalúa en val, el split que elige el checkpoint: el test no se usa.
-4. `pages/06` no pasa `w_mse`; `runner.py:451` guarda `"structural_mse": w_perceptual`.
+4. `pages/06` no pasa `w_mse`; `runner.py:451` guarda `"structural_mse": w_perceptual`. (arreglado en 5538829)
 5. `pages/00`: `new_ratios` sin definir si el split no suma 100; volumen guardado 1.7 > máximo 1.5.
 6. Lo que se muestra (el `.meta.json` más reciente) y lo que se usa (`best_model.ckpt`) pueden no coincidir.
 7. Los laboratorios de 06 y 07 reproducen un embedding como audio.
@@ -70,10 +70,22 @@ De método (decisión de la persona):
 13. Sin réplica: seed 42 fija, sin `seed_everything`.
 14. Índice de opacidad escrito a mano, sin fuente.
 
+## Hipótesis (del usuario, 2026-11-23)
+
+El evento de conciencia fonológica que interesa es pasar de reconocer una serie de fonemas a la imagen auditiva de la palabra. Ese paso es más simple y directo cuanto más transparente es la ortografía: cuanto menos varía la pronunciación de cada grafema según la palabra. En español las palabras se dicen como se leen; en inglés lo escrito y lo dicho divergen, y aprender ese paso debería costar más.
+
+Consecuencias para el diseño (a decidir antes de entrenar):
+- La unidad fonológica es el **fonema** (IPA), no el nombre de la letra.
+- La opacidad se **mide** (entropía H(fonema | grafema) sobre el vocabulario transcripto y alineado), no se escribe a mano: nodo `t_opacity`, planificado.
+- El blanco de TinySpeller tiene que ser el fonema que el grafema tiene **en esa palabra**. Con un fonema fijo por grafema, como hoy, el modelo nunca ve la variabilidad que define la hipótesis, y es, fr y en quedan iguales por construcción.
+- La app tiene que mostrar la opacidad medida al lado de cada resultado de transparencia.
+
+El plan completo de este cambio, con fases, controles y decisiones pendientes, está en `PLAN_IPA.md`.
+
 ## Preguntas abiertas
 
-1. ¿Unidad fonológica: fonema IPA (espeak) o nombre de la letra?
-2. ¿La hipótesis se juzga en palabras no vistas / pseudopalabras, o en velocidad de aprendizaje?
+1. ~~¿Unidad fonológica?~~ Fonema IPA. Queda: ¿transcriptor (espeak-ng) y alineador?
+2. ¿La dificultad se juzga en épocas hasta criterio, en exactitud en palabras no vistas / pseudopalabras, o en las dos?
 3. ¿Cuántas semillas? ¿Qué criterio de "épocas hasta criterio"?
 4. ¿El diccionario base está equiparado entre idiomas?
 5. ¿Una sola voz de gTTS por idioma?
