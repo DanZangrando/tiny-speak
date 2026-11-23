@@ -85,10 +85,41 @@ Wuggy genera ortografía, y fonemizarla con espeak mete justo la ambigüedad que
 5. Sin test manuscrito para la mayoría de los acentos franceses.
 6. Licencias: atribución de voces y fuentes; MBROLA, MMS y XTTS restringen el uso.
 
-## 6. Decisiones del usuario
+## 6. Piloto de Piper (2026-11-23)
+
+`scripts/pilot_piper.py` y `scripts/pilot_piper_report.py`; salidas en `experiments/pilot_piper/` (los wav no se versionan). Piper 1.8.0, 20 palabras por idioma elegidas por su ortografía difícil (perro/pero, gente, guerra, pingüino; oiseau, femme, fils; through, knight, colonel, yacht), 2 voces por idioma, y espeak-ng 1.52 con eventos como referencia de límites exactos. Los dos audios son distintos, así que no se comparan instantes: se compara si cada segmento tiene la firma acústica de su clase.
+
+Resultados:
+- **Fonemas:** los de Piper coinciden con los de espeak en las 60 palabras y las 6 voces. La única discrepancia fue de espeak contra sí mismo ("one": acento ˈ en el evento, ˌ en la transcripción).
+- **Entrada IPA cruda:** `[[kˈaʝe]]` funciona: Piper dice la "ll" normalizada y la alinea como un solo fonema. Se puede pasar la transcripción normalizada a todas las voces.
+- **Cobertura:** la alineación suma exactamente la duración del audio en todas las palabras. Resolución de 256 muestras (11,6 ms); el acento ˈ recibe muestras propias y se suma a su vocal.
+
+| Voz | Fricativa sorda con más cruces por cero que las vocales | Oclusiva con menos energía que las vocales | Duración mínima / mediana |
+|---|---|---|---|
+| espeak (referencia) | 27/27 | 33/33 | 15 / 93 ms |
+| es_AR-daniela-high | 10/10 | 10/13 | 23 / 58 ms |
+| es_MX-claude-high | 8/10 | 4/13 | 35 / 93 ms |
+| fr_FR-upmc-medium jessica | 10/10 | 6/8 | 23 / 81 ms |
+| fr_FR-upmc-medium pierre | 10/10 | 7/8 | 23 / 93 ms |
+| en_US-libritts_r-medium #0 | 6/7 | 12/12 | 35 / 116 ms |
+| en_US-libritts_r-medium #1 | 5/7 | 12/12 | 35 / 104 ms |
+
+Lectura de los espectrogramas (`experiments/pilot_piper/spectrograms.png`):
+- En español los límites caen donde se ve la fricción y los formantes (chancho, queso), con corrimientos de algunas decenas de ms en daniela.
+- En inglés (libritts) los límites tienden a caer tarde: la fricción de /ʃ/ en "ship" empieza unos 50 ms antes que su segmento.
+- En claude, la mayoría de las oclusivas no tienen menos energía que las vocales (4/13): el segmento parece incluir parte de la vocal vecina.
+- **fr_FR-mls-medium quedó descartada:** audio con mucho ruido de fondo y fonemas de unos 400 ms ("tasse" dura 1,2 s). La voz jessica de upmc también tiene ruido y en "chapeau" arranca después de 0,4 s de silencio.
+
+Conclusión:
+- **Piper sirve para las palabras habladas** (voz natural, varias voces, los mismos fonemas que la transcripción y entrada IPA normalizada). Hace falta filtrar voces por calidad (relación señal/ruido, duración) antes de usarlas.
+- **Sus límites de fonema son aproximados:** plausibles en español, corridos en algunas voces. Para cortar fonemas no alcanza todavía: hay que validarlos con un alineador independiente (MFA, o un reconocedor de fonemas wav2vec2 con `forced_align`) y medir el corrimiento por voz.
+- Mientras tanto, el banco de fonemas puede salir de espeak-ng (límites exactos), sabiendo que eso mete una diferencia de voz entre palabras y fonemas.
+- Falta la escucha humana: los wav están en `experiments/pilot_piper/wav/`.
+
+## 7. Decisiones del usuario
 
 1. ¿Piper multivoz como principal (voz natural, alineación experimental) o espeak-ng (robótico, límites exactos)? Se puede empezar con espeak y sumar Piper cuando esté validado.
-2. ¿Autorizás instalar `piper-tts[alignment]` y bajar ~9 voces por idioma (~1–3 GB en total)?
+2. ~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ¿Bajamos el resto de las voces (~9 por idioma, 1–3 GB)?
 3. ¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después?
 4. ¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?
 5. ¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?
