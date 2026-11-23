@@ -1,0 +1,50 @@
+"""Tabla única de estados, idiomas y vías: nombres y colores.
+
+La API la entrega en `/api/meta` y el front end no repite ningún color de estado
+ni de idioma.
+"""
+from __future__ import annotations
+
+# Estado de control de un paso (pipeline.yaml → control.status)
+CONTROL_STATES: dict[str, dict] = {
+    "sin control": {"label": "Sin control", "color": "#c0392b", "help": "Ningún control comprueba todavía la salida de este paso."},
+    "parcial": {"label": "Control parcial", "color": "#c98a12", "help": "Hay alguna comprobación, pero faltan controles del pipeline."},
+    "validado": {"label": "Validado", "color": "#1f8a70", "help": "Los controles del paso corrieron y pasaron."},
+    "planificado": {"label": "Planificado", "color": "#7b8090", "help": "El paso está en el plan pero no en el código."},
+}
+
+# Estado de una corrida (runs/<id>/status.json → status)
+RUN_STATES: dict[str, dict] = {
+    "queued": {"label": "En cola", "color": "#7b8090"},
+    "running": {"label": "Corriendo", "color": "#e8743b"},
+    "done": {"label": "Terminada", "color": "#1f8a70"},
+    "failed": {"label": "Falló", "color": "#c0392b"},
+    "cancelled": {"label": "Cancelada", "color": "#5b6070"},
+}
+
+# Estado de los datos en disco
+DATA_STATES: dict[str, dict] = {
+    "missing": {"label": "Falta generar", "color": "#c0392b"},
+    "partial": {"label": "Incompleto", "color": "#c98a12"},
+    "ok": {"label": "En disco", "color": "#1f8a70"},
+    "empty": {"label": "Sin listar", "color": "#7b8090"},
+}
+
+# Idiomas: los mismos colores en todas las figuras (tinyspeak-ui)
+LANGUAGE_COLORS: dict[str, str] = {"es": "#1f8a70", "fr": "#7a5cc2", "en": "#c2477a"}
+LANGUAGE_ORDER = ["es", "fr", "en"]
+
+# Vías del proceso → token de color del front end
+PATHWAYS: dict[str, dict] = {
+    "experimento": {"label": "Experimento", "token": "muted"},
+    "datos": {"label": "Datos", "token": "muted"},
+    "via-auditiva": {"label": "Vía auditiva", "token": "sound"},
+    "via-visual": {"label": "Vía visual", "token": "ink"},
+    "lectura": {"label": "Lectura", "token": "lexicon"},
+    "resultados": {"label": "Resultados", "token": "fg"},
+}
+
+
+def control_state(status: str | None) -> dict:
+    key = (status or "sin control").strip().lower()
+    return {"key": key, **CONTROL_STATES.get(key, CONTROL_STATES["sin control"])}
