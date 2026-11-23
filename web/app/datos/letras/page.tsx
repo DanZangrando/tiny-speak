@@ -4,9 +4,30 @@ import { Loading, useAppData } from "@/components/AppData";
 import { apiGet, qs, type Json } from "@/components/api";
 import { DataStateBadge, Notice } from "@/components/Badges";
 import { StepHeader } from "@/components/StepPage";
-import { DocBlocks } from "@/components/Doc";
+import { DocBlocks, Inline } from "@/components/Doc";
 import { Card, PageHeader, SectionTitle, StateBadge, useApi } from "@/components/ui";
 import { RunsTable, StepRunner, useRuns } from "@/components/StepRunner";
+
+/** La unidad visual (letra o grafema multiletra) es una decisión del plan: se lee de PLAN_IPA.md, no se escribe acá. */
+function UnitDecision() {
+  const { data } = useApi("/api/project/decisions");
+  const d = data?.items?.find((x: Json) => x.id === "ipa-2");
+  return (
+    <div className="flex flex-wrap items-start gap-2 text-xs text-muted">
+      <span>
+        El código actual renderiza cada grafema del inventario (dígrafos incluidos) como un solo glifo: la segmentación viene dada.
+      </span>
+      {d ? (
+        <span className="flex min-w-0 flex-wrap items-start gap-2">
+          <StateBadge keyName={d.state} />
+          <span className="min-w-0">
+            {d.file}, decisión {d.n}: <Inline text={d.text} />
+          </span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 function Explorer() {
   const { meta } = useAppData();
@@ -62,7 +83,7 @@ function Explorer() {
             {ds.summary.graphemes}/{ds.summary.graphemes_expected} grafemas del alfabeto listados · {ds.summary.files_on_disk}/{ds.summary.files_listed} imágenes en
             disco <DataStateBadge state={ds.summary.state} />
           </p>
-          <p className="text-xs text-muted">Los dígrafos (ch, eau…) se renderizan como un solo glifo: la segmentación viene dada (pregunta abierta 6).</p>
+          <UnitDecision />
           <div className="ipa flex flex-wrap gap-1">
             {ds.graphemes.map((x: Json) => (
               <button

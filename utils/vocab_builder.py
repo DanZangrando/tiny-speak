@@ -3,8 +3,13 @@
 - ``build_pool``: ~3000 palabras frecuentes por idioma (wordfreq), una sola palabra, minúsculas,
   letras del idioma con tildes, sin dígitos/apóstrofos/guiones, ≥ 2 letras; transcripción con
   espeak-ng normalizada (``utils.ipa``); descarte de homógrafos heterófonos (lista explícita),
-  de préstamos (marca de cambio de idioma o fonemas fuera del inventario) y de palabras mucho
-  más frecuentes en otro idioma; alineación por EM (``utils.g2p_align``).
+  de préstamos (marca de cambio de idioma o fonemas fuera del inventario), de palabras mucho
+  más frecuentes en otro idioma, y de formas que no son palabras léxicas distintas
+  (``FormFilter``, ver ``FORM_FILTER_CRITERIA``): nombres propios, siglas y abreviaturas,
+  números romanos, fragmentos de clíticos, variantes que difieren sólo en tildes y
+  homófonos (misma IPA normalizada; se queda la más frecuente). Así ninguna forma —escrita
+  ni hablada— se repite dentro del idioma, y en particular entre train y test (PLAN_IPA §5).
+  Alineación por EM (``utils.g2p_align``).
 - ``select_vocab``: N palabras por idioma (300) con muestreo estratificado
   n_letras × n_fonemas × banda Zipf sobre las celdas que tienen los tres idiomas, y después
   intercambios dentro de cada celda hasta SMD < smd_max entre todos los pares de idiomas.
@@ -44,6 +49,146 @@ HETEROPHONIC_HOMOGRAPHS = {
            "suspect", "survey", "transfer", "transport", "upset", "buffet", "axes", "bases", "number",
            "learned", "blessed", "aged", "crooked", "putting", "tower", "wicked"},
 }
+
+# ---------------------------------------------------------------------------
+# Formas que no son palabras léxicas distintas (FormFilter)
+# ---------------------------------------------------------------------------
+FORM_FILTER_CRITERIA = {
+    "nombre_propio": "Nombres de persona y topónimos frecuentes (lista explícita PROPER_NAMES). Candidatos: "
+                     "palabras del pool que /usr/share/dict/american-english sólo trae con mayúscula; se "
+                     "quedaron a mano los nombres de persona, lugar y marca, y se sacaron los que en el idioma "
+                     "también son nombre común, adjetivo o verbo (es rosa, luz, lima, leo; fr pierre, claire, "
+                     "mai, lu) y, en inglés, meses, días, gentilicios y lenguas (se escriben con mayúscula pero "
+                     "son léxico común y sus equivalentes en es/fr quedan).",
+    "sigla": "Siglas, abreviaturas, fragmentos de clíticos y risas escritas (lista SIGLAS) o palabras que "
+             "espeak lee letra por letra (la transcripción es la concatenación de las lecturas de sus letras, "
+             "con al menos una leída por su nombre: uk, dna, id).",
+    "numero_romano": "Números romanos de i, v y x de ≥ 2 letras (ii, iii, iv, xx), salvo los que son palabra del "
+                     "idioma (ROMAN_WORDS: es 'vi'). Los que usan l, c, d, m chocan con palabras (mil, di, dix, "
+                     "ci, mix) y no se filtran por regla.",
+    "variante_tilde": "Misma grafía sin diacríticos que una palabra más frecuente ya aceptada (asi/así, ca/ça, "
+                      "dia/día, llamo/llamó): se queda la más frecuente.",
+    "homofono": "Misma IPA normalizada que una palabra más frecuente ya aceptada (hay/ahí, vos/voz, si/ci, "
+                "un/uns, llamó/llamo, dos/ii): se queda la más frecuente. Las palabras se examinan en orden "
+                "de frecuencia de wordfreq, así la primera es la más frecuente.",
+}
+
+PROPER_NAMES = {
+    "es": {"argentina", "madrid", "juan", "venezuela", "colombia", "europa", "carlos", "luis", "aires",
+           "francisco", "pedro", "barcelona", "york", "antonio", "pablo", "cuba", "santiago", "manuel",
+           "miguel", "david", "ecuador", "fernando", "jorge", "uruguay", "valencia", "india", "diego",
+           "bolivia", "alberto", "felipe", "michael", "daniel", "castro", "ana", "caracas", "enrique",
+           "guatemala", "james", "paul", "rafael", "israel", "washington", "bogotá", "george", "eduardo",
+           "australia", "california", "ricardo", "cristina", "alejandro", "lucas", "paraguay", "portugal",
+           "rivera", "facebook", "mario", "asia", "san", "méxico", "españa", "chile", "perú", "maría",
+           "josé", "jesús", "google", "twitter", "youtube", "instagram", "whatsapp"},
+    "fr": {"france", "paris", "jean", "europe", "canada", "louis", "marie", "paul", "michel", "lyon",
+           "david", "philippe", "charles", "jacques", "nicolas", "rome", "robert", "claude", "bordeaux",
+           "marc", "thomas", "laurent", "michael", "bernard", "toulouse", "seine", "henri", "vincent", "anne",
+           "daniel", "denis", "richard", "nantes", "lille", "george", "patrick", "manuel", "san", "olivier",
+           "antoine", "christ", "emmanuel", "joseph", "georges", "loire", "berlin", "christian", "simon",
+           "strasbourg", "eric", "franco", "madrid", "catherine", "marseille", "londres", "québec", "afrique",
+           "allemagne", "espagne", "italie", "chine", "facebook", "google", "twitter", "youtube"},
+    "en": {"york", "london", "america", "david", "england", "james", "michael", "washington", "australia",
+           "europe", "george", "india", "paul", "california", "jesus", "canada", "san", "africa", "facebook",
+           "germany", "texas", "obama", "robert", "thomas", "chicago", "louis", "paris", "chris", "richard",
+           "joe", "mary", "charles", "israel", "florida", "mexico", "henry", "angeles", "jones", "johnson",
+           "scott", "steve", "ben", "scotland", "boston", "williams", "ireland", "italy", "asia", "korea",
+           "taylor", "sam", "alex", "daniel", "iran", "jim", "virginia", "ohio", "kim", "ryan", "spain",
+           "brazil", "jackson", "adam", "andrew", "clinton", "kevin", "pakistan", "michigan", "francisco",
+           "hong", "manchester", "sydney", "wilson", "carolina", "edward", "hollywood", "joseph", "dan", "jan",
+           "jordan", "tim", "stephen", "zealand", "davis", "eric", "kong", "santa", "toronto", "howard",
+           "lewis", "sarah", "simon", "brian", "elizabeth", "william", "britain", "russia", "china", "japan",
+           "france", "trump", "google", "twitter", "youtube", "john", "peter", "martin", "smith", "tom", "bob",
+           "mike", "anna", "maria", "manuel", "christ", "tony", "matt"},
+}
+# Siglas, abreviaturas, fragmentos de clíticos y risas escritas que wordfreq trae como tokens.
+SIGLAS = {
+    "es": {"ok", "usa", "eeuu", "ee", "uu", "co", "ed", "tv", "pc", "dj", "ue", "etc", "jaja", "jajaja", "lol",
+           "sr", "sra", "srta", "ud", "uds", "dr", "pp", "vs"},
+    "fr": {"ok", "usa", "co", "mme", "mlle", "ue", "lol", "etc", "tv", "pc", "dj", "qu", "jusqu", "lorsqu",
+           "puisqu", "quelqu", "presqu", "aujourd", "mdr", "ps", "vs"},
+    "en": {"ok", "usa", "uk", "dna", "id", "co", "inc", "pre", "ed", "im", "ve", "re", "ll", "ca", "thats",
+           "lol", "haha", "tv", "pc", "dj", "etc", "mr", "mrs", "ms", "dr", "st", "vs", "didn", "doesn",
+           "isn", "wasn", "couldn", "wouldn", "shouldn", "aren", "weren", "hasn", "haven", "hadn", "ain",
+           "dont", "cant", "wont", "youre", "ive", "omg", "ceo", "fbi", "cia", "nba", "nfl", "gps"},
+}
+ROMAN_WORDS = {"es": {"vi"}, "fr": set(), "en": set()}
+_ROMAN_RE = None
+
+
+def is_roman_ivx(word: str) -> bool:
+    """Número romano válido de ≥ 2 letras hecho sólo de i, v, x (1–39)."""
+    import re
+    global _ROMAN_RE
+    if _ROMAN_RE is None:
+        _ROMAN_RE = re.compile(r"^x{0,3}(ix|iv|v?i{0,3})$")
+    return len(word) >= 2 and set(word) <= set("ivx") and bool(_ROMAN_RE.match(word))
+
+
+def strip_diacritics(word: str) -> str:
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
+
+
+class FormFilter:
+    """Filtro de formas, en orden de frecuencia (la primera aceptada gana).
+
+    ``check(word, phonemes)`` devuelve el motivo de descarte (``nombre_propio``, ``sigla``,
+    ``numero_romano``, ``variante_tilde:<palabra>``, ``homofono:<palabra>``) o None; ``accept``
+    registra una palabra aceptada. ``letter_reading``: función letra → fonemas (para detectar
+    siglas leídas letra por letra); None la desactiva.
+    """
+
+    def __init__(self, lang: str, letter_reading=None):
+        self.lang = lang
+        self.letter_reading = letter_reading
+        self.by_ipa: dict = {}
+        self.by_bare: dict = {}
+
+    def pre_check(self, word: str) -> str | None:
+        """Lo que no necesita transcripción."""
+        if word in PROPER_NAMES.get(self.lang, ()):
+            return "nombre_propio"
+        if word in SIGLAS.get(self.lang, ()):
+            return "sigla"
+        if is_roman_ivx(word) and word not in ROMAN_WORDS.get(self.lang, ()):
+            return "numero_romano"
+        return None
+
+    def check(self, word: str, phonemes) -> str | None:
+        why = self.pre_check(word)
+        if why:
+            return why
+        if self.letter_reading is not None and len(word) >= 2:
+            readings = [self.letter_reading(ch) for ch in word]
+            spelled = [p for r in readings for p in r]
+            # al menos una letra leída por su nombre (≥ 2 fonemas: k → k a, u → j u); si no, "ay"
+            # (a + y → a i) contaría como sigla
+            if spelled and list(phonemes) == spelled and any(len(r) >= 2 for r in readings):
+                return "sigla"
+        bare = strip_diacritics(word)
+        if bare in self.by_bare and self.by_bare[bare] != word:
+            return f"variante_tilde:{self.by_bare[bare]}"
+        key = tuple(phonemes)
+        if key in self.by_ipa:
+            return f"homofono:{self.by_ipa[key]}"
+        return None
+
+    def accept(self, word: str, phonemes) -> None:
+        self.by_bare.setdefault(strip_diacritics(word), word)
+        self.by_ipa.setdefault(tuple(phonemes), word)
+
+
+def shared_forms(entries_a, entries_b) -> dict:
+    """Formas compartidas entre dos conjuntos de entradas: misma grafía, misma grafía sin
+    tildes o misma IPA. Para comprobar que train y test no comparten ninguna."""
+    def keys(es):
+        return ({e.word for e in es}, {strip_diacritics(e.word) for e in es}, {tuple(e.phonemes) for e in es})
+    a, b = keys(entries_a), keys(entries_b)
+    return {"spelling": sorted(a[0] & b[0]), "bare_spelling": sorted(a[1] & b[1]),
+            "ipa": sorted(" ".join(x) for x in a[2] & b[2])}
+
 
 # Bandas Zipf para estratificar
 ZIPF_BANDS = (0.0, 4.0, 5.0, 6.0, 99.0)
@@ -86,6 +231,14 @@ def build_pool(lang: str, n_pool: int = 3000, voice: str | None = None, max_cand
 
     entries, n_ok = [], 0
     others = [o for o in langs if o != lang]
+    letter_cache = {}
+
+    def letter_reading(ch):
+        if ch not in letter_cache:
+            letter_cache[ch] = ipa.transcribe(ch, lang, voice).phonemes
+        return letter_cache[ch]
+
+    forms = FormFilter(lang, letter_reading)
     for w in top_n_list(lang, max_candidates):
         if n_ok >= n_pool:
             break
@@ -96,6 +249,10 @@ def build_pool(lang: str, n_pool: int = 3000, voice: str | None = None, max_cand
         entries.append(e)
         if w in HETEROPHONIC_HOMOGRAPHS.get(lang, ()):
             e.status = "homografo_heterofono"
+            continue
+        why = forms.pre_check(w)
+        if why:
+            e.status = why
             continue
         z_other = max(zipf_frequency(w, o) for o in others)
         if z_other - z > other_lang_margin:
@@ -109,6 +266,11 @@ def build_pool(lang: str, n_pool: int = 3000, voice: str | None = None, max_cand
         if e.n_phonemes > 2 * e.n_letters:
             e.status = "sin_alineacion_posible"  # abreviaturas leídas por extenso (etc, iii)
             continue
+        why = forms.check(w, e.phonemes)
+        if why:
+            e.status = why
+            continue
+        forms.accept(w, e.phonemes)
         n_ok += 1
     ok = [e for e in entries if e.status == "ok"]
     res = align([e.word for e in ok], [e.phonemes for e in ok], **(align_params or {}))
@@ -356,17 +518,35 @@ def read_with_context(spelling: str, rules: dict) -> list:
     return out
 
 
+def lexicon_phoneme_forms(lang: str, voice: str | None = None, n_max: int = 10 ** 7) -> set:
+    """Formas fonológicas (IPA normalizada) de TODO el léxico de wordfreq del idioma (~300 mil
+    entradas, ~10 s con espeak por ctypes). Se transcriben todas las grafías válidas, aunque la
+    palabra se descarte después (préstamo, otro idioma): una pseudopalabra no puede sonar como
+    ninguna. Límite: las palabras que no están en wordfreq (raras o flexiones ausentes) no se ven."""
+    from wordfreq import top_n_list
+
+    out = set()
+    for w in top_n_list(lang, n_max):
+        if ipa.is_valid_spelling(w, lang):
+            ph = ipa.transcribe(w, lang, voice).phonemes
+            if ph:
+                out.add(tuple(ph))
+    return out
+
+
 def make_pseudowords(train, pool_entries, lang: str, n: int = 50, seed: int = 0, max_rime_uses: int = 2,
-                     target_lengths=None):
+                     target_lengths=None, lexicon_phonemes=None):
     """Genera n pseudopalabras en fonemas a partir de las palabras de train.
 
     ``pool_entries``: todas las entradas del pool (para excluir formas existentes, fonológicas y
-    ortográficas). ``target_lengths``: lista de n_fonemas a imitar (por defecto, la de train).
+    ortográficas). ``lexicon_phonemes``: formas fonológicas de todo el léxico de wordfreq
+    (``lexicon_phoneme_forms``), también excluidas. ``target_lengths``: lista de n_fonemas a
+    imitar (por defecto, la de train). La grafía se excluye si está en wordfreq.
     """
     from wordfreq import zipf_frequency
 
     rng = np.random.default_rng(seed)
-    existing_ph = {tuple(e.phonemes) for e in pool_entries if e.phonemes}
+    existing_ph = {tuple(e.phonemes) for e in pool_entries if e.phonemes} | set(lexicon_phonemes or ())
     existing_sp = {e.word for e in pool_entries}
     p2g = p2g_table([e.alignment for e in train])
     ctx_table = context_rules([e.alignment for e in train])
@@ -392,7 +572,9 @@ def make_pseudowords(train, pool_entries, lang: str, n: int = 50, seed: int = 0,
         if relaxed and quota.get(L, 0) <= 0 and lo <= L <= hi:
             pend = [k for k, v in quota.items() if v > 0]
             L = min(pend, key=lambda k: abs(k - len(ph)))
-            if abs(L - len(ph)) > 2:
+            # ±2 fonemas; si a los 250 mil intentos sigue faltando (p. ej. largo 1: con el léxico
+            # entero de wordfreq excluido, todo fonema suelto es palabra), ±4
+            if abs(L - len(ph)) > (2 if tries <= 250000 else 4):
                 continue
         if quota.get(L, 0) <= 0 or ph in existing_ph or ph in seen or used_rime[r] >= max_rime_uses:
             continue
@@ -424,5 +606,7 @@ def align_row(e) -> dict:
 
 
 __all__ = ["Entry", "build_pool", "select_vocab", "split_words", "make_pseudowords", "smd", "smd_table",
+           "FormFilter", "FORM_FILTER_CRITERIA", "PROPER_NAMES", "SIGLAS", "shared_forms", "strip_diacritics",
+           "lexicon_phoneme_forms", "is_roman_ivx",
            "onset_rime", "p2g_table", "spell_from_phonemes", "grapheme_units", "HETEROPHONIC_HOMOGRAPHS",
            "EPS", "chunk_str", "phoneme_counts", "align_row"]

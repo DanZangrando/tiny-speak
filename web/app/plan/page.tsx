@@ -1,11 +1,13 @@
 "use client";
-// Plan: fases F0–F7 con su estado (según lo que hay en disco), decisiones que
+// Plan: fases F0–F7 con su estado (archivos en disco, control.status de sus
+// pasos en pipeline.yaml y decisiones pendientes que las afectan), decisiones que
 // esperan al usuario, controles que faltan y riesgos. Contenido de PLAN_IPA.md,
 // PLAN_DATOS.md, MIGRACION.md y pipeline.yaml vía /api/project/plan.
 import { Loading } from "@/components/AppData";
 import type { Json } from "@/components/api";
 import { DocBlocks, Inline, Source } from "@/components/Doc";
 import { Card, PageHeader, SectionTitle, StateBadge, useApi } from "@/components/ui";
+import { ControlBadge } from "@/components/Badges";
 
 function Phase({ p }: { p: Json }) {
   return (
@@ -14,7 +16,7 @@ function Phase({ p }: { p: Json }) {
         <span className="font-mono text-sm font-bold">{p.id}</span>
         <h3 className="font-bold">{p.title}</h3>
         <StateBadge state={p.state} />
-        <span className="text-xs text-muted">{p.note}</span>
+        <span className="min-w-0 text-xs text-muted">{p.note}</span>
       </div>
       {p.lead ? (
         <p className="mt-2 text-sm leading-relaxed">
@@ -28,6 +30,54 @@ function Phase({ p }: { p: Json }) {
             <DocBlocks blocks={p.blocks} compact />
           </div>
         </details>
+      ) : null}
+      {p.controls?.length || p.decisions?.length ? (
+        <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {p.controls?.length ? (
+            <div className="min-w-0">
+              <p className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Controles de sus pasos (pipeline.yaml)</p>
+              <ul className="space-y-2 text-sm">
+                {p.controls.map((c: Json) => (
+                  <li key={c.node} className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ControlBadge control={c.control} />
+                      <code className="text-xs text-muted">{c.node}</code>
+                    </div>
+                    <p className="mt-0.5 text-xs leading-relaxed">{c.label}</p>
+                    {c.missing.length ? (
+                      <ul className="mt-1 list-disc pl-5 text-xs leading-relaxed" style={{ color: "#a0640c" }}>
+                        {c.missing.map((m: Json) => (
+                          <li key={m.text}>{m.text}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {c.control?.detail ? (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-xs text-muted">Evidencia</summary>
+                        <p className="mt-1 text-xs leading-relaxed text-muted">{c.control.detail}</p>
+                      </details>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {p.decisions?.length ? (
+            <div className="min-w-0">
+              <p className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Decisiones pendientes que la afectan</p>
+              <ul className="space-y-1.5 text-xs leading-relaxed">
+                {p.decisions.map((d: Json) => (
+                  <li key={d.id} className="flex gap-2">
+                    <span className="shrink-0 font-mono text-muted">{d.id}</span>
+                    <span className="min-w-0">
+                      <Inline text={d.text} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {p.evidence?.length ? (
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs">

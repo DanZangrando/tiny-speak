@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Loading, useAppData } from "@/components/AppData";
 import { ApiError, apiGet, apiSend, type Json, type Run } from "@/components/api";
-import { LangPill, Notice, RunStateBadge } from "@/components/Badges";
+import { JudgeBadge, LangPill, Notice, RunStateBadge } from "@/components/Badges";
 import { HistoryCharts, ProgressBar } from "@/components/charts";
 import { RunsTable, useRuns } from "@/components/StepRunner";
 
@@ -14,6 +14,7 @@ function Detail({ id }: { id: string }) {
   const [hist, setHist] = useState<Json[]>([]);
   const [log, setLog] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<string | null>(null);
   const load = useCallback(() => {
     apiGet<Run>(`/api/runs/${encodeURIComponent(id)}`)
       .then(setRun)
@@ -33,9 +34,13 @@ function Detail({ id }: { id: string }) {
   async function act(path: string, body: Json = {}) {
     try {
       await apiSend("POST", path, body);
+      setBlocked(null);
       load();
     } catch (e) {
-      setErr(e instanceof ApiError ? e.message : String(e));
+      const text = e instanceof ApiError ? e.message : String(e);
+      // Juez sin validar: 409; se ofrece promoverlo igual, de forma explícita
+      if (e instanceof ApiError && e.status === 409 && run?.judge_gate) setBlocked(text);
+      else setErr(text);
     }
   }
   return (
@@ -51,7 +56,22 @@ function Detail({ id }: { id: string }) {
           {run.seed != null ? <span>semilla {run.seed}</span> : null}
           <RunStateBadge status={run.status} />
           <span className="text-muted">cola {run.queue}</span>
+          <JudgeBadge gate={run.judge_gate} forced={!!run.judge_override} />
         </div>
+        {run.judge_override ? (
+          <Notice tone="warn">
+            Promovido a oficial sin pasar la compuerta del juez ({run.judge_override.at}): {(run.judge_override as Json).gate?.reason}
+          </Notice>
+        ) : null}
+        {run.unvalidated_judges && Object.keys(run.unvalidated_judges).length ? (
+          <Notice tone="warn">
+            Usó como entrada jueces sin validar (allow_unvalidated_judge):{" "}
+            {Object.entries(run.unvalidated_judges)
+              .map(([mt, j]: [string, Json]) => `${mt} ${j.run_id}`)
+              .join(", ")}
+            . Sus resultados no se pueden leer como juzgados por un juez válido.
+          </Notice>
+        ) : null}
         <ProgressBar value={run.progress} color={meta?.run_states?.[run.status]?.color} />
         <p className="text-sm text-muted">{run.message}</p>
         {run.error ? <Notice tone="error">{run.error}</Notice> : null}
@@ -67,6 +87,24 @@ function Detail({ id }: { id: string }) {
             </button>
           ) : null}
         </div>
+        {blocked ? (
+          <Notice tone="warn">
+            <p>{blocked}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => act("/api/models/promote", { ckpt_id: run.id, allow_unvalidated_judge: true })}
+                className="rounded border px-3 py-1 text-sm"
+                style={{ borderColor: "#c0392b", color: "#c0392b" }}
+              >
+                Promover igual, sin validar
+              </button>
+              <button type="button" onClick={() => setBlocked(null)} className="rounded border px-3 py-1 text-sm" style={{ borderColor: "var(--line)" }}>
+                Cancelar
+              </button>
+            </div>
+          </Notice>
+        ) : null}
       </header>
       <section className="card p-4">
         <h2 className="mb-2 font-semibold">Historial</h2>

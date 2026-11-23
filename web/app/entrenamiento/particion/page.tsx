@@ -6,6 +6,75 @@ import { LangPill, Notice, Pill } from "@/components/Badges";
 import { ParamForm } from "@/components/ParamForm";
 import { StepHeader } from "@/components/StepPage";
 import { useParams } from "@/components/StepRunner";
+import { ControlBadge } from "@/components/Badges";
+import { fmt, useApi } from "@/components/ui";
+
+/** La partición del plan: por palabras, de data/lexicon/<lang>/vocab.tsv (columna split), si existe. */
+function PlanSplit() {
+  const { langLabel } = useAppData();
+  const lx = useApi("/api/data/lexicon");
+  const pipe = useApi("/api/pipeline");
+  const node = pipe.data?.nodes?.find((n: Json) => n.id === "p_vocab");
+  const langs: string[] = lx.data ? Object.keys(lx.data.langs) : [];
+  const present = langs.filter((l) => lx.data.langs[l].exists);
+  const splits: string[] = Array.from(new Set(present.flatMap((l) => Object.keys(lx.data.langs[l].splits))));
+  return (
+    <section className="card space-y-3 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-semibold">Partición del plan: por palabras</h2>
+        {node ? <ControlBadge control={node.control_state} /> : null}
+      </div>
+      {node ? <p className="text-sm text-muted">{node.label} (pipeline.yaml, p_vocab)</p> : null}
+      {!lx.data ? (
+        <Loading />
+      ) : !present.length ? (
+        <p className="text-sm text-muted">
+          Todavía no existe <code>data/lexicon/&lt;lang&gt;/vocab.tsv</code>: cuando se genere, su partición aparece acá.
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[360px] text-sm">
+            <thead className="text-left text-xs text-muted">
+              <tr>
+                <th className="pr-3">Partición</th>
+                {langs.map((l) => (
+                  <th key={l} className="pr-3">
+                    {langLabel(l)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {splits.map((sp) => (
+                <tr key={sp} className="border-t" style={{ borderColor: "var(--line)" }}>
+                  <td className="py-1 pr-3 font-mono">{sp}</td>
+                  {langs.map((l) => (
+                    <td key={l} className="pr-3 tabular-nums">
+                      {lx.data.langs[l].exists ? (lx.data.langs[l].splits[sp] ?? 0) : "pendiente"}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr className="border-t font-semibold" style={{ borderColor: "var(--line)" }}>
+                <td className="py-1 pr-3">Total</td>
+                {langs.map((l) => (
+                  <td key={l} className="pr-3 tabular-nums">
+                    {lx.data.langs[l].exists ? lx.data.langs[l].n : "—"}
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      {present.length ? (
+        <p className="text-xs text-muted">
+          Palabras por partición, contadas en la API desde {present.map((l) => lx.data.langs[l].path).join(", ")}. Detalle en Datos → Vocabulario y opacidad.
+        </p>
+      ) : null}
+    </section>
+  );
+}
 
 export default function ExperimentoPage() {
   const { stepById, refreshStatus } = useAppData();
@@ -40,11 +109,17 @@ export default function ExperimentoPage() {
     }
   }
 
+  const ratios = ["split_train", "split_val", "split_test"].map((k) => fmt(Number(values[k]), 2)).join(" / ");
   return (
     <div className="space-y-5">
       <StepHeader step={step} accent="var(--muted)" />
+      <Notice tone="warn">
+        Esta página muestra la partición <strong>vieja del código</strong>: diccionarios traducidos (<code>{current ?? "—"}</code>), proporciones {ratios}{" "}
+        por muestra y semilla fija 42. La del plan es por palabras, desde <code>data/lexicon/&lt;lang&gt;/vocab.tsv</code> (abajo).
+      </Notice>
+      <PlanSplit />
       <section className="card space-y-4 p-4">
-        <h2 className="text-lg font-semibold">Parámetros del experimento</h2>
+        <h2 className="text-lg font-semibold">Parámetros del experimento (código actual)</h2>
         <ParamForm params={step.params} values={values} onChange={setValues} warnings={data.warnings} origin={data.origin} />
         <p className="text-sm">
           La partición suma <strong style={{ color: Math.abs(sum - 1) > 1e-6 ? "#c0392b" : "var(--lexicon)" }}>{sum.toFixed(2)}</strong> (tiene que sumar 1). La
@@ -57,7 +132,7 @@ export default function ExperimentoPage() {
       </section>
 
       <section className="card space-y-3 p-4">
-        <h2 className="text-lg font-semibold">Diccionarios</h2>
+        <h2 className="text-lg font-semibold">Diccionarios (código actual)</h2>
         <p className="text-sm text-muted">Cantidad de palabras por idioma (data/diccionarios). Son traducciones: el plan las reemplaza por un vocabulario equiparado por idioma (Datos → Vocabulario y opacidad).</p>
         {!dicts ? (
           <Loading />

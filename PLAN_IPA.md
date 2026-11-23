@@ -129,8 +129,8 @@ Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y e
 
 | Control | Criterio |
 |---|---|
-| Transcripción | Error por fonema ≤ 5 % contra CMUdict (en) y Lexique (fr); 0 símbolos fuera del inventario; escucha de 20 palabras por idioma |
-| Alineación | Acuerdo ≥ 95 % por letra con 30 palabras alineadas a mano por idioma; sd de H entre reinicios < 0,02 bits; ≤ 2 % sin alineación |
+| Transcripción | Error por fonema ≤ 5 % contra un léxico de referencia; 0 símbolos fuera del inventario; escucha de 20 palabras por idioma. **Desvío registrado (2026-11-23):** se validó contra WikiPron (los tres idiomas con la misma fuente) en lugar de CMUdict y Lexique; queda pendiente cruzar con esos dos |
+| Alineación | La EM se ajusta sobre todo el pool, incluidas las palabras de test: son etiquetas del speller, no entradas del modelo; la lectura por regla y las pseudopalabras usan sólo train. Acuerdo ≥ 95 % por letra con 30 palabras alineadas a mano por idioma; sd de H entre reinicios < 0,02 bits; ≤ 2 % sin alineación |
 | Vocabulario | Mismo N; SMD < 0,1 entre idiomas en n_letras, n_fonemas y Zipf; ninguna forma compartida entre train y test |
 | Audio | Eventos de fonema = fonemas IPA en el 100 % de las palabras; ≥ 20 tokens de train por clase fonémica |
 | TinyEyes | Test ≥ 98 % por idioma; ≥ 90 % con una fuente no vista |

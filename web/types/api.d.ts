@@ -893,6 +893,12 @@ export interface components {
              * @description run_id de un entrenamiento terminado
              */
             ckpt_id: string;
+            /**
+             * Allow Unvalidated Judge
+             * @description Promover un juez (TinyEars) que no pasó la compuerta: queda en la procedencia y la UI lo advierte.
+             * @default false
+             */
+            allow_unvalidated_judge: boolean;
         };
         /** ReadIn */
         ReadIn: {
@@ -920,6 +926,12 @@ export interface components {
             inputs?: {
                 [key: string]: unknown;
             };
+            /**
+             * Allow Unvalidated Judge
+             * @description Usar como entrada un juez (TinyEars) que no pasó la compuerta: queda en la procedencia.
+             * @default false
+             */
+            allow_unvalidated_judge: boolean;
         };
         /** RunCreated */
         RunCreated: {
@@ -991,6 +1003,18 @@ export interface components {
             cancel_requested: boolean;
             /** Split Ratios */
             split_ratios?: {
+                [key: string]: unknown;
+            } | null;
+            /** Judge Gate */
+            judge_gate?: {
+                [key: string]: unknown;
+            } | null;
+            /** Judge Override */
+            judge_override?: {
+                [key: string]: unknown;
+            } | null;
+            /** Unvalidated Judges */
+            unvalidated_judges?: {
                 [key: string]: unknown;
             } | null;
         };

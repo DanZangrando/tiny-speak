@@ -2067,6 +2067,12 @@
       "type": "string",
       "title": "Ckpt Id",
       "description": "run_id de un entrenamiento terminado"
+     },
+     "allow_unvalidated_judge": {
+      "type": "boolean",
+      "title": "Allow Unvalidated Judge",
+      "description": "Promover un juez (TinyEars) que no pasó la compuerta: queda en la procedencia y la UI lo advierte.",
+      "default": false
      }
     },
     "type": "object",
@@ -2141,6 +2147,12 @@
       "additionalProperties": true,
       "type": "object",
       "title": "Inputs"
+     },
+     "allow_unvalidated_judge": {
+      "type": "boolean",
+      "title": "Allow Unvalidated Judge",
+      "description": "Usar como entrada un juez (TinyEars) que no pasó la compuerta: queda en la procedencia.",
+      "default": false
      }
     },
     "type": "object",
@@ -2343,6 +2355,42 @@
        }
       ],
       "title": "Split Ratios"
+     },
+     "judge_gate": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Gate"
+     },
+     "judge_override": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Judge Override"
+     },
+     "unvalidated_judges": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unvalidated Judges"
      }
     },
     "type": "object",

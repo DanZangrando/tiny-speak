@@ -28,6 +28,9 @@ import numpy as np
 from utils.piper_synth import phone_class
 
 MODEL = "facebook/wav2vec2-xlsr-53-espeak-cv-ft"
+# Revisión fija (commit del repo en el Hub; es el snapshot de refs/main en ~/.cache/huggingface
+# cuando se midió el piso de 27 ms). Cambiarla cambia el alineador: se registra en cada salida.
+MODEL_REVISION = "2c733782da5604684829819a5eb744c193fe9398"
 SR = 16000
 FRAME_S = 0.02  # paso de wav2vec2: 320 muestras a 16 kHz
 
@@ -52,18 +55,20 @@ def to_tokens(phoneme: str, vocab: dict) -> Optional[list]:
 class Wav2Vec2Aligner:
     """Carga el modelo bajo demanda. `device=None` → cuda si hay."""
 
-    def __init__(self, device: Optional[str] = None, model_name: str = MODEL):
+    def __init__(self, device: Optional[str] = None, model_name: str = MODEL, revision: str = MODEL_REVISION):
         import torch
         from transformers import Wav2Vec2FeatureExtractor, Wav2Vec2ForCTC
         from huggingface_hub import hf_hub_download
 
         warnings.filterwarnings("ignore", category=UserWarning)
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.feat = Wav2Vec2FeatureExtractor.from_pretrained(model_name)
-        self.model = Wav2Vec2ForCTC.from_pretrained(model_name).to(self.device).eval()
-        self.vocab = json.loads(Path(hf_hub_download(model_name, "vocab.json")).read_text())
+        self.feat = Wav2Vec2FeatureExtractor.from_pretrained(model_name, revision=revision)
+        self.model = Wav2Vec2ForCTC.from_pretrained(model_name, revision=revision, use_safetensors=False)
+        self.model = self.model.to(self.device).eval()
+        self.vocab = json.loads(Path(hf_hub_download(model_name, "vocab.json", revision=revision)).read_text())
         self.blank = self.vocab["<pad>"]
         self.model_name = model_name
+        self.revision = revision
 
     def __call__(self, audio: np.ndarray, sr: int, phonemes: Sequence[str]) -> Optional[list]:
         import torch
@@ -136,6 +141,7 @@ def run_check(items: Sequence[dict], aligner: Optional[Aligner] = None, device: 
         aligner = Wav2Vec2Aligner(device=device)
     rows, skipped = boundary_errors(items, aligner)
     return {"aligner": getattr(aligner, "model_name", type(aligner).__name__),
+            "aligner_revision": getattr(aligner, "revision", None),
             "piso_alineador_ms": 27.0,
             "nota": "Error = Piper − wav2vec2, límites internos. Oclusivas: sesgo esperado ≈ −40 ms "
                     "(convención cierre+explosión vs explosión). Piso del alineador sobre espeak: 27 ms.",

@@ -5,7 +5,15 @@ Entrada (contrato con F1):
   data/lexicon/<lang>/pseudowords.tsv  pseudo_id, spelling, phonemes, n_letters, n_phonemes
   (phonemes = IPA normalizado separado por espacios, sin acento)
 Voces: data/voices/registry.json (habilitadas, del idioma) menos las que fallan el filtro de
-calidad (experiments/voices/quality.json).
+calidad (experiments/voices/quality.json). Una voz que no está en quality.json no pasa sin
+filtro: la corrida se detiene (se evalúa con scripts/build_voice_registry.py) salvo
+`--evaluate-missing`, que la mide en el momento con utils/piper_synth.evaluate_voice y la
+descarta si no pasa; `--ignore-quality` saltea el filtro y queda en la procedencia.
+Acento: utils/piper_synth.plan_stress (espeak de F1 sobre la grafía, regla de respaldo); la
+fuente queda en `params.stress_source` de cada muestra y en el reporte, por tipo de unidad.
+Procedencia: provenance_<run_id>.json por corrida en cada <lang>/<kind> (con run_id en cada
+fila del índice), commit con `dirty` según `git status --porcelain` y diff stat, sha256 de
+cada .onnx (cacheado por tamaño+mtime) y del .onnx.json.
 
 Para cada unidad y voz: N variaciones (noise_scale, noise_w_scale, length_scale con semilla).
 Las palabras de train además se cortan en fonemas (con todas las voces: `voice_role` en el
@@ -25,12 +33,10 @@ import argparse
 import csv
 import hashlib
 import json
-import subprocess
 import sys
 import time
 from collections import Counter, defaultdict
 from datetime import datetime
-from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -38,11 +44,12 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from utils.audio_store import AudioStore, clear, phoneme_unit_id  # noqa: E402
+from utils.audio_store import AudioStore, clear, new_run_id, phoneme_unit_id  # noqa: E402
 from utils.piper_synth import (  # noqa: E402
     DEFAULT_RANGES, QUALITY_THRESHOLDS, REGISTRY_PATH, STRESS_MODES, VOICES_DIR, PiperSynth,
-    extract_cut, is_quiet, load_registry, plan_cuts, sample_variations, voices_for,
+    evaluate_voice, extract_cut, is_quiet, load_registry, plan_cuts, plan_stress, sample_variations, voices_for,
 )
+from utils.provenance import git_info, package_versions, voice_files  # noqa: E402
 
 QUALITY_PATH = ROOT / "experiments" / "voices" / "quality.json"
 
@@ -60,23 +67,22 @@ def sha256(path) -> str:
     return h.hexdigest()
 
 
-def git_commit() -> str:
-    try:
-        c = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
-        dirty = subprocess.call(["git", "diff", "--quiet"], cwd=ROOT) != 0
-        return c + ("+cambios" if dirty else "")
-    except Exception:
-        return "desconocido"
+def git_commit() -> dict:
+    """Commit con `dirty` según `git status --porcelain` (preparados, sin preparar y sin
+    seguimiento) y el diff stat contra HEAD."""
+    return git_info(ROOT)
 
 
 def versions() -> dict:
-    out = {}
-    for pkg in ("piper-tts", "onnxruntime", "numpy", "soundfile"):
-        try:
-            out[pkg] = metadata.version(pkg)
-        except metadata.PackageNotFoundError:
-            out[pkg] = None
-    return out
+    return package_versions(("piper-tts", "onnxruntime", "numpy", "soundfile"))
+
+
+def load_units_voice(lang: str, path: str | None) -> str | None:
+    """Voz de espeak de F1 (campo `voice` de units.json), para el acento."""
+    p = Path(path) if path else ROOT / "data" / "lexicon" / lang / "units.json"
+    if not p.exists():
+        return None
+    return json.loads(p.read_text(encoding="utf8")).get("voice")
 
 
 def load_units_map(lang: str, path: str | None) -> dict | None:
@@ -96,7 +102,35 @@ def load_units_map(lang: str, path: str | None) -> dict | None:
     return None
 
 
-def select_voices(lang, args):
+class QualityMissing(RuntimeError):
+    pass
+
+
+def filter_by_quality(vs, quality: dict | None, evaluate=None):
+    """Aplica el filtro de calidad. `quality`: contenido de quality.json (None = no existe).
+
+    Una voz sin fila en quality.json no pasa sin filtro: con `evaluate` (función voz → fila
+    {pass, reasons, ...}) se mide en el momento; sin ella, QualityMissing.
+    Devuelve (voces que pasan, descartadas, evaluadas en el momento)."""
+    q = {r["voice_id"]: r for r in (quality or {}).get("voces", [])}
+    keep, rejected, evaluated = [], [], []
+    missing = [v.voice_id for v in vs if v.voice_id not in q]
+    if missing and evaluate is None:
+        raise QualityMissing(f"voces sin evaluar en quality.json: {missing}. Correr "
+                             "scripts/build_voice_registry.py o usar --evaluate-missing.")
+    for v in vs:
+        r = q.get(v.voice_id)
+        if r is None:
+            r = evaluate(v)
+            evaluated.append(r)
+        if r["pass"]:
+            keep.append(v)
+        else:
+            rejected.append({"voice_id": v.voice_id, "reasons": r["reasons"]})
+    return keep, rejected, evaluated
+
+
+def select_voices(lang, args, synth=None):
     reg = load_registry(args.registry)
     vs = voices_for(lang, registry=reg)
     roles = set(args.roles.split(","))
@@ -104,20 +138,21 @@ def select_voices(lang, args):
     if args.voices:
         want = set(args.voices.split(","))
         vs = [v for v in vs if v.voice_id in want]
-    rejected = []
-    if not args.ignore_quality and Path(args.quality).exists():
-        q = {r["voice_id"]: r for r in json.loads(Path(args.quality).read_text())["voces"]}
-        keep = []
-        for v in vs:
-            r = q.get(v.voice_id)
-            if r is not None and not r["pass"]:
-                rejected.append({"voice_id": v.voice_id, "reasons": r["reasons"]})
-            else:
-                keep.append(v)
-        vs = keep
+    rejected, evaluated = [], []
+    if not args.ignore_quality:
+        qpath = Path(args.quality)
+        quality = json.loads(qpath.read_text()) if qpath.exists() else None
+        evaluate = None
+        if args.evaluate_missing:
+            synth = synth or PiperSynth(args.voices_dir)
+            evaluate = lambda v: evaluate_voice(synth, v)  # noqa: E731
+        try:
+            vs, rejected, evaluated = filter_by_quality(vs, quality, evaluate)
+        except QualityMissing as e:
+            sys.exit(str(e))
     if args.max_voices:
         vs = vs[: args.max_voices]
-    return vs, rejected
+    return vs, rejected, evaluated
 
 
 def stats(xs):
@@ -136,7 +171,11 @@ def main(argv=None):
     ap.add_argument("--out-root", default=str(ROOT / "data" / "audios"))
     ap.add_argument("--registry", default=str(REGISTRY_PATH))
     ap.add_argument("--quality", default=str(QUALITY_PATH))
-    ap.add_argument("--ignore-quality", action="store_true", help="no descartar voces que fallan el filtro")
+    ap.add_argument("--ignore-quality", action="store_true",
+                    help="no aplicar el filtro de calidad (queda en la procedencia)")
+    ap.add_argument("--evaluate-missing", action="store_true",
+                    help="medir en el momento las voces que no están en quality.json")
+    ap.add_argument("--run-id", help="id de la corrida (defecto: fecha y hora)")
     ap.add_argument("--voices-dir", default=str(VOICES_DIR))
     ap.add_argument("--roles", default="train,test")
     ap.add_argument("--voices", help="lista de voice_id separados por coma")
@@ -175,19 +214,22 @@ def main(argv=None):
     if args.limit:
         words, pseudos = words[: args.limit], pseudos[: args.limit]
 
-    voices, rejected = select_voices(lang, args)
+    synth = PiperSynth(args.voices_dir)
+    voices, rejected, evaluated = select_voices(lang, args, synth)
     if not voices:
         sys.exit(f"no hay voces habilitadas para {lang}")
-    print(f"[{lang}] voces: {[v.voice_id for v in voices]}; descartadas por calidad: {rejected}")
+    print(f"[{lang}] voces: {[v.voice_id for v in voices]}; descartadas por calidad: {rejected}"
+          f"{'; evaluadas en el momento: ' + str([r['voice_id'] for r in evaluated]) if evaluated else ''}")
+    run_id = args.run_id or new_run_id()
 
     root = Path(args.out_root)
     if args.clear:
         for k in kinds + (["phonemes"] if "words" in kinds else []):
             clear(root, lang, k)
     units_map = load_units_map(lang, args.units_json)
+    espeak_voice = load_units_voice(lang, args.units_json)
     ranges = {"noise_scale": tuple(args.noise_scale), "noise_w_scale": tuple(args.noise_w_scale),
               "length_scale": tuple(args.length_scale)}
-    synth = PiperSynth(args.voices_dir)
 
     rng = np.random.default_rng(args.seed)
     val_ids = set()
@@ -197,29 +239,34 @@ def main(argv=None):
     val_items = []
 
     report = {"durations_ms": defaultdict(list), "cuts_por_clase": Counter(), "cuts_padded": Counter(),
-              "sin_alineacion": [], "stress_source": Counter(), "errores": [],
+              "sin_alineacion": [], "stress_source": defaultdict(Counter), "stress_detail": defaultdict(Counter),
+              "stress_regla": defaultdict(list), "errores": [],
               "silencios_descartados": 0, "silencio_inicial_largo": []}
-    st_ph = AudioStore(root, lang, "phonemes") if "words" in kinds else None
+    st_ph = AudioStore(root, lang, "phonemes", run_id) if "words" in kinds else None
 
     def process(kind, unit_id, spelling, phon, split, store):
         units = phon.split()
+        # el acento no depende de la voz: sale del espeak de F1 sobre la grafía (o de la regla)
+        sp = plan_stress(units, lang, args.stress, spelling, espeak_voice)
+        stress_idx, src = sp.index, sp.source
+        report["stress_source"][kind][src] += 1
+        report["stress_detail"][kind][sp.detail] += 1
+        if src == "regla":
+            report["stress_regla"][kind].append(spelling)
         for v in voices:
             defaults = synth.defaults(v.model)
-            stress_idx, src = synth.stress_for(v.model, units, lang, args.stress,
-                                               spelling=spelling if kind == "words" else None)
-            report["stress_source"][src] += 1
             for var in sample_variations(args.variations, args.seed, f"{lang}|{v.voice_id}|{unit_id}",
                                          defaults, ranges):
                 try:
-                    r = synth.synth_units(v, units, var, stress_idx)
+                    r = synth.synth_units(v, units, var, stress_idx, sp.mark)
                 except ValueError as e:
                     report["errores"].append({"unit_id": unit_id, "voice": v.voice_id, "error": str(e)})
                     break
                 sample = f"{v.slug}__v{var.k:02d}"
-                params = {**var.as_dict(), "stress_index": stress_idx, "stress_source": src,
-                          "piper_text": r.piper_text}
+                params = {**var.as_dict(), "stress_index": stress_idx, "stress_mark": sp.mark,
+                          "stress_source": src, "stress_detail": sp.detail, "piper_text": r.piper_text}
                 store.add(unit_id, sample, r.audio, r.sr, label=spelling, voice=v.model, speaker=v.speaker_id,
-                          split=split, voice_role=v.role, params=params)
+                          voice_id=v.voice_id, split=split, voice_role=v.role, params=params)
                 report["durations_ms"][kind].append(len(r.audio) / r.sr * 1000)
                 if r.grouped is None:
                     report["sin_alineacion"].append(f"{kind}:{unit_id}:{sample}")
@@ -243,7 +290,7 @@ def main(argv=None):
                         continue
                     ms = lambda n: n / r.sr * 1000  # noqa: E731
                     st_ph.add(phoneme_unit_id(c.label, units_map), f"{unit_id}__{sample}__{pos}", seg, r.sr,
-                              label=c.label, voice=v.model, speaker=v.speaker_id, split=split,
+                              label=c.label, voice=v.model, speaker=v.speaker_id, voice_id=v.voice_id, split=split,
                               voice_role=v.role, start_ms=ms(c.start), end_ms=ms(c.end),
                               source_sample=f"{unit_id}/{sample}",
                               params={**var.as_dict(), "class": c.cls, "core_start_ms": round(ms(c.core_start), 2),
@@ -257,11 +304,11 @@ def main(argv=None):
 
     stores = {}
     if words:
-        stores["words"] = AudioStore(root, lang, "words")
+        stores["words"] = AudioStore(root, lang, "words", run_id)
         for w in words:
             process("words", w["word_id"], w["word"], w["phonemes"], w["split"], stores["words"])
     if pseudos:
-        stores["pseudowords"] = AudioStore(root, lang, "pseudowords")
+        stores["pseudowords"] = AudioStore(root, lang, "pseudowords", run_id)
         for p in pseudos:
             process("pseudowords", p["pseudo_id"], p["spelling"], p["phonemes"], "pseudo", stores["pseudowords"])
     if st_ph is not None:
@@ -282,30 +329,37 @@ def main(argv=None):
               "pseudowords": {"path": str(pseudo_path), "sha256": sha256(pseudo_path)} if pseudos else None,
               "registry": {"path": args.registry, "sha256": sha256(args.registry)},
               "quality": {"path": args.quality, "sha256": sha256(args.quality)} if Path(args.quality).exists() else None,
-              "voices": {m: {"config_sha256": sha256(Path(args.voices_dir) / f"{m}.onnx.json"),
-                             "onnx_bytes": (Path(args.voices_dir) / f"{m}.onnx").stat().st_size}
-                         for m in sorted({v.model for v in voices})}}
+              "voices": voice_files(args.voices_dir, {v.model for v in voices})}
     params = {k: v for k, v in vars(args).items()}
     params["ranges"] = ranges
     summary = {
         "lang": lang, "segundos": round(time.time() - t0, 1),
-        "voces": [v.voice_id for v in voices], "voces_descartadas": rejected,
+        "run_id": run_id, "voces": [v.voice_id for v in voices], "voces_descartadas": rejected,
+        "voces_evaluadas_en_el_momento": evaluated, "filtro_de_calidad": not args.ignore_quality,
         "n_words": len(words), "n_pseudowords": len(pseudos),
         "durations_ms": {k: stats(v) for k, v in report["durations_ms"].items()},
         "cuts_por_clase": dict(report["cuts_por_clase"]), "cuts_con_relleno": dict(report["cuts_padded"]),
         "silencios_descartados_por_energia": report["silencios_descartados"],
         "silencio_inicial_largo": report["silencio_inicial_largo"],
-        "sin_alineacion": report["sin_alineacion"], "stress_source": dict(report["stress_source"]),
+        "sin_alineacion": report["sin_alineacion"],
+        "stress_source": {k: dict(v) for k, v in report["stress_source"].items()},
+        "stress_detail": {k: dict(v) for k, v in report["stress_detail"].items()},
+        "stress_pct_espeak": {k: round(100 * v.get("espeak", 0) / max(1, sum(v.values())), 1)
+                              for k, v in report["stress_source"].items()},
+        "stress_regla": {k: v for k, v in report["stress_regla"].items()},
         "errores": report["errores"],
         "validacion": None if validation is None else {"summary": validation["summary"],
                                                         "n_items": validation["n_items"],
                                                         "n_skipped": validation["n_skipped"],
                                                         "segundos": validation["segundos"]},
     }
-    prov = {"created": datetime.now().isoformat(timespec="seconds"), "commit": git_commit(),
+    g = git_commit()
+    prov = {"created": datetime.now().isoformat(timespec="seconds"), "run_id": run_id,
+            "commit": g["commit"], "dirty": g["dirty"], "git_status": g["status"], "diff_stat": g["diff_stat"],
             "script": "scripts/generate_audio_piper.py", "argv": sys.argv[1:], "params": params,
             "seed": args.seed, "versions": versions(), "inputs": inputs,
             "quality_thresholds": QUALITY_THRESHOLDS,
+            "espeak_voice_acento": espeak_voice,
             "convenciones": {"acento": "ver utils/piper_synth.STRESS_MODES",
                              "oclusiva": "cierre + explosión (segmento de Piper entero)",
                              "margen_ms": args.margin_ms, "duracion_min_ms": args.min_dur_ms,
@@ -318,6 +372,7 @@ def main(argv=None):
         st.write_provenance(prov)
     (root / lang).mkdir(parents=True, exist_ok=True)
     (root / lang / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    (root / lang / f"report_{run_id}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     return summary
 

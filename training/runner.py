@@ -13,6 +13,7 @@ from training.audio_module import TinyEarsLightning
 from training.visual_module import TinyEyesLightning
 from training.reader_module import TinyReaderLightning
 from training.callbacks import TrainingHistoryCallback, RealTimePlotCallback, ReaderPredictionCallback, JsonlHistoryCallback
+from training.judge_gate import require_judge
 from utils.checkpoints import save_model_metadata
 from utils.graphemes import get_language_letters, get_phoneme_inventory
 
@@ -341,6 +342,57 @@ def train_recognizer(
             
         return str(final_path), history_cb.history
 
+def check_judges(language: str, listener_ckpt: str, config: Dict[str, Any],
+                 allow_unvalidated_judge: bool = False) -> Tuple[Optional[str], List[Dict]]:
+    """Rutas de los jueces que va a usar train_reader y su compuerta (judge_gate.json).
+
+    - g2p (TinySpeller): el juez es TinyEars-fonemas = `listener_ckpt` (o
+      `config['phoneme_listener_ckpt']`, que tiene que ser el mismo si viene).
+    - p2w / end_to_end (TinyReader): `listener_ckpt` es TinyEars-palabras; con
+      use_two_stage además hace falta `config['phoneme_listener_ckpt']` explícito.
+    No se busca ningún best_model.ckpt por defecto. Cada juez tiene que haber pasado su
+    compuerta (training.judge_gate) salvo allow_unvalidated_judge=True, que queda en el
+    registro devuelto (va a la procedencia del checkpoint).
+    Devuelve (phoneme_listener_ckpt, registros).
+    """
+    phase = config.get("training_phase", "end_to_end")
+    ph = config.get("phoneme_listener_ckpt")
+    if not listener_ckpt:
+        raise ValueError("falta listener_ckpt: la ruta del juez tiene que pasarse explícita")
+    records = []
+    if phase == "g2p":
+        if ph and Path(ph).resolve() != Path(listener_ckpt).resolve():
+            raise ValueError(f"g2p: phoneme_listener_ckpt ({ph}) y listener_ckpt ({listener_ckpt}) tienen "
+                             "que ser el mismo juez de fonemas")
+        ph = listener_ckpt
+        records.append(require_judge(ph, "phonemes", language=language, allow_unvalidated=allow_unvalidated_judge))
+    else:
+        records.append(require_judge(listener_ckpt, "words", language=language,
+                                     allow_unvalidated=allow_unvalidated_judge))
+        if config.get("use_two_stage", False):
+            if not ph:
+                raise ValueError("use_two_stage=True necesita config['phoneme_listener_ckpt'] explícito "
+                                 "(ya no se busca data/checkpoints/tiny_ears_phonemes/<lang>/best_model.ckpt)")
+            records.append(require_judge(ph, "phonemes", language=language,
+                                         allow_unvalidated=allow_unvalidated_judge))
+    return ph, records
+
+
+def train_speller(
+    language: str,
+    phoneme_judge_ckpt: str,
+    recognizer_ckpt: str,
+    config: Dict[str, Any],
+    allow_unvalidated_judge: bool = False,
+    **kwargs,
+) -> Tuple[str, List[Dict]]:
+    """TinySpeller = train_reader en fase g2p, con el juez de fonemas explícito."""
+    conf = dict(config)
+    conf.update(training_phase="g2p", use_two_stage=True, phoneme_listener_ckpt=phoneme_judge_ckpt)
+    return train_reader(language, phoneme_judge_ckpt, recognizer_ckpt, conf,
+                        allow_unvalidated_judge=allow_unvalidated_judge, **kwargs)
+
+
 def train_reader(
     language: str,
     listener_ckpt: str,
@@ -352,10 +404,16 @@ def train_reader(
     output_dir=None,
     seed: Optional[int] = None,
     history_path=None,
+    allow_unvalidated_judge: bool = False,
 ) -> Tuple[str, List[Dict]]:
     """
     Entrena un TinyReader. Soporta fases 'g2p', 'p2w', 'end_to_end'.
+
+    Los jueces (listener_ckpt y, en dos etapas, config['phoneme_listener_ckpt']) se pasan
+    explícitos y tienen que tener un judge_gate.json aprobado junto al checkpoint; si no, falla
+    antes de cargar datos, salvo allow_unvalidated_judge=True (queda en la procedencia).
     """
+    phoneme_listener_ckpt, judge_records = check_judges(language, listener_ckpt, config, allow_unvalidated_judge)
     epochs = config.get('epochs', 20)
     lr = config.get('lr', 1e-3)
     batch_size = config.get('batch_size', 32)
@@ -363,20 +421,9 @@ def train_reader(
     w_mse = config.get('w_mse', 1.0)               # Structural
     
     use_two_stage = config.get('use_two_stage', False)
-    phoneme_listener_ckpt = config.get('phoneme_listener_ckpt', None)
     training_phase = config.get('training_phase', 'end_to_end')
     pretrained_speller_ckpt = config.get('pretrained_speller_ckpt', None)
     _setup_run(seed)
-    
-    # Auto-detección de phoneme_listener_ckpt si falta y es necesario
-    if use_two_stage and not phoneme_listener_ckpt:
-        if training_phase == "g2p":
-            phoneme_listener_ckpt = listener_ckpt
-        else:
-            # Buscar el de fonemas por defecto
-            ph_path = Path(f"data/checkpoints/tiny_ears_phonemes/{language}/best_model.ckpt")
-            if ph_path.exists():
-                phoneme_listener_ckpt = str(ph_path)
     # 1. Cargar configuración maestra para ratios
     from training.config import load_master_dataset_config
     master_conf = load_master_dataset_config()
@@ -516,7 +563,9 @@ def train_reader(
             "use_two_stage": use_two_stage,
             "phoneme_listener_ckpt": phoneme_listener_ckpt,
             "training_phase": training_phase,
-            "pretrained_speller_ckpt": pretrained_speller_ckpt
+            "pretrained_speller_ckpt": pretrained_speller_ckpt,
+            "judge_gates": judge_records,
+            "allow_unvalidated_judge": allow_unvalidated_judge,
         }
         final_metrics = history_cb.history[-1] if history_cb.history else {}
         save_model_metadata(final_path, meta_config, final_metrics, history=history_cb.history)
@@ -548,7 +597,9 @@ def train_reader(
             "use_two_stage": use_two_stage,
             "phoneme_listener_ckpt": phoneme_listener_ckpt,
             "training_phase": training_phase,
-            "pretrained_speller_ckpt": pretrained_speller_ckpt
+            "pretrained_speller_ckpt": pretrained_speller_ckpt,
+            "judge_gates": judge_records,
+            "allow_unvalidated_judge": allow_unvalidated_judge,
         }
         final_metrics = history_cb.history[-1] if history_cb.history else {}
         save_model_metadata(final_path, meta_config, final_metrics, history=history_cb.history)

@@ -24,6 +24,27 @@ export function ControlBadge({ control }: { control: Json | null | undefined }) 
   );
 }
 
+/** Compuerta de un juez (TinyEars): estado de judge_gate.json, con el motivo en el título. */
+export function JudgeBadge({ gate, forced = false }: { gate: Json | null | undefined; forced?: boolean }) {
+  const { meta } = useAppData();
+  if (!gate) return null;
+  const s = meta?.judge_states?.[gate.state];
+  const f = forced ? meta?.judge_states?.forzado : null;
+  const detail = gate.passed ? `${gate.metric} = ${gate.value} (umbral ${gate.threshold}, ${gate.split})` : gate.reason;
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      <Pill color={s?.color ?? "var(--muted)"} title={[s?.help, detail].filter(Boolean).join(" ")}>
+        {s?.label ?? gate.state}
+      </Pill>
+      {f ? (
+        <Pill color={f.color} title={f.help}>
+          {f.label}
+        </Pill>
+      ) : null}
+    </span>
+  );
+}
+
 export function RunStateBadge({ status }: { status: string }) {
   const { meta } = useAppData();
   const s = meta?.run_states?.[status];

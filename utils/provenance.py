@@ -1,0 +1,93 @@
+"""Procedencia común a los scripts que generan datos: estado de git, huellas y versiones.
+
+- ``git_info``: commit, rama y si el árbol está sucio según ``git status --porcelain`` (cuenta
+  cambios sin preparar, preparados y archivos sin seguimiento), con la lista de archivos y el
+  ``git diff --stat HEAD`` (lo preparado y lo no preparado contra HEAD).
+- ``sha256_file``: huella de un archivo; con ``cache`` (un json) la guarda por
+  (ruta, tamaño, mtime) para no releer los .onnx de cientos de MB en cada corrida.
+- ``package_versions``: versiones instaladas de una lista de paquetes.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from importlib import metadata
+from pathlib import Path
+from typing import Iterable, Optional
+
+ROOT = Path(__file__).resolve().parents[1]
+SHA_CACHE = Path.home() / ".cache" / "tiny-speak" / "sha256_cache.json"  # fuera del repo
+
+
+def _git(args, cwd) -> str:
+    return subprocess.check_output(["git", *args], cwd=cwd, text=True, stderr=subprocess.DEVNULL)
+
+
+def git_info(cwd: Path | str = ROOT) -> dict:
+    """{commit, commit_short, branch, dirty, status, diff_stat}. Sin git: commit 'desconocido'."""
+    try:
+        commit = _git(["rev-parse", "HEAD"], cwd).strip()
+        branch = _git(["rev-parse", "--abbrev-ref", "HEAD"], cwd).strip()
+        status = [l for l in _git(["status", "--porcelain"], cwd).splitlines() if l.strip()]
+        diff_stat = _git(["diff", "--stat", "HEAD"], cwd).strip() if status else ""
+    except Exception:
+        return {"commit": "desconocido", "commit_short": "desconocido", "branch": None, "dirty": None,
+                "status": [], "diff_stat": ""}
+    untracked = [l[3:] for l in status if l.startswith("??")]
+    return {"commit": commit, "commit_short": commit[:7], "branch": branch, "dirty": bool(status),
+            "status": status, "untracked": untracked, "diff_stat": diff_stat}
+
+
+def _sha(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def sha256_file(path: Path | str, cache: Optional[Path | str] = None) -> str:
+    """sha256 de ``path``; con ``cache`` reutiliza la huella si el tamaño y el mtime no cambiaron."""
+    path = Path(path)
+    if cache is None:
+        return _sha(path)
+    cache = Path(cache)
+    st = path.stat()
+    key = str(path.resolve())
+    data = {}
+    if cache.exists():
+        try:
+            data = json.loads(cache.read_text())
+        except Exception:
+            data = {}
+    hit = data.get(key)
+    if hit and hit.get("size") == st.st_size and hit.get("mtime_ns") == st.st_mtime_ns:
+        return hit["sha256"]
+    h = _sha(path)
+    data[key] = {"size": st.st_size, "mtime_ns": st.st_mtime_ns, "sha256": h}
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(data, indent=1))
+    return h
+
+
+def package_versions(pkgs: Iterable[str]) -> dict:
+    out = {}
+    for pkg in pkgs:
+        try:
+            out[pkg] = metadata.version(pkg)
+        except metadata.PackageNotFoundError:
+            out[pkg] = None
+    return out
+
+
+def voice_files(voices_dir: Path | str, models: Iterable[str], cache: Optional[Path | str] = SHA_CACHE) -> dict:
+    """Huellas del .onnx y del .onnx.json de cada modelo de Piper."""
+    d = Path(voices_dir)
+    out = {}
+    for m in sorted(set(models)):
+        onnx, cfg = d / f"{m}.onnx", d / f"{m}.onnx.json"
+        out[m] = {"onnx_sha256": sha256_file(onnx, cache) if onnx.exists() else None,
+                  "onnx_bytes": onnx.stat().st_size if onnx.exists() else None,
+                  "config_sha256": sha256_file(cfg) if cfg.exists() else None}
+    return out

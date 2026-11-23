@@ -224,6 +224,10 @@ STEP_INPUTS: dict[str, dict[str, str]] = {
     "train_reader": {"tiny_speller": "speller", "tiny_eyes": "recognizer", "tiny_ears_words": "listener"},
 }
 
+# Los jueces (TinyEars-fonemas y TinyEars-palabras): sólo se promueven o se usan
+# como entrada si su corrida pasó la compuerta (judge_gate.json, la escribe training/).
+JUDGE_MODEL_TYPES: tuple[str, ...] = ("tiny_ears_phonemes", "tiny_ears_words")
+
 
 # ---------------------------------------------------------------------------
 # Opciones dinámicas (se leen de los paquetes, no se copian)

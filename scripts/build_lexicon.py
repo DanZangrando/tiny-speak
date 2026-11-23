@@ -3,12 +3,17 @@
 Uso:
     .venv/bin/python scripts/build_lexicon.py            # es, fr, en con los valores del plan
     .venv/bin/python scripts/build_lexicon.py --B 200    # bootstrap corto para probar
+    .venv/bin/python scripts/build_lexicon.py --write-preregistro   # además reescribe PREREGISTRO.md
+
+PREREGISTRO.md sólo se escribe con --write-preregistro, y el script se niega si el archivo
+está commiteado y el texto nuevo difiere del commiteado (salvo --force): el pre-registro que
+vale es el commiteado antes de la primera corrida de F3.
 
 Escribe:
     data/lexicon/<lang>/{pool,vocab,align,pseudowords}.tsv, units.json
     data/fonemas/phonemes_ipa.json
     experiments/opacity/{opacity,validation,vocab_selection}.json, gold_template_<lang>.tsv
-    PREREGISTRO.md
+    PREREGISTRO.md (sólo con --write-preregistro)
 Requiere wordfreq y los TSV de WikiPron en data/reference/wikipron/ (validación).
 """
 from __future__ import annotations
@@ -31,12 +36,22 @@ sys.path.insert(0, str(ROOT))
 from utils import ipa  # noqa: E402
 from utils.g2p_align import alignment_str, letter_targets  # noqa: E402
 from utils.opacity import build_table, conditional_entropy, edit_distance, measure, rule_distance  # noqa: E402
-from utils.vocab_builder import (build_pool, make_pseudowords, phoneme_counts, select_vocab,  # noqa: E402
-                                 split_words)
+from utils.piper_synth import plan_stress  # noqa: E402
+from utils.vocab_builder import (FORM_FILTER_CRITERIA, build_pool, lexicon_phoneme_forms,  # noqa: E402
+                                 make_pseudowords, phoneme_counts, select_vocab, shared_forms, split_words)
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 WIKIPRON = {"es": "spa_latn_la_broad_filtered.tsv", "fr": "fra_latn_broad_filtered.tsv",
             "en": "eng_latn_us_broad_filtered.tsv"}
+# Origen de los TSV de WikiPron: los tres coinciden byte a byte (sha256) con los de este commit
+# del repositorio (verificado bajándolos de raw.githubusercontent.com el 2026-11-23).
+WIKIPRON_SOURCE = {
+    "repo": "https://github.com/CUNY-CL/wikipron",
+    "commit": "d282e848a211ea31cfd730f0ced8bc8cdab9e83d",
+    "commit_date": "2026-07-23",
+    "url_template": "https://raw.githubusercontent.com/CUNY-CL/wikipron/{commit}/data/scrape/tsv/{file}",
+    "verificacion": "sha256 de los archivos locales = sha256 de los del commit",
+}
 
 # Mapeo WikiPron → convenciones de utils.ipa (para comparar, no se usa en el léxico)
 WIKIPRON_MAP = {
@@ -75,12 +90,17 @@ def provenance(params: dict) -> dict:
     wp = {k: sha256(ROOT / "data/reference/wikipron" / v) for k, v in WIKIPRON.items()
           if (ROOT / "data/reference/wikipron" / v).exists()}
     inputs = {"wordfreq": wordfreq.__version__ if hasattr(wordfreq, "__version__") else _pkg_version("wordfreq"),
-              "espeak_ng": ipa.espeak_version(), "wikipron_sha256": wp,
+              "espeak_ng": ipa.espeak_version(), "wikipron_sha256": wp, "wikipron_source": wikipron_source(),
               "code_sha256": {c: sha256(ROOT / c) for c in code}}
     inputs_hash = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
     status = git("status", "--porcelain")
     return {"commit": git("rev-parse", "HEAD"), "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
             "dirty": bool(status), "inputs": inputs, "inputs_hash": inputs_hash, "params": params}
+
+
+def wikipron_source() -> dict:
+    return {**WIKIPRON_SOURCE, "files": {l: WIKIPRON_SOURCE["url_template"].format(commit=WIKIPRON_SOURCE["commit"], file=f)
+                                         for l, f in WIKIPRON.items()}}
 
 
 def _pkg_version(name):
@@ -217,7 +237,11 @@ def main():
     ap.add_argument("--max-p", type=int, default=2)
     ap.add_argument("--B", type=int, default=2000)
     ap.add_argument("--n-gold", type=int, default=30)
-    ap.add_argument("--no-preregistro", action="store_true")
+    ap.add_argument("--write-preregistro", action="store_true",
+                    help="reescribir PREREGISTRO.md (se niega si está commiteado y difiere, salvo --force)")
+    ap.add_argument("--force", action="store_true", help="con --write-preregistro: pisar uno commiteado distinto")
+    ap.add_argument("--no-lexicon-check", action="store_true",
+                    help="no transcribir todo wordfreq para excluir pseudopalabras (más rápido; para probar)")
     args = ap.parse_args()
 
     voices = {"es": args.voice_es, "fr": args.voice_fr, "en": args.voice_en}
@@ -245,6 +269,8 @@ def main():
             "n_unaligned": res.n_unaligned, "pct_unaligned": 100.0 * res.n_unaligned / max(1, res.n_unaligned + len(ok)),
             "restarts": agr,
         }
+        align_info[lang]["form_filter"] = {k: sorted(e.word for e in entries if e.status.split(":")[0] == k)
+                                           for k in FORM_FILTER_CRITERIA}
         print(f"[{lang}] examinadas {len(entries)}, válidas {len(ok)}, sin alineación {res.n_unaligned} "
               f"({align_info[lang]['pct_unaligned']:.2f} %), sd H entre reinicios {agr['sd_H']:.4f} bits, "
               f"descartes {align_info[lang]['status_counts']}")
@@ -255,7 +281,7 @@ def main():
 
     wiki = {lang: load_wikipron(lang) for lang in args.langs}
     validation = {"version": VERSION, "created": created, "reference": "WikiPron (broad, filtered)",
-                  "files": WIKIPRON, "mapping_table": {k: {kk: ({" ".join(s): " ".join(d) for s, d in vv.items()}
+                  "files": WIKIPRON, "source": wikipron_source(), "mapping_table": {k: {kk: ({" ".join(s): " ".join(d) for s, d in vv.items()}
                                                                 if kk == "seq" else vv) for kk, vv in v.items()}
                                                        for k, v in WIKIPRON_MAP.items()},
                   "method": "Distancia de edición entre la transcripción normalizada y la variante de WikiPron más "
@@ -266,14 +292,18 @@ def main():
                "definitions": {
                    "H_PG": "H(fonema|letra) en bits, Miller–Madow, sobre pares letra→trozo (ε, 1 o 2 fonemas)",
                    "type": "cada palabra cuenta una vez", "token": "cada palabra pesa por su frecuencia (wordfreq)",
-                   "ci": "IC 95 % por bootstrap sobre palabras (percentiles), con el mismo número de letras por réplica en todos los idiomas",
+                   "ci": CI_DEFINITION,
+                   "ci_percentile_raw": "percentiles 2,5 y 97,5 crudos de las réplicas (sin desplazar), para comparar",
                    "value_eq": "media de las réplicas con tokens igualados",
+                   "alignment_scope": EM_SCOPE,
                    "bayes_ceiling": "Σ_g p(g)·max_p p(p|g): techo del speller puntual (S0)",
                    "H_GP": "H(letra|trozo de fonemas), escritura",
                },
+               "wikipron_source": wikipron_source(), "form_filter_criteria": FORM_FILTER_CRITERIA,
                "alignment": align_info, "langs": {}}
     inventory_counts = {}
     preview = {}
+    split_checks, stress_summary = {}, {}
     for lang in args.langs:
         out_dir = ROOT / "data/lexicon" / lang
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -281,6 +311,11 @@ def main():
         split = split_words(vocab, tuple(args.sizes), seed=args.seed)
         ids = {e.word: f"w_{i + 1:04d}" for i, e in enumerate(vocab)}
         train = [e for e in vocab if split[e.word] == "train"]
+        test = [e for e in vocab if split[e.word] == "test"]
+        val = [e for e in vocab if split[e.word] == "val"]
+        split_checks[lang] = {"train_test": shared_forms(train, test), "train_val": shared_forms(train, val),
+                              "val_test": shared_forms(val, test),
+                              "n_ipa_repetidas_en_vocab": len(vocab) - len({tuple(e.phonemes) for e in vocab})}
         # pool.tsv
         wp = wiki[lang]
         write_tsv(out_dir / "pool.tsv", [{
@@ -298,17 +333,29 @@ def main():
             "split": split.get(e.word, "pool")} for e in pools[lang]],
             ["word_id", "word", "phonemes", "letter_targets", "alignment", "split"])
         # pseudopalabras: largo en fonemas como el del vocabulario
+        lex_ph = set() if args.no_lexicon_check else lexicon_phoneme_forms(lang, voices[lang])
         pseudo = make_pseudowords(train, all_entries[lang], lang, n=args.n_pseudo, seed=args.seed,
-                                  target_lengths=[e.n_phonemes for e in vocab])
+                                  target_lengths=[e.n_phonemes for e in vocab], lexicon_phonemes=lex_ph)
         pids = [f"p_{i + 1:03d}" for i in range(len(pseudo))]
+        # acento: el mismo plan que la síntesis (espeak sobre la grafía; regla de respaldo)
+        for p in pseudo:
+            sp = plan_stress(p["phonemes"], lang, "espeak", p["spelling"], voices[lang])
+            p["stress_index"], p["stress_source"], p["stress_detail"] = sp.index, sp.source, sp.detail
+        v_st = Counter(plan_stress(e.phonemes, lang, "espeak", e.word, voices[lang]).source for e in vocab)
+        p_st = Counter(p["stress_source"] for p in pseudo)
+        stress_summary[lang] = {"vocab": dict(v_st), "pseudowords": dict(p_st),
+                                "pct_espeak_vocab": 100.0 * v_st.get("espeak", 0) / len(vocab),
+                                "pct_espeak_pseudowords": 100.0 * p_st.get("espeak", 0) / max(1, len(pseudo)),
+                                "lexicon_forms_checked": len(lex_ph)}
         write_tsv(out_dir / "pseudowords.tsv", [{
             "pseudo_id": pid, "spelling": p["spelling"], "phonemes": " ".join(p["phonemes"]),
             "n_letters": len(p["spelling"]), "n_phonemes": len(p["phonemes"]),
             "onset": " ".join(p["onset"]) or "∅", "rime": " ".join(p["rime"]),
-            "spelling_source": p["spelling_source"], "rule_consistent": int(p["rule_consistent"])}
+            "spelling_source": p["spelling_source"], "rule_consistent": int(p["rule_consistent"]),
+            "stress_index": "" if p["stress_index"] is None else p["stress_index"], "stress_source": p["stress_source"]}
             for pid, p in zip(pids, pseudo)],
             ["pseudo_id", "spelling", "phonemes", "n_letters", "n_phonemes", "onset", "rime", "spelling_source",
-             "rule_consistent"])
+             "rule_consistent", "stress_index", "stress_source"])
         # inventario y units.json
         inv = phoneme_counts(pools[lang])
         inventory_counts[lang] = dict(inv)
@@ -319,6 +366,9 @@ def main():
         units = {
             "lang": lang, "voice": voices[lang], "normalization_version": ipa.NORMALIZATION_VERSION,
             "created": created,
+            "ids": "Los ids (w_NNNN, p_NNN, ph_NN, l_NN) son POR IDIOMA: w_0001 de es no es w_0001 de fr. "
+                   "Toda referencia lleva el idioma (data/lexicon/<lang>/, data/audios/<lang>/). Los w_ se "
+                   "numeran por frecuencia dentro del vocabulario y cambian si se regenera F1.",
             "words": [{"id": ids[e.word], "word": e.word, "split": split[e.word]} for e in vocab],
             "pseudowords": [{"id": pid, "spelling": p["spelling"], "phonemes": " ".join(p["phonemes"])}
                             for pid, p in zip(pids, pseudo)],
@@ -394,12 +444,70 @@ def main():
     (out_exp / "validation.json").write_text(json.dumps(round_floats(validation, 5), ensure_ascii=False, indent=2), encoding="utf8")
     sel_report["provenance"] = prov
     sel_report["created"] = created
+    sel_report["split_shared_forms"] = split_checks
+    sel_report["stress"] = stress_summary
+    sel_report["form_filter_criteria"] = FORM_FILTER_CRITERIA
+    sel_report["form_filter_counts"] = {l: {k: len(v) for k, v in align_info[l]["form_filter"].items()}
+                                        for l in args.langs}
+    for l in args.langs:
+        print(f"[{l}] formas compartidas train-test: {split_checks[l]['train_test']}; acento espeak: "
+              f"vocab {stress_summary[l]['pct_espeak_vocab']:.1f} %, pseudo {stress_summary[l]['pct_espeak_pseudowords']:.1f} %")
     sel_report["pseudo_preview"] = preview
     (out_exp / "vocab_selection.json").write_text(json.dumps(round_floats(sel_report, 5), ensure_ascii=False, indent=2), encoding="utf8")
     ipa.write_inventory(ROOT / "data/fonemas/phonemes_ipa.json", inventory_counts, {l: voices[l] for l in args.langs})
     print("Orden:", json.dumps(opacity["order"], ensure_ascii=False))
-    if not args.no_preregistro:
-        write_preregistro(ROOT / "PREREGISTRO.md", opacity, validation, sel_report, align_info, args.langs, prov)
+    if args.write_preregistro:
+        path = ROOT / "PREREGISTRO.md"
+        text = render_preregistro(opacity, validation, sel_report, align_info, args.langs, prov)
+        decision = preregistro_decision(text, committed_text(path), args.force)
+        if decision == "write":
+            path.write_text(text, encoding="utf8")
+            print(f"PREREGISTRO.md escrito{' (con --force sobre el commiteado)' if args.force else ''}.")
+        elif decision == "unchanged":
+            print("PREREGISTRO.md: el cuerpo coincide con el commiteado; no se reescribe.")
+        else:
+            cand = ROOT / "experiments/opacity/PREREGISTRO.candidato.md"
+            cand.write_text(text, encoding="utf8")
+            sys.exit(f"PREREGISTRO.md está commiteado y el texto nuevo difiere: no se pisa. El candidato quedó en "
+                     f"{cand.relative_to(ROOT)}; usar --force para reemplazarlo.")
+    else:
+        print("PREREGISTRO.md no se tocó (usar --write-preregistro).")
+
+
+FF_LABELS = {"nombre_propio": "nombres propios", "sigla": "siglas y abreviaturas", "numero_romano": "números romanos",
+             "variante_tilde": "variantes que difieren sólo en tildes", "homofono": "homófonos"}
+CI_DEFINITION = ("IC 95 % por bootstrap sobre palabras, percentil desplazado: [p2,5 + d; p97,5 + d] con "
+                 "d = valor con todos los datos − media de las réplicas (corrige el sesgo hacia abajo de la "
+                 "entropía remuestreada, que repite palabras). Cada réplica remuestrea palabras hasta juntar el "
+                 "mismo número de letras en todos los idiomas. Los percentiles crudos van en ci_percentile_raw.")
+EM_SCOPE = ("La EM de alineación letra→fonemas se ajusta sobre todo el pool del idioma, que incluye las "
+            "palabras de val y test: la alineación es una etiqueta (cómo se reparten los fonemas conocidos "
+            "entre las letras), no una entrada del modelo. La lectura por regla (rule_reading) y las "
+            "pseudopalabras (onsets, rimas y correspondencias fonema→grafema) usan sólo las palabras de train.")
+
+
+def _body(text: str) -> str:
+    """Texto del pre-registro sin la línea de encabezado (fecha, commit, huella), para comparar."""
+    return "\n".join(l for l in text.splitlines() if not l.startswith("Generado por `scripts/build_lexicon.py`"))
+
+
+def committed_text(path: Path) -> str | None:
+    """Contenido de ``path`` en HEAD, o None si no está commiteado."""
+    try:
+        return subprocess.check_output(["git", "show", f"HEAD:{path.relative_to(ROOT).as_posix()}"], cwd=ROOT,
+                                       text=True, stderr=subprocess.DEVNULL)
+    except Exception:
+        return None
+
+
+def preregistro_decision(new_text: str, committed: str | None, force: bool) -> str:
+    """'write' | 'unchanged' | 'refuse'. Se niega si hay uno commiteado cuyo cuerpo difiere del
+    nuevo, salvo ``force``; si sólo cambia el encabezado (fecha, commit), no se reescribe."""
+    if committed is None:
+        return "write"
+    if _body(committed) == _body(new_text):
+        return "unchanged"
+    return "write" if force else "refuse"
 
 
 def _f(x, nd=3):
@@ -410,8 +518,8 @@ def _ci(d, nd=3):
     return f"{_f(d['value'], nd)} [{_f(d['ci'][0], nd)}; {_f(d['ci'][1], nd)}]"
 
 
-def write_preregistro(path, opacity, validation, sel, align_info, langs, prov):
-    """PREREGISTRO.md con las cifras medidas, el orden medido y las predicciones derivadas."""
+def render_preregistro(opacity, validation, sel, align_info, langs, prov) -> str:
+    """Texto de PREREGISTRO.md con las cifras medidas, el orden medido y las predicciones derivadas."""
     L = opacity["langs"]
     names = {"es": "español", "fr": "francés", "en": "inglés"}
     o_vt = opacity["order"]["vocab_type"]
@@ -429,14 +537,22 @@ def write_preregistro(path, opacity, validation, sel, align_info, langs, prov):
       f"semilla {opacity['params']['seed']}; bootstrap B = {opacity['params']['bootstrap_B']}.")
     w("")
     w("Las cifras salen de `experiments/opacity/opacity.json` y `validation.json`; nada se escribió a mano. "
-      "Si se vuelve a correr el script con otros parámetros, este archivo se reescribe: lo que vale es la versión commiteada antes de la primera corrida de F3.")
+      "El script sólo reescribe este archivo con `--write-preregistro` y se niega a pisar una versión commiteada distinta salvo `--force`: lo que vale es la versión commiteada antes de la primera corrida de F3.")
     w("")
     w("## 1. Qué se midió")
     w("")
     w("- Pool: hasta 3000 palabras frecuentes por idioma (wordfreq), una sola palabra, letras del idioma, transcriptas con espeak-ng y normalizadas a nivel fonémico (`utils/ipa.py`, tabla versionada). Se descartaron homógrafos heterófonos (lista explícita), préstamos (marca de cambio de idioma o fonema fuera del inventario) y palabras más frecuentes en otro idioma.")
-    w("- Alineación letra → {ε, 1, 2 fonemas} por EM con 5 reinicios (`utils/g2p_align.py`).")
-    w("- H(P|G) en bits, Miller–Madow, sobre pares letra → trozo de fonemas; IC 95 % por bootstrap sobre palabras con el mismo número de letras por réplica en los tres idiomas (percentil desplazado por el sesgo del bootstrap). Por tipo (cada palabra una vez, la medida principal) y por token (frecuencia).")
-    w("- Vocabulario del experimento: 300 palabras por idioma equiparadas en n_letras, n_fonemas y Zipf; partición por palabras 200/50/50.")
+    ff = {l: {k: len(v) for k, v in align_info[l]["form_filter"].items()} for l in langs}
+    w("- Formas repetidas o no léxicas (`utils/vocab_builder.FormFilter`), ANTES de equiparar y partir, para que ninguna forma escrita ni hablada se comparta dentro del idioma (y por lo tanto entre train y test): "
+      + "; ".join(f"{FF_LABELS.get(k, k)} ({', '.join(f'{l} {ff[l][k]}' for l in langs)})" for k in FORM_FILTER_CRITERIA)
+      + ". Criterios en `opacity.json` → `form_filter_criteria`; en los homófonos y variantes con tilde se queda la palabra más frecuente.")
+    w("- Alineación letra → {ε, 1, 2 fonemas} por EM con 5 reinicios (`utils/g2p_align.py`). " + EM_SCOPE)
+    w("- H(P|G) en bits, Miller–Madow, sobre pares letra → trozo de fonemas. Por tipo (cada palabra una vez, la medida principal) y por token (frecuencia). " + CI_DEFINITION)
+    w("- Vocabulario del experimento: 300 palabras por idioma equiparadas en n_letras, n_fonemas y Zipf; partición por palabras 200/50/50. Formas compartidas entre train y test (grafía, grafía sin tildes, IPA): "
+      + ", ".join(f"{l} {sum(len(v) for v in sel['split_shared_forms'][l]['train_test'].values())}" for l in langs) + ".")
+    w("- Pseudopalabras: recombinación onset–rima de train; su forma fonológica no coincide con ninguna palabra del pool ni de todo el léxico de wordfreq transcripto (" + ", ".join(f"{l} {sel['stress'][l]['lexicon_forms_checked']} formas" for l in langs) + "), y su grafía derivada no está en wordfreq.")
+    w("- Acento para la síntesis (F2): el de espeak sobre la grafía, ubicado en las unidades normalizadas; regla por idioma sólo de respaldo. Palabras con acento de espeak: " + ", ".join(f"{l} {_f(sel['stress'][l]['pct_espeak_vocab'], 1)} %" for l in langs) + "; pseudopalabras: " + ", ".join(f"{l} {_f(sel['stress'][l]['pct_espeak_pseudowords'], 1)} %" for l in langs) + " (el resto, regla).")
+    w("- Referencia de transcripción: WikiPron, commit `" + WIKIPRON_SOURCE["commit"][:12] + "` de " + WIKIPRON_SOURCE["repo"] + " (sha256 de los TSV en `validation.json`).")
     w("")
     for scope, title in (("vocab", "Vocabulario del experimento (300 palabras)"), ("pool", "Pool (caracteriza la ortografía)")):
         w(f"## 2{'a' if scope == 'vocab' else 'b'}. {title}")
@@ -529,11 +645,17 @@ def write_preregistro(path, opacity, validation, sel, align_info, langs, prov):
         if tc["n_classes_ge20_train"] < tc["n_phoneme_classes_vocab"]:
             rare = ", ".join(f"{p} ({n})" for p, n in sorted(tc["classes_lt20_train"].items(), key=lambda kv: kv[1]))
             w(f"- {l}: clases con menos de 20 tokens en train: {rare}.")
+    hom = {l: len(align_info[l]["form_filter"]["homofono"]) for l in langs}
+    w("- El filtro de homófonos (se queda la forma más frecuente) pesa distinto por idioma: "
+      + ", ".join(f"{l} {hom[l]}" for l in langs) + " formas descartadas. En francés son sobre todo flexiones que "
+      "difieren sólo en letras mudas (autre/autres, avait/avais/avaient): el pool y el vocabulario quedan con menos "
+      "letras mudas de las que tiene el francés escrito, así que su H(P|G) es una cota baja de la opacidad francesa. "
+      "Es necesario para el juez de palabras (dos clases con el mismo audio no se pueden distinguir).")
     w("- La equiparación en n_letras y n_fonemas favorece, en inglés y francés, palabras con menos letras mudas: compará H del vocabulario con la del pool (tablas 2a y 2b).")
     w("- La opacidad medida es la de las reglas de espeak-ng normalizadas; el cruce con WikiPron acota ese sesgo pero no lo elimina.")
     w("- H con contexto ±1/±2 está sesgada hacia abajo por la escasez de contextos (Miller–Madow no alcanza); sirve para ordenar, no como valor absoluto.")
     w("")
-    Path(path).write_text("\n".join(lines) + "\n", encoding="utf8")
+    return "\n".join(lines) + "\n"
 
 
 def order_report(opacity, langs) -> dict:

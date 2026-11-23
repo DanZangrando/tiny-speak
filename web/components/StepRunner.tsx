@@ -93,7 +93,10 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
   const [doneRuns, setDoneRuns] = useState<Run[]>([]);
   const [msg, setMsg] = useState<{ tone: "info" | "error"; text: React.ReactNode } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Jueces sin validar: sólo con permiso explícito, que queda en la procedencia
+  const [allowJudge, setAllowJudge] = useState(false);
   const isTrain = step.kind === "train";
+  const judgeInputs = step.inputs.filter((i) => meta?.judge_model_types?.includes(i.model_type));
 
   useEffect(() => {
     if (!step.inputs.length) return;
@@ -129,6 +132,7 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
         languages: isTrain ? langs : null,
         seeds: isTrain ? seeds : null,
         inputs: Object.fromEntries(Object.entries(inputs).filter(([, v]) => v)),
+        allow_unvalidated_judge: judgeInputs.length ? allowJudge : false,
       };
       const r = await apiSend<RunCreated>("POST", "/api/runs", body);
       setMsg({
@@ -136,13 +140,26 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
         text: (
           <>
             En cola: {r.run_ids.length} corrida{r.run_ids.length > 1 ? "s" : ""} (lote <code>{r.batch_id}</code>). El progreso queda en disco: podés recargar la página.
+            {body.allow_unvalidated_judge ? " Si algún juez no estaba validado, queda anotado en la procedencia de cada corrida." : ""}
           </>
         ),
       });
       onLaunched?.();
       refreshStatus();
     } catch (e) {
-      setMsg({ tone: "error", text: e instanceof ApiError ? e.message : String(e) });
+      const text = e instanceof ApiError ? e.message : String(e);
+      setMsg({
+        tone: "error",
+        text:
+          e instanceof ApiError && e.status === 409 ? (
+            <>
+              {text}
+              <span className="mt-1 block">Un juez sin validar no entra como entrada. Si igual querés usarlo, marcá «Usar jueces sin validar» y volvé a lanzar.</span>
+            </>
+          ) : (
+            text
+          ),
+      });
     } finally {
       setBusy(false);
     }
@@ -208,6 +225,7 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
                     {opts.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.language} · s{r.seed} · {r.id}
+                        {r.judge_gate ? ` · ${meta?.judge_states?.[(r.judge_gate as Json).state]?.label ?? (r.judge_gate as Json).state}` : ""}
                       </option>
                     ))}
                   </select>
@@ -218,6 +236,18 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
               );
             })}
           </div>
+          {judgeInputs.length ? (
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={allowJudge} onChange={(e) => setAllowJudge(e.target.checked)} />
+              <span>
+                Usar jueces sin validar ({judgeInputs.map((i) => i.label).join(", ")}).{" "}
+                <span className="text-muted">
+                  Un juez sólo entra si su corrida tiene judge_gate.json con passed: true. Marcarlo lo permite igual y queda en la procedencia de la corrida y con
+                  una advertencia en su página.
+                </span>
+              </span>
+            </label>
+          ) : null}
         </fieldset>
       ) : null}
 

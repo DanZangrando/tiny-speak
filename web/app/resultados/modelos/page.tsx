@@ -3,24 +3,31 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Loading, useAppData } from "@/components/AppData";
 import { ApiError, apiGet, apiSend, type Json } from "@/components/api";
-import { LangPill, Notice, Pill, RunStateBadge } from "@/components/Badges";
+import { JudgeBadge, LangPill, Notice, Pill, RunStateBadge } from "@/components/Badges";
 
 export default function ModelosPage() {
-  const { steps, refreshStatus } = useAppData();
+  const { steps, meta, refreshStatus } = useAppData();
   const [data, setData] = useState<Json | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  // Un juez sin validar devuelve 409: se ofrece promoverlo igual, de forma explícita
+  const [blocked, setBlocked] = useState<{ id: string; reason: string } | null>(null);
   const load = () => apiGet("/api/models").then(setData).catch(() => undefined);
   useEffect(() => {
     load();
   }, []);
-  async function promote(id: string) {
+  async function promote(id: string, allow = false) {
     try {
-      await apiSend("POST", "/api/models/promote", { ckpt_id: id });
-      setMsg(`Corrida ${id} promovida a oficial.`);
+      await apiSend("POST", "/api/models/promote", { ckpt_id: id, allow_unvalidated_judge: allow });
+      setMsg(allow ? `Corrida ${id} promovida a oficial SIN validar el juez: queda en su procedencia.` : `Corrida ${id} promovida a oficial.`);
+      setBlocked(null);
       load();
       refreshStatus();
     } catch (e) {
-      setMsg(e instanceof ApiError ? e.message : String(e));
+      const text = e instanceof ApiError ? e.message : String(e);
+      if (e instanceof ApiError && e.status === 409 && data?.runs?.find((r: Json) => r.run_id === id)?.judge_gate) {
+        setBlocked({ id, reason: text });
+        setMsg(null);
+      } else setMsg(text);
     }
   }
   if (!data) return <Loading />;
@@ -35,6 +42,19 @@ export default function ModelosPage() {
         </p>
       </header>
       {msg ? <Notice>{msg}</Notice> : null}
+      {blocked ? (
+        <Notice tone="warn">
+          <p>{blocked.reason}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="rounded border px-3 py-1 text-sm" style={{ borderColor: "#c0392b", color: "#c0392b" }} onClick={() => promote(blocked.id, true)}>
+              Promover igual, sin validar
+            </button>
+            <button type="button" className="rounded border px-3 py-1 text-sm" style={{ borderColor: "var(--line)" }} onClick={() => setBlocked(null)}>
+              Cancelar
+            </button>
+          </div>
+        </Notice>
+      ) : null}
       {trainSteps.map((s) => {
         const rs = data.runs.filter((r: Json) => r.model_type === s.model_type);
         return (
@@ -56,6 +76,8 @@ export default function ModelosPage() {
                       <th className="pr-3">Semilla</th>
                       <th className="pr-3">Estado</th>
                       <th className="pr-3">{s.primary_metric} (última época)</th>
+                      <th className="pr-3">Azar</th>
+                      {s.model_type && meta?.judge_model_types?.includes(s.model_type) ? <th className="pr-3">Juez</th> : null}
                       <th className="pr-3">Corrida</th>
                       <th />
                     </tr>
@@ -71,6 +93,12 @@ export default function ModelosPage() {
                           <RunStateBadge status={r.status} />
                         </td>
                         <td className="pr-3">{r.summary.value != null ? Number(r.summary.value).toFixed(3) : "—"}</td>
+                        <td className="pr-3 text-muted">{r.summary.chance != null ? (r.summary.chance * (r.summary.scale ?? 1)).toFixed(3) : "s/d"}</td>
+                        {s.model_type && meta?.judge_model_types?.includes(s.model_type) ? (
+                          <td className="pr-3">
+                            <JudgeBadge gate={r.judge_gate} forced={!!r.judge_override} />
+                          </td>
+                        ) : null}
                         <td className="pr-3">
                           <Link className="font-mono text-xs underline decoration-dotted" href={`/entrenamiento/corridas/?id=${encodeURIComponent(r.run_id)}`}>
                             {r.run_id}

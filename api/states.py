@@ -22,6 +22,16 @@ RUN_STATES: dict[str, dict] = {
     "cancelled": {"label": "Cancelada", "color": "#5b6070"},
 }
 
+# Compuerta de un juez (judge_gate.json de la corrida de TinyEars)
+JUDGE_STATES: dict[str, dict] = {
+    "validado": {"label": "Juez validado", "color": "#1f8a70", "help": "judge_gate.json dice passed: true."},
+    "no paso": {"label": "Juez no pasó", "color": "#c0392b", "help": "judge_gate.json dice passed: false: no sirve como juez."},
+    "sin validar": {"label": "Juez sin validar", "color": "#c0392b", "help": "La corrida no tiene judge_gate.json."},
+    "forzado": {"label": "Usado sin validar", "color": "#b7791f",
+                "help": "Se promovió o se usó como entrada con allow_unvalidated_judge: queda en la procedencia."},
+}
+
+
 # Estado de los datos en disco
 DATA_STATES: dict[str, dict] = {
     "missing": {"label": "Falta generar", "color": "#c0392b"},
@@ -48,7 +58,9 @@ PATHWAYS: dict[str, dict] = {
 # Estado de una parte del proyecto (fases, decisiones): una sola tabla para el
 # front end. "decision" = espera una decisión del usuario.
 PHASE_STATES: dict[str, dict] = {
-    "hecho": {"label": "Hecho", "color": "#1f8a70", "help": "Las salidas de esta parte están en disco."},
+    "hecho": {"label": "Hecho", "color": "#1f8a70", "help": "Terminado: salidas en disco y, en una fase, controles validados; en una decisión, ya decidida."},
+    "parcial": {"label": "Parcial", "color": "#c98a12",
+                "help": "Hecho con controles pendientes: las salidas están en disco, pero faltan controles (pipeline.yaml) o decisiones que la afectan."},
     "en curso": {"label": "En curso", "color": "#e8743b", "help": "Hay salidas en disco, pero no todas."},
     "planificado": {"label": "Planificado", "color": "#7b8090", "help": "Está en el plan; todavía no hay salidas."},
     "decision": {"label": "Decisión pendiente", "color": "#b7791f", "help": "Espera una decisión del usuario."},

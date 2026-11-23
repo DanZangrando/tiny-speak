@@ -14,7 +14,8 @@ from pydantic import BaseModel, Field
 
 from api import config_store, data, docs, pipeline_info, project, results, runs, schema
 from api.paths import WEB_OUT
-from api.states import CONTROL_STATES, DATA_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, PHASE_STATES, RUN_STATES
+from api.states import (CONTROL_STATES, DATA_STATES, JUDGE_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, PHASE_STATES,
+                        RUN_STATES)
 
 app = FastAPI(title="TinySpeak API", version="0.1.0",
               description="Modelo computacional de la conciencia fonológica: pasos, corridas y resultados.")
@@ -94,6 +95,8 @@ class RunCreate(BaseModel):
     languages: list[str] | None = None
     seeds: list[int] | None = None
     inputs: dict[str, Any] = Field(default_factory=dict)
+    allow_unvalidated_judge: bool = Field(
+        False, description="Usar como entrada un juez (TinyEars) que no pasó la compuerta: queda en la procedencia.")
 
 
 class RunCreated(BaseModel):
@@ -124,6 +127,9 @@ class RunOut(BaseModel):
     provenance: dict[str, Any] | None = None
     cancel_requested: bool = False
     split_ratios: dict[str, Any] | None = None
+    judge_gate: dict[str, Any] | None = None
+    judge_override: dict[str, Any] | None = None
+    unvalidated_judges: dict[str, Any] | None = None
 
 
 class InferIn(BaseModel):
@@ -138,6 +144,8 @@ class ReadIn(BaseModel):
 
 class PromoteIn(BaseModel):
     ckpt_id: str = Field(description="run_id de un entrenamiento terminado")
+    allow_unvalidated_judge: bool = Field(
+        False, description="Promover un juez (TinyEars) que no pasó la compuerta: queda en la procedencia y la UI lo advierte.")
 
 
 def _422(errors: list[dict]) -> HTTPException:
@@ -161,7 +169,7 @@ def meta() -> dict:
     langs = [{"code": c, "label": conds.get(c, {}).get("label", c), "orthography": conds.get(c, {}).get("orthography"),
               "color": LANGUAGE_COLORS[c]} for c in LANGUAGE_ORDER]
     return {"control_states": CONTROL_STATES, "run_states": RUN_STATES, "data_states": DATA_STATES, "phase_states": PHASE_STATES,
-            "languages": langs, "pathways": PATHWAYS, "title": p.get("title"), "question": p.get("question")}
+            "judge_states": JUDGE_STATES, "judge_model_types": list(schema.JUDGE_MODEL_TYPES), "languages": langs, "pathways": PATHWAYS, "title": p.get("title"), "question": p.get("question")}
 
 
 @app.get("/api/status")
@@ -247,7 +255,9 @@ def dictionaries(key: str | None = None, lang: str | None = None) -> dict:
 @app.post("/api/runs", status_code=202, response_model=RunCreated)
 def runs_create(body: RunCreate) -> dict:
     try:
-        return runs.create(body.step, body.params, body.languages, body.seeds, body.inputs)
+        return runs.create(body.step, body.params, body.languages, body.seeds, body.inputs, body.allow_unvalidated_judge)
+    except runs.JudgeGateRunError as exc:
+        raise HTTPException(status_code=409, detail=exc.errors) from exc
     except runs.RunError as exc:
         raise _422(exc.errors) from exc
 
@@ -358,7 +368,7 @@ def models(type: str | None = None, lang: str | None = None) -> dict:  # noqa: A
 @app.post("/api/models/promote")
 def models_promote(body: PromoteIn) -> dict:
     try:
-        return {"official": runs.promote(body.ckpt_id)}
+        return {"official": runs.promote(body.ckpt_id, body.allow_unvalidated_judge)}
     except KeyError:
         raise _not_found(f"No existe la corrida {body.ckpt_id}") from None
     except ValueError as exc:
@@ -407,8 +417,6 @@ def results_legacy(type: str | None = None, lang: str | None = None) -> dict:  #
 @app.get("/api/results/transparency")
 def results_transparency() -> dict:
     out = results.transparency()
-    out["opacity"]["values"] = project.opacity_values()
-    out["opacity"]["path"] = project._rel(project.OPACITY_JSON)
     hyp = project.hypothesis()
     out["effect"] = hyp.get("effect")
     out["variants"] = hyp.get("variants")

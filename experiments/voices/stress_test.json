@@ -1,4 +1,76 @@
 {
+ "script": "scripts/piper_stress_test.py",
+ "argv": [
+  "experiments/voices/stress_test.json"
+ ],
+ "fecha": "2026-11-23T17:17:24",
+ "seed": 0,
+ "commit": "9fb60527bb5e3548f952539f2f049ac4487b83e5",
+ "dirty": true,
+ "git_status": [
+  " M PLAN_IPA.md",
+  " M api/execute.py",
+  " M api/main.py",
+  " M api/project.py",
+  " M api/results.py",
+  " M api/runs.py",
+  " M api/schema.py",
+  " M api/states.py",
+  " M pipeline.yaml",
+  " M scripts/build_voice_registry.py",
+  " M scripts/generate_audio_piper.py",
+  " M scripts/piper_stress_test.py",
+  " M utils/alignment_check.py",
+  " M utils/audio_store.py",
+  " M utils/ipa.py",
+  " M utils/piper_synth.py",
+  " M web/app/datos/letras/page.tsx",
+  " M web/app/entrenamiento/corridas/page.tsx",
+  " M web/app/page.tsx",
+  " M web/app/plan/page.tsx",
+  " M web/app/resultados/modelos/page.tsx",
+  " M web/app/resultados/page.tsx",
+  " M web/components/Badges.tsx",
+  " M web/components/StepRunner.tsx",
+  "?? utils/provenance.py"
+ ],
+ "diff_stat": "PLAN_IPA.md                             |   4 +-\n api/execute.py                          |   2 +\n api/main.py                             |  20 ++--\n api/project.py                          |  99 ++++++++++++++++++-\n api/results.py                          |  48 +++++++++-\n api/runs.py                             | 116 +++++++++++++++++++++--\n api/schema.py                           |   4 +\n api/states.py                           |  14 ++-\n pipeline.yaml                           |  56 ++++++++++-\n scripts/build_voice_registry.py         |  21 ++--\n scripts/generate_audio_piper.py         | 163 +++++++++++++++++++++-----------\n scripts/piper_stress_test.py            | 155 ++++++++++++++++++++++--------\n utils/alignment_check.py                |  14 ++-\n utils/audio_store.py                    |  65 ++++++++++---\n utils/ipa.py                            |  58 ++++++++++++\n utils/piper_synth.py                    |  80 +++++++++++-----\n web/app/datos/letras/page.tsx           |  25 ++++-\n web/app/entrenamiento/corridas/page.tsx |  42 +++++++-\n web/app/page.tsx                        |   2 +-\n web/app/plan/page.tsx                   |  54 ++++++++++-\n web/app/resultados/modelos/page.tsx     |  40 ++++++--\n web/app/resultados/page.tsx             |  12 ++-\n web/components/Badges.tsx               |  21 ++++\n web/components/StepRunner.tsx           |  32 ++++++-\n 24 files changed, 956 insertions(+), 191 deletions(-)",
+ "versions": {
+  "piper-tts": "1.8.0",
+  "onnxruntime": "1.32.0",
+  "numpy": "2.3.3",
+  "torch": "2.9.0",
+  "torchaudio": "2.9.0",
+  "transformers": "5.24.0",
+  "espeak_ng": "1.52.0"
+ },
+ "aligner": {
+  "model": "facebook/wav2vec2-xlsr-53-espeak-cv-ft",
+  "revision": "2c733782da5604684829819a5eb744c193fe9398"
+ },
+ "voice_files": {
+  "en_US-libritts_r-medium": {
+   "onnx_sha256": "10bb85e071d616fcf4071f369f1799d0491492ab3c5d552ec19fb548fac13195",
+   "onnx_bytes": 78580914,
+   "config_sha256": "b471dc60d2d8335e819c393d196d6fbf792817f40051257b269878505bc9afb3"
+  },
+  "es_AR-daniela-high": {
+   "onnx_sha256": "7ceb1fc0dab349418c5b54a639ae9ee595212d7c9ea422220d8419163d5cc985",
+   "onnx_bytes": 114199011,
+   "config_sha256": "aedbf69647e1d754c62ecf8e0366ca5f16af3e768e3c6b5329af6eb6bde3852b"
+  },
+  "es_MX-claude-high": {
+   "onnx_sha256": "3ef40a71ea63852cd8ab7e6fa7d2ecdcfa67a0b47c9c48e3f10e02ee02083ea0",
+   "onnx_bytes": 63122309,
+   "config_sha256": "1afc81f703c0e4cb3b4d7c0dca096b8b54a98806807f0170cf5eb5557723c12d"
+  },
+  "fr_FR-upmc-medium": {
+   "onnx_sha256": "9abb3800c199148897a9ed64e100d224f3de83579f100044174ad19418f1786f",
+   "onnx_bytes": 76733615,
+   "config_sha256": "e8636ec15dfd5d72db37a02cb5320a20f2b8d339f2a0e4337da64c58a33a5868"
+  }
+ },
+ "normalization_version": "1.0.0",
  "palabras": {
   "es": [
    "perro",
@@ -23,112 +95,499 @@
   ]
  },
  "repeticiones": 3,
+ "modos": [
+  "none",
+  "regla",
+  "espeak"
+ ],
+ "acento_por_palabra": {
+  "es:perro:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "es:perro:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "es:perro:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "es:chancho:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "es:chancho:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "es:chancho:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "es:queso:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "es:queso:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "es:queso:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "es:zapato:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "es:zapato:regla": {
+   "index": 3,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "es:zapato:espeak": {
+   "index": 3,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "es:fresa:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "es:fresa:regla": {
+   "index": 2,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "es:fresa:espeak": {
+   "index": 2,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "fr:chapeau:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "fr:chapeau:regla": {
+   "index": 3,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "fr:chapeau:espeak": {
+   "index": 3,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "fr:fromage:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "fr:fromage:regla": {
+   "index": 4,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "fr:fromage:espeak": {
+   "index": 4,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "fr:maison:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "fr:maison:regla": {
+   "index": 3,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "fr:maison:espeak": {
+   "index": 3,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "fr:vache:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "fr:vache:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "fr:vache:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "fr:tasse:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "fr:tasse:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "fr:tasse:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "en:cat:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "en:cat:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "en:cat:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "en:ship:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "en:ship:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "en:ship:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "en:judge:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "en:judge:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "en:judge:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "en:fish:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "en:fish:regla": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "en:fish:espeak": {
+   "index": 1,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  },
+  "en:bread:none": {
+   "index": null,
+   "mark": "ˈ",
+   "source": "none",
+   "detail": "modo_none"
+  },
+  "en:bread:regla": {
+   "index": 2,
+   "mark": "ˈ",
+   "source": "regla",
+   "detail": "modo_regla"
+  },
+  "en:bread:espeak": {
+   "index": 2,
+   "mark": "ˈ",
+   "source": "espeak",
+   "detail": "primary"
+  }
+ },
+ "nota": "El audio no es idéntico bit a bit entre corridas (ruido de VITS sin semilla).",
  "resultado": {
   "none": {
    "fallas_alineacion": 0,
    "salteadas": 0,
-   "dur_palabra_mediana_ms": 458.59410430839,
+   "dur_palabra_mediana_ms": 441.1791383219955,
    "summary": {
     "total": {
      "n": 270,
-     "sesgo_ms": 4.5,
-     "error_abs_mediano_ms": 23.3,
-     "dentro_20ms": 0.433,
-     "dentro_40ms": 0.767
+     "sesgo_ms": 7.7,
+     "error_abs_mediano_ms": 23.2,
+     "dentro_20ms": 0.4,
+     "dentro_40ms": 0.733
     },
     "sin_oclusivas": {
      "n": 222,
-     "sesgo_ms": 10.9,
+     "sesgo_ms": 10.2,
      "error_abs_mediano_ms": 21.3,
-     "dentro_20ms": 0.477,
+     "dentro_20ms": 0.459,
      "dentro_40ms": 0.806
     },
     "por_voz": {
      "en:en_US-libritts_r-medium#0": {
       "n": 33,
-      "sesgo_ms": -2.0,
-      "error_abs_mediano_ms": 27.8,
-      "dentro_20ms": 0.333,
-      "dentro_40ms": 0.727
+      "sesgo_ms": -0.7,
+      "error_abs_mediano_ms": 27.7,
+      "dentro_20ms": 0.394,
+      "dentro_40ms": 0.636
      },
      "en:en_US-libritts_r-medium#1": {
       "n": 33,
-      "sesgo_ms": -3.9,
+      "sesgo_ms": -2.0,
       "error_abs_mediano_ms": 30.9,
       "dentro_20ms": 0.333,
-      "dentro_40ms": 0.667
+      "dentro_40ms": 0.636
      },
      "es:es_AR-daniela-high": {
       "n": 57,
-      "sesgo_ms": -11.0,
-      "error_abs_mediano_ms": 16.2,
+      "sesgo_ms": -11.7,
+      "error_abs_mediano_ms": 14.2,
       "dentro_20ms": 0.544,
       "dentro_40ms": 0.772
      },
      "es:es_MX-claude-high": {
       "n": 57,
-      "sesgo_ms": 18.6,
+      "sesgo_ms": 20.6,
       "error_abs_mediano_ms": 26.5,
-      "dentro_20ms": 0.368,
-      "dentro_40ms": 0.772
+      "dentro_20ms": 0.333,
+      "dentro_40ms": 0.702
      },
      "fr:fr_FR-upmc-medium#0": {
       "n": 45,
-      "sesgo_ms": 7.7,
-      "error_abs_mediano_ms": 24.5,
-      "dentro_20ms": 0.422,
-      "dentro_40ms": 0.8
+      "sesgo_ms": 12.2,
+      "error_abs_mediano_ms": 22.6,
+      "dentro_20ms": 0.378,
+      "dentro_40ms": 0.822
      },
      "fr:fr_FR-upmc-medium#1": {
       "n": 45,
-      "sesgo_ms": 11.5,
-      "error_abs_mediano_ms": 19.3,
-      "dentro_20ms": 0.533,
-      "dentro_40ms": 0.822
+      "sesgo_ms": 14.7,
+      "error_abs_mediano_ms": 26.5,
+      "dentro_20ms": 0.378,
+      "dentro_40ms": 0.778
      }
     },
     "por_clase": {
      "africada": {
       "n": 12,
-      "sesgo_ms": -55.2,
-      "error_abs_mediano_ms": 55.2,
+      "sesgo_ms": -56.8,
+      "error_abs_mediano_ms": 56.8,
       "dentro_20ms": 0.0,
-      "dentro_40ms": 0.417
+      "dentro_40ms": 0.333
      },
      "fricativa": {
       "n": 48,
       "sesgo_ms": -27.2,
-      "error_abs_mediano_ms": 32.9,
-      "dentro_20ms": 0.292,
-      "dentro_40ms": 0.688
+      "error_abs_mediano_ms": 30.4,
+      "dentro_20ms": 0.25,
+      "dentro_40ms": 0.646
      },
      "liquida": {
       "n": 18,
-      "sesgo_ms": 1.9,
+      "sesgo_ms": 6.1,
       "error_abs_mediano_ms": 10.3,
-      "dentro_20ms": 1.0,
+      "dentro_20ms": 0.833,
       "dentro_40ms": 1.0
      },
      "nasal": {
       "n": 12,
-      "sesgo_ms": 4.8,
-      "error_abs_mediano_ms": 12.3,
-      "dentro_20ms": 0.75,
-      "dentro_40ms": 0.917
+      "sesgo_ms": 7.4,
+      "error_abs_mediano_ms": 15.4,
+      "dentro_20ms": 0.667,
+      "dentro_40ms": 1.0
      },
      "oclusiva": {
       "n": 36,
-      "sesgo_ms": -33.6,
-      "error_abs_mediano_ms": 33.6,
-      "dentro_20ms": 0.306,
-      "dentro_40ms": 0.639
+      "sesgo_ms": -40.0,
+      "error_abs_mediano_ms": 44.6,
+      "dentro_20ms": 0.167,
+      "dentro_40ms": 0.417
      },
      "vocal": {
       "n": 144,
-      "sesgo_ms": 21.2,
-      "error_abs_mediano_ms": 21.3,
-      "dentro_20ms": 0.451,
-      "dentro_40ms": 0.812
+      "sesgo_ms": 20.0,
+      "error_abs_mediano_ms": 21.4,
+      "dentro_20ms": 0.465,
+      "dentro_40ms": 0.819
+     }
+    }
+   }
+  },
+  "regla": {
+   "fallas_alineacion": 0,
+   "salteadas": 0,
+   "dur_palabra_mediana_ms": 510.83900226757373,
+   "summary": {
+    "total": {
+     "n": 270,
+     "sesgo_ms": -10.3,
+     "error_abs_mediano_ms": 18.7,
+     "dentro_20ms": 0.53,
+     "dentro_40ms": 0.785
+    },
+    "sin_oclusivas": {
+     "n": 222,
+     "sesgo_ms": -6.8,
+     "error_abs_mediano_ms": 17.5,
+     "dentro_20ms": 0.599,
+     "dentro_40ms": 0.869
+    },
+    "por_voz": {
+     "en:en_US-libritts_r-medium#0": {
+      "n": 33,
+      "sesgo_ms": -23.9,
+      "error_abs_mediano_ms": 23.9,
+      "dentro_20ms": 0.485,
+      "dentro_40ms": 0.636
+     },
+     "en:en_US-libritts_r-medium#1": {
+      "n": 33,
+      "sesgo_ms": -30.3,
+      "error_abs_mediano_ms": 30.3,
+      "dentro_20ms": 0.364,
+      "dentro_40ms": 0.636
+     },
+     "es:es_AR-daniela-high": {
+      "n": 57,
+      "sesgo_ms": -7.1,
+      "error_abs_mediano_ms": 11.7,
+      "dentro_20ms": 0.649,
+      "dentro_40ms": 0.842
+     },
+     "es:es_MX-claude-high": {
+      "n": 57,
+      "sesgo_ms": 10.9,
+      "error_abs_mediano_ms": 17.5,
+      "dentro_20ms": 0.614,
+      "dentro_40ms": 0.877
+     },
+     "fr:fr_FR-upmc-medium#0": {
+      "n": 45,
+      "sesgo_ms": -18.1,
+      "error_abs_mediano_ms": 21.4,
+      "dentro_20ms": 0.422,
+      "dentro_40ms": 0.822
+     },
+     "fr:fr_FR-upmc-medium#1": {
+      "n": 45,
+      "sesgo_ms": -3.9,
+      "error_abs_mediano_ms": 18.6,
+      "dentro_20ms": 0.533,
+      "dentro_40ms": 0.778
+     }
+    },
+    "por_clase": {
+     "africada": {
+      "n": 12,
+      "sesgo_ms": -62.0,
+      "error_abs_mediano_ms": 62.0,
+      "dentro_20ms": 0.167,
+      "dentro_40ms": 0.333
+     },
+     "fricativa": {
+      "n": 48,
+      "sesgo_ms": -20.0,
+      "error_abs_mediano_ms": 29.7,
+      "dentro_20ms": 0.375,
+      "dentro_40ms": 0.667
+     },
+     "liquida": {
+      "n": 18,
+      "sesgo_ms": -6.5,
+      "error_abs_mediano_ms": 8.7,
+      "dentro_20ms": 0.833,
+      "dentro_40ms": 1.0
+     },
+     "nasal": {
+      "n": 12,
+      "sesgo_ms": -5.2,
+      "error_abs_mediano_ms": 27.8,
+      "dentro_20ms": 0.417,
+      "dentro_40ms": 0.833
+     },
+     "oclusiva": {
+      "n": 36,
+      "sesgo_ms": -40.7,
+      "error_abs_mediano_ms": 41.0,
+      "dentro_20ms": 0.222,
+      "dentro_40ms": 0.417
+     },
+     "vocal": {
+      "n": 144,
+      "sesgo_ms": -4.2,
+      "error_abs_mediano_ms": 15.5,
+      "dentro_20ms": 0.66,
+      "dentro_40ms": 0.924
      }
     }
    }
@@ -136,114 +595,112 @@
   "espeak": {
    "fallas_alineacion": 0,
    "salteadas": 0,
-   "dur_palabra_mediana_ms": 510.83900226757373,
+   "dur_palabra_mediana_ms": 499.22902494331066,
    "summary": {
     "total": {
      "n": 270,
-     "sesgo_ms": -13.0,
-     "error_abs_mediano_ms": 19.2,
-     "dentro_20ms": 0.526,
+     "sesgo_ms": -9.8,
+     "error_abs_mediano_ms": 19.4,
+     "dentro_20ms": 0.504,
      "dentro_40ms": 0.811
     },
     "sin_oclusivas": {
      "n": 222,
-     "sesgo_ms": -10.0,
-     "error_abs_mediano_ms": 17.8,
-     "dentro_20ms": 0.59,
-     "dentro_40ms": 0.883
+     "sesgo_ms": -6.5,
+     "error_abs_mediano_ms": 17.5,
+     "dentro_20ms": 0.577,
+     "dentro_40ms": 0.878
     },
     "por_voz": {
      "en:en_US-libritts_r-medium#0": {
       "n": 33,
-      "sesgo_ms": -27.1,
-      "error_abs_mediano_ms": 27.1,
+      "sesgo_ms": -27.8,
+      "error_abs_mediano_ms": 27.8,
       "dentro_20ms": 0.424,
-      "dentro_40ms": 0.636
+      "dentro_40ms": 0.697
      },
      "en:en_US-libritts_r-medium#1": {
       "n": 33,
-      "sesgo_ms": -22.6,
-      "error_abs_mediano_ms": 22.6,
+      "sesgo_ms": -24.6,
+      "error_abs_mediano_ms": 24.6,
       "dentro_20ms": 0.424,
-      "dentro_40ms": 0.727
+      "dentro_40ms": 0.697
      },
      "es:es_AR-daniela-high": {
       "n": 57,
       "sesgo_ms": -13.0,
-      "error_abs_mediano_ms": 15.5,
+      "error_abs_mediano_ms": 14.2,
       "dentro_20ms": 0.649,
-      "dentro_40ms": 0.842
+      "dentro_40ms": 0.825
      },
      "es:es_MX-claude-high": {
       "n": 57,
-      "sesgo_ms": 6.3,
-      "error_abs_mediano_ms": 18.1,
-      "dentro_20ms": 0.561,
-      "dentro_40ms": 0.93
+      "sesgo_ms": 5.8,
+      "error_abs_mediano_ms": 17.4,
+      "dentro_20ms": 0.544,
+      "dentro_40ms": 0.912
      },
      "fr:fr_FR-upmc-medium#0": {
       "n": 45,
-      "sesgo_ms": -13.7,
-      "error_abs_mediano_ms": 16.9,
+      "sesgo_ms": -3.9,
+      "error_abs_mediano_ms": 19.3,
       "dentro_20ms": 0.533,
-      "dentro_40ms": 0.822
+      "dentro_40ms": 0.867
      },
      "fr:fr_FR-upmc-medium#1": {
       "n": 45,
-      "sesgo_ms": -11.7,
-      "error_abs_mediano_ms": 22.5,
-      "dentro_20ms": 0.467,
-      "dentro_40ms": 0.8
+      "sesgo_ms": -9.1,
+      "error_abs_mediano_ms": 27.1,
+      "dentro_20ms": 0.356,
+      "dentro_40ms": 0.778
      }
     },
     "por_clase": {
      "africada": {
       "n": 12,
-      "sesgo_ms": -66.2,
-      "error_abs_mediano_ms": 66.2,
-      "dentro_20ms": 0.167,
+      "sesgo_ms": -57.8,
+      "error_abs_mediano_ms": 57.8,
+      "dentro_20ms": 0.0,
       "dentro_40ms": 0.333
      },
      "fricativa": {
       "n": 48,
-      "sesgo_ms": -32.6,
-      "error_abs_mediano_ms": 32.9,
-      "dentro_20ms": 0.271,
-      "dentro_40ms": 0.604
+      "sesgo_ms": -22.6,
+      "error_abs_mediano_ms": 25.8,
+      "dentro_20ms": 0.333,
+      "dentro_40ms": 0.667
      },
      "liquida": {
       "n": 18,
-      "sesgo_ms": -8.7,
-      "error_abs_mediano_ms": 12.0,
+      "sesgo_ms": -8.1,
+      "error_abs_mediano_ms": 10.3,
       "dentro_20ms": 0.833,
       "dentro_40ms": 1.0
      },
      "nasal": {
       "n": 12,
-      "sesgo_ms": -5.9,
-      "error_abs_mediano_ms": 17.8,
+      "sesgo_ms": -4.2,
+      "error_abs_mediano_ms": 19.4,
       "dentro_20ms": 0.583,
-      "dentro_40ms": 1.0
+      "dentro_40ms": 0.917
      },
      "oclusiva": {
       "n": 36,
-      "sesgo_ms": -37.2,
-      "error_abs_mediano_ms": 39.4,
-      "dentro_20ms": 0.25,
-      "dentro_40ms": 0.528
+      "sesgo_ms": -36.2,
+      "error_abs_mediano_ms": 39.0,
+      "dentro_20ms": 0.222,
+      "dentro_40ms": 0.556
      },
      "vocal": {
       "n": 144,
-      "sesgo_ms": -5.9,
-      "error_abs_mediano_ms": 15.5,
-      "dentro_20ms": 0.667,
-      "dentro_40ms": 0.951
+      "sesgo_ms": -3.9,
+      "error_abs_mediano_ms": 15.8,
+      "dentro_20ms": 0.625,
+      "dentro_40ms": 0.931
      }
     }
    }
   }
  },
- "fecha": "2026-11-23",
- "script": "scripts/piper_stress_test.py",
- "decision": "Con acento (stress='espeak'): error absoluto mediano 19,2 ms vs 23,3 ms sin acento; ≤40 ms 81 % vs 77 % (sin oclusivas 88 % vs 81 %); 5 de 6 voces mejoran en ≤20 ms. Las palabras se sintetizan con ˈ delante de la vocal que espeak acentúa; las pseudopalabras, con la regla por idioma."
+ "decision": "Error absoluto mediano: espeak 19,4 ms, regla 18,7 ms, sin acento 23,2 ms; ≤40 ms: 81 % / 78 % / 73 % (sin oclusivas 88 % / 87 % / 81 %); 5 de 6 voces con espeak igual o mejor que sin acento en ≤20 ms. Menor error mediano: regla."
 }

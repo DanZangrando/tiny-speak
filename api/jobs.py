@@ -178,6 +178,11 @@ def train_eyes(ctx: Ctx) -> dict:
     return _outputs(path, ctx)
 
 
+def _allow_unvalidated(ctx: Ctx) -> bool:
+    # La API ya exigió el permiso explícito al crear la corrida (runs._resolve_inputs)
+    return bool(ctx.status.get("unvalidated_judges"))
+
+
 def train_speller(ctx: Ctx) -> dict:
     from training.runner import train_reader
 
@@ -186,7 +191,8 @@ def train_speller(ctx: Ctx) -> dict:
     rec = _ckpt_of(inp["tiny_eyes"])
     # Como pages/06: fase g2p en dos etapas; el oyente de fonemas es el mismo listener
     conf = _train_config(ctx, w_dtw=0.0, use_two_stage=True, training_phase="g2p", phoneme_listener_ckpt=lis)
-    path, _ = train_reader(ctx.status["language"], listener_ckpt=lis, recognizer_ckpt=rec, config=conf, **_common(ctx))
+    path, _ = train_reader(ctx.status["language"], listener_ckpt=lis, recognizer_ckpt=rec, config=conf,
+                           allow_unvalidated_judge=_allow_unvalidated(ctx), **_common(ctx))
     return _outputs(path, ctx)
 
 
@@ -200,7 +206,8 @@ def train_reader_p2w(ctx: Ctx) -> dict:
                          pretrained_speller_ckpt=_ckpt_of(inp["tiny_speller"]),
                          phoneme_listener_ckpt=_ckpt_of(ph_run) if ph_run else None)
     path, _ = train_reader(ctx.status["language"], listener_ckpt=_ckpt_of(inp["tiny_ears_words"]),
-                           recognizer_ckpt=_ckpt_of(inp["tiny_eyes"]), config=conf, **_common(ctx))
+                           recognizer_ckpt=_ckpt_of(inp["tiny_eyes"]), config=conf,
+                           allow_unvalidated_judge=_allow_unvalidated(ctx), **_common(ctx))
     return _outputs(path, ctx)
 
 

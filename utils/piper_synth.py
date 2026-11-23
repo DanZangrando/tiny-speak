@@ -207,18 +207,54 @@ def sample_variations(
 STRESS_MODES = ("espeak", "regla", "none")
 """Cómo se marca el acento en el `[[...]]` que recibe Piper.
 
-- `espeak` (por defecto): para palabras, se toma de espeak (sobre la grafía, con la voz
-  de espeak del modelo) qué vocal lleva el acento primario y se inserta ˈ delante de esa
-  vocal; si espeak no cuadra con las unidades, se usa la regla. Las pseudopalabras no
-  tienen grafía confiable para espeak: usan siempre la regla.
+- `espeak` (por defecto): se corre espeak-ng (el de F1, `utils.ipa`, con la voz de F1 del
+  idioma) sobre la grafía y se ubica su acento en las unidades normalizadas con
+  `utils.ipa.stress_from_raw` (normaliza por separado lo de antes y lo de después de la
+  unidad acentuada, así ᵻ, iə, aɪɚ, ɑːɹ o los diptongos partidos en es no descuadran). Si
+  espeak no marca acento (monosílabos átonos: *of*, *de*), la palabra va sin acento, como la
+  leería Piper desde texto; si sólo marca secundario (*had*), se pasa ˌ. Si la transcripción
+  de la grafía no coincide con las unidades, se usa la regla. Las pseudopalabras usan lo
+  mismo sobre su grafía derivada: si espeak la lee exactamente como los fonemas pedidos, su
+  acento; si no, la regla. Cada muestra registra `stress_source` (espeak | regla | none).
 - `regla`: regla por idioma para todo (ver `default_stress_index`).
 - `none`: sin acento.
 
 Decisión (2026-11-23, experiments/voices/stress_test.json, 5 palabras × 2 voces × 3
 idiomas × 3 repeticiones contra wav2vec2): con acento el error absoluto mediano de los
-límites es 19,2 ms contra 23,3 ms sin acento, y ≤ 40 ms 81 % contra 77 % (sin oclusivas,
-88 % contra 81 %); mejora en 5 de 6 voces. El modelo se entrenó con los acentos de espeak:
-sin ellos la entrada queda fuera de distribución. El acento suma sus muestras a su vocal."""
+límites es menor que sin acento y mejora en 5 de 6 voces (cifras en el json). El modelo se
+entrenó con los acentos de espeak: sin ellos la entrada queda fuera de distribución. El
+acento suma sus muestras a su vocal."""
+
+
+@dataclass(frozen=True)
+class StressPlan:
+    index: Optional[int]  # vocal acentuada en las unidades (None = sin acento)
+    mark: str  # ˈ | ˌ
+    source: str  # espeak | regla | none
+    detail: str = ""  # primary | secondary | sin_acento | mismatch | ...
+
+
+def plan_stress(units: Sequence[str], lang: str, mode: str = "espeak", spelling: Optional[str] = None,
+                espeak_voice: Optional[str] = None) -> StressPlan:
+    """Acento para una unidad (palabra o pseudopalabra). Ver `STRESS_MODES`."""
+    if mode not in STRESS_MODES:
+        raise ValueError(f"stress inválido: {mode}")
+    if mode == "none":
+        return StressPlan(None, "ˈ", "none", "modo_none")
+    detail = "modo_regla"
+    if mode == "espeak":
+        if spelling:
+            from utils import ipa
+
+            st = ipa.espeak_stress(spelling, lang, [strip_stress(u) for u in units], espeak_voice)
+            if st.kind in ("primary", "secondary"):
+                return StressPlan(st.index, st.mark, "espeak", st.kind)
+            if st.kind == "none":
+                return StressPlan(None, "ˈ", "espeak", "sin_acento")
+            detail = st.kind
+        else:
+            detail = "sin_grafia"
+    return StressPlan(default_stress_index(units, lang), "ˈ", "regla", detail)
 
 
 def default_stress_index(units: Sequence[str], lang: str) -> Optional[int]:
@@ -248,7 +284,8 @@ def _nuclei(units: Sequence[str]) -> list[int]:
 
 
 def stress_index_from_espeak(espeak_ipa: str, units: Sequence[str]) -> Optional[int]:
-    """Índice (en `units`) de la vocal que lleva el acento primario según espeak.
+    """(Heredada; la síntesis usa `plan_stress`.) Índice (en `units`) de la vocal con el acento
+    primario según espeak, contando núcleos en la cadena sin separadores.
 
     Cuenta núcleos vocálicos (corridas de caracteres vocálicos) en la salida de espeak hasta
     el primer ˈ. Devuelve None si no hay acento o si la cantidad de núcleos no coincide.
@@ -298,9 +335,11 @@ def piper_units(units: Sequence[str], id_map: dict) -> list[str]:
     return out
 
 
-def to_piper_text(units: Sequence[str], stress_index: Optional[int] = None) -> str:
-    """`[[...]]` con las unidades pegadas y, si corresponde, ˈ delante de la vocal acentuada."""
-    s = "".join(("ˈ" + u) if i == stress_index else u for i, u in enumerate(units))
+def to_piper_text(units: Sequence[str], stress_index: Optional[int] = None, mark: str = "ˈ") -> str:
+    """`[[...]]` con las unidades pegadas y, si corresponde, ˈ (o ˌ) delante de la vocal acentuada."""
+    if mark not in STRESS_MARKS:
+        raise ValueError(f"marca de acento inválida: {mark!r}")
+    s = "".join((mark + u) if i == stress_index else u for i, u in enumerate(units))
     return f"[[{s}]]"
 
 
@@ -641,17 +680,11 @@ class PiperSynth:
         return "".join("".join(s) for s in self.voice(model).phonemize(text))
 
     def stress_for(self, model: str, units: Sequence[str], lang: str, mode: str = "espeak",
-                   spelling: Optional[str] = None) -> tuple[Optional[int], str]:
-        """(índice de la vocal acentuada, fuente: espeak | regla | none)."""
-        if mode not in STRESS_MODES:
-            raise ValueError(f"stress inválido: {mode}")
-        if mode == "none":
-            return None, "none"
-        if mode == "espeak" and spelling:
-            idx = stress_index_from_espeak(self.espeak_phonemes(model, spelling), units)
-            if idx is not None:
-                return idx, "espeak"
-        return default_stress_index(units, lang), "regla"
+                   spelling: Optional[str] = None, espeak_voice: Optional[str] = None) -> tuple[Optional[int], str]:
+        """(índice de la vocal acentuada, fuente: espeak | regla | none). Ver `plan_stress`;
+        `model` no se usa (el acento sale del espeak de F1, no del de la voz)."""
+        p = plan_stress(units, lang, mode, spelling, espeak_voice)
+        return p.index, p.source
 
     def _run(self, entry: VoiceEntry, text: str, var: Optional[Variation]):
         from piper import SynthesisConfig
@@ -673,10 +706,11 @@ class PiperSynth:
         units: Sequence[str],
         var: Optional[Variation] = None,
         stress_index: Optional[int] = None,
+        stress_mark: str = "ˈ",
     ) -> SynthResult:
         """Sintetiza la transcripción normalizada y agrupa la alineación en sus unidades."""
         pu = piper_units(units, self.voice(entry.model).config.phoneme_id_map)
-        text = to_piper_text(pu, stress_index)
+        text = to_piper_text(pu, stress_index, stress_mark)
         audio, sr, symbols = self._run(entry, text, var)
         grouped = None
         if symbols is not None:

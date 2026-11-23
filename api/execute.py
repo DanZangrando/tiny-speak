@@ -25,6 +25,8 @@ def execute(run_id: str) -> dict:
         "split_ratios": st.get("split_ratios"), "split_seed": 42 if st.get("kind") == "train" else None,
         "dataset_hash": runs.dataset_hash(),
         "input_runs": st.get("inputs") or {},
+        # Jueces usados sin pasar la compuerta (allow_unvalidated_judge explícito al crear la corrida)
+        "unvalidated_judges": st.get("unvalidated_judges") or {},
         "versions": runs.versions(), "started": started, "finished": None,
     }
     runs.write_json(d / "provenance.json", prov)

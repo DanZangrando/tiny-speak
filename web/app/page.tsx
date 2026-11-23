@@ -48,7 +48,7 @@ function Status() {
             </li>
           ))}
         </ol>
-        <p className="mt-3 text-xs text-muted">El estado sale de las salidas en disco de cada fase. Fuente de las fases: PLAN_IPA.md § {data.phases?.source?.section}</p>
+        <p className="mt-3 text-xs text-muted">El estado sale de las salidas en disco, del control de sus pasos en pipeline.yaml y de las decisiones pendientes que la afectan. Fuente de las fases: PLAN_IPA.md § {data.phases?.source?.section}</p>
       </Card>
       <Card accent="#b7791f">
         <p className="text-sm font-semibold">Esperan al usuario</p>

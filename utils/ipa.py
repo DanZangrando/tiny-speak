@@ -289,6 +289,64 @@ def normalize(raw_units: Iterable[str], lang: str, word: str = "") -> tuple[list
     return units, None
 
 
+@dataclass
+class Stress:
+    """Acento de espeak llevado a las unidades normalizadas.
+
+    ``index``: índice de la vocal acentuada en los fonemas normalizados (None si espeak no marca
+    acento o si no se pudo ubicar). ``mark``: "ˈ" (primario) o "ˌ" (sólo secundario, p. ej.
+    en *had* → h ˌæ d). ``kind``: "primary" | "secondary" | "none" (espeak deja la palabra sin
+    acento: monosílabos átonos como *of*, *de*) | "mismatch" (la transcripción no coincide con
+    las unidades pedidas o el acento no cae en una posición recuperable).
+    """
+    index: int | None
+    mark: str | None
+    kind: str
+
+
+def stress_from_raw(raw: str, lang: str, word: str = "", phonemes: list[str] | None = None) -> Stress:
+    """Ubica el acento de la salida cruda de espeak en los fonemas normalizados.
+
+    espeak pone ˈ/ˌ pegado a la unidad vocálica (``ɹ_ᵻ_m_ˈɛ_m_b_ɚ``). La normalización cambia
+    el número de unidades (ɑːɹ → ɑ ɹ, aɪ → a i en es, n̩ → ə n), así que contar núcleos sobre la
+    cadena cruda falla (ᵻ, iə, aɪɚ, hiatos ea). Acá se normalizan por separado el prefijo
+    (antes de la unidad acentuada) y el resto: si sus largos suman el de la palabra entera, el
+    acento cae en la primera vocal desde ``len(prefijo)``; si no (una regla de secuencia cruzó
+    el corte), se ubica el resto como sufijo de la palabra entera, o el prefijo como prefijo.
+    Si se da ``phonemes``, la
+    normalización completa tiene que coincidir con ella (si no, ``mismatch``).
+    """
+    units = split_raw(raw)
+    full, _ = normalize(units, lang, word)
+    if phonemes is not None and list(phonemes) != full:
+        return Stress(None, None, "mismatch")
+    k, mark = next(((i, "ˈ") for i, u in enumerate(units) if "ˈ" in u), (None, None))
+    if k is None:
+        k, mark = next(((i, "ˌ") for i, u in enumerate(units) if "ˌ" in u), (None, None))
+    if k is None:
+        return Stress(None, None, "none")
+    pre, _ = normalize(units[:k], lang, word) if k else ([], None)
+    post, _ = normalize(units[k:], lang, word)
+    if len(pre) + len(post) == len(full):
+        start = len(pre)
+    elif post and full[-len(post):] == post:
+        start = len(full) - len(post)  # una regla cruzó el corte (ll → j j → ʝ en millones)
+    elif full[:len(pre)] == pre:
+        start = len(pre)
+    else:
+        return Stress(None, None, "mismatch")
+    idx = next((i for i in range(start, len(full)) if full[i][0] in IPA_VOWELS), None)
+    if idx is None:
+        return Stress(None, None, "mismatch")
+    return Stress(idx, mark, "primary" if mark == "ˈ" else "secondary")
+
+
+def espeak_stress(spelling: str, lang: str, phonemes: list[str], voice: str | None = None) -> Stress:
+    """Acento de espeak para una grafía cuya transcripción normalizada debe ser ``phonemes``."""
+    voice = voice or DEFAULT_VOICES[lang]
+    return stress_from_raw(espeak_raw(spelling, voice), lang, spelling, phonemes)
+
+
 def transcribe(word: str, lang: str, voice: str | None = None) -> Transcription:
     """Transcribe una palabra (minúsculas) y la normaliza."""
     voice = voice or DEFAULT_VOICES[lang]

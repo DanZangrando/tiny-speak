@@ -188,17 +188,76 @@ def decisions() -> dict:
             "sources": [_src("plan_ipa", "decisiones"), _src("plan_datos", "decisiones")]}
 
 
-# Evidencia en disco de cada fase: rutas relativas al repo. Una fase con toda su
-# evidencia está "hecha"; con parte, "en curso"; sin nada, "planificada".
+# Qué tiene que existir y qué pasos de pipeline.yaml componen cada fase. Es
+# estructura (rutas y ids), no ciencia: el estado de control y lo que falta salen
+# de pipeline.yaml (control.status / control.detail) y de las decisiones de los
+# documentos.
 PHASE_EVIDENCE: dict[str, list[str]] = {
     "F1": [f"data/lexicon/{lang}/vocab.tsv" for lang in LANGUAGE_ORDER] + ["experiments/opacity/opacity.json", "PREREGISTRO.md"],
     "F2": ["experiments/pilot_piper/boundary_summary.csv"]
           + [f"data/audios/{lang}/{kind}/index.tsv" for lang in LANGUAGE_ORDER for kind in ("words", "phonemes")]
           + ["experiments/voices/quality.json"],
 }
+PHASE_NODES: dict[str, list[str]] = {
+    "F1": ["t_ipa", "t_align", "p_vocab", "t_opacity"],
+    "F2": ["t_voices", "p_piper_words", "p_piper_phon"],
+    "F6": ["t_transp"],
+}
+# Fase a la que afectan las decisiones de cada documento cuando el título de la
+# sección no lo dice ("bloquean la fase N") y el ítem no nombra una fase (F3…).
+DECISION_DEFAULT_PHASE = {"plan_ipa": "F1", "plan_datos": "F2"}
+
+# Oraciones de control.detail que dicen lo que falta
+_MISSING_RE = re.compile(r"^(Falta|Faltan|No cumple)\b", re.I)
+
+
+def _sentences(text: str) -> list[str]:
+    return [x.strip() for x in re.split(r"(?<=[.])\s+(?=[A-ZÁÉÍÓÚÑ¿≥])", text or "") if x.strip()]
+
+
+def _missing_short(sentence: str) -> str:
+    """'Falta el patrón oro: 30 palabras…' → 'patrón oro'; 'No cumple ≥ 20 tokens…: es 16/24' → '≥ 20 tokens…'."""
+    head = re.split(r"[:.(]", sentence, maxsplit=1)[0].strip()
+    head = re.sub(r"^(Faltan?|No cumple)\s+", "", head, flags=re.I)
+    head = re.sub(r"^(la|el|los|las)\s+", "", head, flags=re.I)
+    return head
+
+
+def _decision_phases() -> dict[str, list[str]]:
+    """Decisión → fases que afecta, leído de los documentos."""
+    out: dict[str, list[str]] = {}
+    for doc, prefix in (("plan_ipa", "ipa"), ("plan_datos", "datos")):
+        sec = docs.section(doc, "decisiones")
+        if not sec:
+            continue
+        m = re.search(r"fase\s+(\d+)", sec.get("title") or "", re.I)
+        default = f"F{m.group(1)}" if m else DECISION_DEFAULT_PHASE.get(doc)
+        for lst in docs.lists(sec["blocks"]):
+            for it in lst["items"]:
+                named = sorted(set(re.findall(r"\bF(\d)\b", it["text"])))
+                # si el ítem nombra fases (p. ej. "(F7)"), afecta a esas; si no, a la del título
+                out[f"{prefix}-{it['n']}"] = [f"F{n}" for n in named] if named else ([default] if default else [])
+    return out
+
+
+def _phase_controls(node_ids: list[str], nodes: dict[str, dict]) -> list[dict]:
+    from api.pipeline_info import node_control
+
+    out = []
+    for nid in node_ids:
+        n = nodes.get(nid)
+        if not n:
+            continue
+        ctl = node_control(n)
+        detail = (ctl or {}).get("detail", "")
+        missing = [{"text": x, "short": _missing_short(x)} for x in _sentences(detail) if _MISSING_RE.match(x)]
+        out.append({"node": nid, "label": n.get("label", nid), "control": ctl, "missing": missing})
+    return out
 
 
 def phases() -> dict:
+    from api.pipeline_info import load_pipeline, nodes_by_id
+
     sec = docs.section("plan_ipa", "fases")
     if not sec:
         return {"available": False, "phases": []}
@@ -220,19 +279,49 @@ def phases() -> dict:
         if m:
             found.insert(0, {"id": "F0", "title": m.group(1).strip(), "lead": "", "blocks": []})
     dec = decisions()
+    dec_phases = _decision_phases()
+    nodes = nodes_by_id(load_pipeline())
     for p in found:
         ev = [{"path": path, "exists": (REPO / path).exists()} for path in PHASE_EVIDENCE.get(p["id"], [])]
+        controls = _phase_controls(PHASE_NODES.get(p["id"], []), nodes)
+        pending = [{"id": d["id"], "n": d["n"], "file": d["file"], "text": d["text"]} for d in dec["items"]
+                   if d["state"] == "decision" and p["id"] in dec_phases.get(d["id"], [])]
         p["evidence"] = ev
+        p["controls"] = controls
+        p["decisions"] = pending
+        missing_ctl = [m["short"] for c in controls for m in c["missing"]]
+        not_validated = [c for c in controls if (c["control"] or {}).get("key") != "validado"]
+        n = sum(e["exists"] for e in ev)
         if p["id"] == "F0":
             state = "decision" if dec["pending"] else "hecho"
             p["note"] = f"{dec['pending']} decisiones pendientes de {len(dec['items'])}"
-        elif ev:
-            n = sum(e["exists"] for e in ev)
-            state = "hecho" if n == len(ev) else ("en curso" if n else "planificado")
+            p["decisions"] = []  # F0 son las decisiones: se listan en su sección
+        elif ev and n == len(ev):
+            if not not_validated and not pending:
+                state = "hecho"
+                p["note"] = f"{n} de {len(ev)} salidas en disco; controles validados"
+            else:
+                state = "parcial"
+                parts = []
+                if missing_ctl:
+                    parts.append("faltan " + ", ".join(missing_ctl))
+                elif not_validated:
+                    parts.append(f"{len(not_validated)} pasos sin control validado")
+                if pending:
+                    parts.append(f"{len(pending)} decisiones pendientes")
+                p["note"] = "Salidas en disco; " + "; ".join(parts)
+        elif n:
+            state = "en curso"
             p["note"] = f"{n} de {len(ev)} salidas en disco"
+        elif pending:
+            state = "decision"
+            p["note"] = f"sin salidas; {len(pending)} decisiones pendientes la afectan"
         else:
             state = "planificado"
             p["note"] = "sin salidas todavía"
+        p["missing"] = ([{"kind": "control", "node": c["node"], "text": m["text"], "short": m["short"]}
+                         for c in controls for m in c["missing"]]
+                        + [{"kind": "archivo", "text": e["path"], "short": e["path"]} for e in ev if not e["exists"]])
         p["state"] = phase_state(state)
     return {"available": True, "diagram": code["text"] if code else None, "phases": found, "source": _src("plan_ipa", "fases")}
 

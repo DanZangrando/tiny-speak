@@ -72,6 +72,26 @@ def test_provenance(tmp_path):
     assert d["lang"] == "es" and d["kind"] == "pseudowords" and d["n_samples"] == 1 and d["seed"] == 3
 
 
+def test_provenance_per_run_and_voice_id(tmp_path):
+    with A.AudioStore(tmp_path, "fr", "words", run_id="r1") as st:
+        st.add("w_0001", "a", np.zeros(10), 1000, voice="fr_FR-upmc-medium", speaker=0)
+        st.add("w_0002", "a", np.zeros(10), 1000, voice="es_AR-daniela-high")
+    st.write_provenance({"seed": 1, "created": "t1"})
+    with A.AudioStore(tmp_path, "fr", "words", run_id="r2") as st2:
+        st2.add("w_0002", "a", np.zeros(10), 1000, voice="x", voice_id="x#9")
+    st2.write_provenance({"seed": 2, "created": "t2"})
+    d = tmp_path / "fr" / "words"
+    # la procedencia de la primera corrida no se pisa
+    assert json.loads((d / "provenance_r1.json").read_text())["seed"] == 1
+    assert json.loads((d / "provenance_r2.json").read_text())["seed"] == 2
+    assert [r["run_id"] for r in A.read_runs(tmp_path, "fr", "words")] == ["r1", "r2"]
+    rows = {r["unit_id"]: r for r in A.read_index(tmp_path, "fr", "words")}
+    assert rows["w_0001"]["run_id"] == "r1" and rows["w_0002"]["run_id"] == "r2"
+    assert rows["w_0001"]["voice_id"] == "fr_FR-upmc-medium#0"
+    assert rows["w_0002"]["voice_id"] == "x#9"
+    assert A.voice_id_of("es_AR-daniela-high") == "es_AR-daniela-high"
+
+
 # ---------------------------------------------------------------- alineación
 
 

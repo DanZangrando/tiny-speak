@@ -18,10 +18,9 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import numpy as np
@@ -32,6 +31,7 @@ sys.path.insert(0, str(ROOT))
 from utils.piper_synth import (  # noqa: E402
     QUALITY_THRESHOLDS, REGISTRY_PATH, VOICES_DIR, PiperSynth, VoiceEntry, evaluate_voice, gender_from_f0,
 )
+from utils.provenance import git_info, package_versions, voice_files  # noqa: E402
 
 LIBRITTS = "en_US-libritts_r-medium"
 TARGET_PER_LANG = 9
@@ -73,11 +73,10 @@ CANDIDATES = {
 }
 
 
-def git_commit() -> str:
-    try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, text=True).strip()
-    except Exception:
-        return "desconocido"
+def git_commit() -> dict:
+    """Commit, `dirty` según `git status --porcelain` (preparados, sin preparar y sin
+    seguimiento), lista de archivos tocados y diff stat contra HEAD."""
+    return git_info(ROOT)
 
 
 def voice_id(model, spk):
@@ -131,8 +130,13 @@ def main():
             chosen.append((r, "test" if j == 0 else "train"))
 
     thresholds = dict(QUALITY_THRESHOLDS)
+    g = git_commit()
     quality = {
-        "fecha": str(date.today()), "commit": git_commit(), "script": "scripts/build_voice_registry.py",
+        "fecha": str(date.today()), "created": datetime.now().isoformat(timespec="seconds"),
+        "commit": g["commit"], "dirty": g["dirty"], "git_status": g["status"], "diff_stat": g["diff_stat"],
+        "script": "scripts/build_voice_registry.py", "argv": sys.argv[1:],
+        "versions": package_versions(("piper-tts", "onnxruntime", "numpy", "librosa")),
+        "voice_files": voice_files(VOICES_DIR, {r["model"] for r in results}),
         "seed": args.seed, "palabras_de_prueba": "utils/piper_synth.PROBE_WORDS (20 por idioma, las del piloto)",
         "parametros_sintesis": "por defecto de cada voz", "umbrales": thresholds,
         "genero": "estimado por F0 mediana (pYIN): ≥170 Hz F, ≤150 Hz M, en el medio sin asignar",
@@ -194,6 +198,7 @@ def main():
         "version": 1,
         "fecha": str(date.today()),
         "generado_por": "scripts/build_voice_registry.py",
+        "commit": g["commit"], "dirty": g["dirty"],
         "calidad": "experiments/voices/quality.json",
         "plan": {"voces_por_idioma": TARGET_PER_LANG, "test": TARGET_TEST,
                  "genero": "mismo reparto en los tres idiomas", "fuente": "PLAN_DATOS.md §2, PLAN_IPA.md F2"},

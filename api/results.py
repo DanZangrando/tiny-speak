@@ -31,9 +31,35 @@ def models(model_type: str | None = None, lang: str | None = None) -> dict:
             "seed": st["seed"], "status": st["status"], "created": st["created"], "finished": st.get("finished"),
             "official": off.get(st["model_type"], {}).get(st["language"]) == st["id"],
             "summary": summary(st),
+            # Sólo los jueces: estado de la compuerta y si se promovió sin pasarla
+            "judge_gate": st.get("judge_gate"), "judge_override": st.get("judge_override"),
         })
     return {"runs": out, "official": off,
             "legacy": [{k: v for k, v in x.items() if k != "history"} for x in data.legacy_checkpoints(model_type, lang)]}
+
+
+_N_CLASSES_CACHE: dict[tuple[str, float], int | None] = {}
+
+
+def n_classes(st: dict) -> int | None:
+    """Cantidad de clases que evaluó la corrida (de eval_results.pkl), para el azar = 1/clases."""
+    rel = (st.get("outputs") or {}).get("eval_results")
+    if not rel:
+        return None
+    path = REPO / rel
+    try:
+        key = (str(path), path.stat().st_mtime)
+    except OSError:
+        return None
+    if key not in _N_CLASSES_CACHE:
+        try:
+            with path.open("rb") as fh:  # archivo propio, escrito por runner.evaluate_and_save
+                ev = pickle.load(fh)
+            names = (ev.get("confusion") or {}).get("class_names") or []
+            _N_CLASSES_CACHE[key] = len(names) or None
+        except Exception:  # noqa: BLE001 - sin clases legibles, sin azar
+            _N_CLASSES_CACHE[key] = None
+    return _N_CLASSES_CACHE[key]
 
 
 def summary(st: dict) -> dict:
@@ -44,7 +70,9 @@ def summary(st: dict) -> dict:
     if hist and metric:
         vals = [h.get(metric) for h in hist if h.get(metric) is not None]
         val = vals[-1] if vals else None
-    return {"metric": metric, "value": val, "scale": step.metric_scale, "epochs_logged": len(hist)}
+    k = n_classes(st)
+    return {"metric": metric, "value": val, "scale": step.metric_scale, "epochs_logged": len(hist),
+            "n_classes": k, "chance": (1.0 / k) if k else None}
 
 
 def _load_eval(run_id: str) -> tuple[dict, dict]:
@@ -133,10 +161,12 @@ def samples(run_id: str) -> dict:
 
 
 def transparency() -> dict:
-    """Media y desvío entre semillas por paso e idioma. Sin p-valores.
+    """Media y desvío entre semillas por paso e idioma, con el azar al lado. Sin p-valores.
 
-    La opacidad medida (t_opacity) está planificada: se reserva su lugar.
+    La opacidad medida (t_opacity) se lee de experiments/opacity/opacity.json si
+    existe: H(P|G) por tipo, la misma que muestra /datos/vocabulario.
     """
+    from api import project
     from api.pipeline_info import is_planned, node_control, nodes_by_id
 
     nodes = nodes_by_id()
@@ -146,19 +176,27 @@ def transparency() -> dict:
             continue
         for lang in ("es", "fr", "en"):
             vals = []
+            chances = set()
             for st in runs.list_runs(step=step.id, status="done", language=lang):
                 s = summary(st)
                 if s["value"] is not None:
                     vals.append(s["value"] / step.metric_scale)
+                    if s["chance"] is not None:
+                        chances.add(round(s["chance"], 6))
             rows.append({"step": step.id, "label": step.label, "language": lang, "metric": step.primary_metric,
                          "n_seeds": len(vals), "mean": mean(vals) if vals else None,
-                         "sd": stdev(vals) if len(vals) > 1 else None})
+                         "sd": stdev(vals) if len(vals) > 1 else None,
+                         # azar = 1/clases de eval_results.pkl; si las semillas difieren, el rango
+                         "chance": min(chances) if len(chances) == 1 else None,
+                         "chance_range": [min(chances), max(chances)] if len(chances) > 1 else None})
     opacity = nodes.get("t_opacity")
     transp = nodes.get("t_transp")
     return {
         "rows": rows, "split": "val", "split_note": EVAL_SPLIT_NOTE,
+        "chance_note": "Azar = 1/clases evaluadas (eval_results.pkl de cada corrida); «s/d» si la corrida no dejó evaluación.",
         "opacity": {"node": opacity, "planned": bool(opacity and is_planned(opacity)),
-                    "control": node_control(opacity), "values": None},
+                    "control": node_control(opacity), "values": project.opacity_values(),
+                    "path": project._rel(project.OPACITY_JSON)},
         "comparison": {"node": transp, "planned": bool(transp and is_planned(transp)), "control": node_control(transp)},
     }
 

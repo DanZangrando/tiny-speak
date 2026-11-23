@@ -28,7 +28,7 @@ export default function ResultadosPage() {
           <span className="text-muted">Comparación (t_transp):</span>
           <ControlBadge control={t.comparison.control} />
           <span className="text-muted">Opacidad (t_opacity):</span>
-          {op ? <StateBadge keyName="hecho" /> : <StateBadge keyName="planificado" />}
+          {op ? <ControlBadge control={t.opacity.control} /> : <StateBadge keyName="planificado" />}
         </div>
       </PageHeader>
 
@@ -99,6 +99,14 @@ export default function ResultadosPage() {
                             <>
                               {fmt(c.mean, 3)}
                               {c.sd != null ? ` ± ${fmt(c.sd, 3)}` : ""} <span className="text-xs text-muted">n={c.n_seeds}</span>
+                              <span className="block text-xs text-muted">
+                                azar{" "}
+                                {c.chance != null
+                                  ? fmt(c.chance, 3)
+                                  : c.chance_range
+                                    ? `${fmt(c.chance_range[0], 3)}–${fmt(c.chance_range[1], 3)}`
+                                    : "s/d"}
+                              </span>
                             </>
                           ) : (
                             <span className="text-xs text-muted">sin corridas</span>
@@ -112,7 +120,7 @@ export default function ResultadosPage() {
             </table>
           </div>
           <p className="mt-2 text-xs text-muted">
-            Media ± desvío entre semillas de entrenamiento (la unidad de réplica). Sin p-valores. Idiomas: {langs.map(langLabel).join(", ")}.
+            Media ± desvío entre semillas de entrenamiento (la unidad de réplica). Sin p-valores. {t.chance_note} Idiomas: {langs.map(langLabel).join(", ")}.
           </p>
         </Card>
       </section>

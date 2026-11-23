@@ -417,22 +417,15 @@ class TinyReaderLightning(pl.LightningModule):
                     map_location=self.device if hasattr(self, "device") else "cpu"
                 )
         except Exception as e:
-            print(f"Fallo carga automática/metadata: {e}")
-            # Fallback legacy: Usar self.class_names (SOLO SI ES WORD LISTENER)
-            # Si estamos cargando el phoneme listener y fallamos aquí, es probable que explote
-            # si usamos self.class_names (palabras) para un modelo de fonemas.
-            
-            # Heurística: Si el error es de tamaño y estamos cargando un listener,
-            # intentamos inferir si es fonema o palabra.
-            
-            # Por ahora, usamos self.class_names como último recurso, pero advertimos.
-            print(f"Usando fallback self.class_names ({len(self.class_names)}) para cargar listener.")
-            pl_module = ListenerPL.load_from_checkpoint(
-                checkpoint_path,
-                class_names=self.class_names, 
-                map_location=self.device if hasattr(self, "device") else "cpu"
-            )
-            
+            # Sin respaldo: cargar un juez con self.class_names (las palabras del lector) podía
+            # armar un juez de fonemas con clases de palabras, o un juez con clases en otro
+            # orden, y juzgar en silencio con etiquetas equivocadas.
+            raise RuntimeError(
+                f"No se pudo cargar el juez TinyEars desde {checkpoint_path}: {e}. "
+                f"El checkpoint tiene que traer sus clases (hparams class_names o "
+                f"{meta_path.name} con 'vocab'); no se usan las clases del lector como respaldo."
+            ) from e
+
         # Asegurar que el modelo tenga class_names
         if hasattr(pl_module, 'class_names'):
              pl_module.model.class_names = pl_module.class_names

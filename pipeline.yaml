@@ -1,7 +1,7 @@
 project: tiny-speak
 title: "TinySpeak: conciencia fonológica y adquisición de la lectura (es/fr/en)"
 question: "El evento de conciencia fonológica que interesa es el paso de reconocer una serie de fonemas (decodificados de los grafemas) a la imagen auditiva de la palabra. Hipótesis (del usuario, 2026-11-23): ese paso es más simple y directo cuanto más transparente es la ortografía, es decir, cuanto menor es la variabilidad fonémica de cada grafema (de cuántas formas se pronuncia según la palabra). En español las palabras se dicen como se leen; en inglés lo escrito y lo pronunciado divergen mucho, y el aprendizaje debería ser más difícil. La opacidad se mide desde los datos, como la entropía condicional H(fonema | grafema) sobre el vocabulario transcripto en IPA, no se escribe a mano. Predicción: la dificultad de aprender el paso secuencia fonémica → imagen auditiva de la palabra (épocas hasta criterio y exactitud en palabras no vistas) crece con esa entropía (esperado es < fr < en). Lo refutaría que, con vocabulario y datos equiparados y varias semillas, la dificultad no siga a la entropía, o que el orden aparezca ya en las vías auditiva o visual aisladas (entonces no es efecto ortográfico)."
-sample: "Estímulos sintéticos: audio gTTS (una voz por idioma) con aumentación de tono, velocidad y volumen; imágenes de grafemas renderizadas con fuentes del sistema, rotación y ruido. Sin datos humanos."
+sample: "Estímulos sintéticos. Plan decidido: audio de Piper multivoz desde la IPA normalizada (palabras, pseudopalabras y fonemas cortados de las palabras) e imágenes de letras de Google Fonts partidas por familia. Implementado hoy en la app: audio gTTS (una voz por idioma) e imágenes con fuentes del sistema. Sin datos humanos."
 replicates: "a confirmar. Hoy n = 1 entrenamiento por modelo e idioma, semilla de partición fija (42) y sin seed_everything: no hay réplica. La unidad de réplica tiene que ser la semilla de entrenamiento."
 conditions:
   - {name: es, label: Español, orthography: transparente, opacity_index: "medida desde los datos (t_opacity, planificado); experiments/experiment_utils.py decía 0.1, sin fuente"}
@@ -24,7 +24,7 @@ graph:
     - {id: c_vis, type: canal, label: Vía visual}
     - id: p_tts_words
       type: preproceso
-      label: "Síntesis gTTS y aumentación de palabras"
+      label: "Rama de comparación (lo que usa hoy la app): síntesis gTTS y aumentación de palabras"
       agent: model-trainer
       skills: [tts-stimuli]
       needs: []
@@ -37,9 +37,51 @@ graph:
         - {key: volume, default: [0.5, 1.7], min: 0.5, max: 1.5, help: "El valor guardado (1.7) supera el máximo del slider de la página 00"}
       control: {status: sin control, detail: "Tarea larga, red (gTTS). Sin semilla. Falta: comprobar que cada idioma usa su voz, escuchar una muestra por palabra, y guardar por idioma en la ruta. Decidido 2026-11-23, planificado: reemplazar gTTS por Piper multivoz desde la transcripción IPA normalizada, mismo número de voces y de género por idioma, voces filtradas por ruido (fr_FR-mls descartada), 2 voces retenidas para test (PLAN_DATOS.md §6, PLAN_IPA.md F2)."}
     - {id: d_audio_w, type: dato, label: "Audio de palabras (generated_samples[idioma]) — 50 por idioma × 16 archivos", track: cuantificacion}
+    - {id: in_voices, type: imagen, label: "Modelos de voz de Piper (rhasspy/piper-voices, licencias por voz)"}
+    - id: t_voices
+      type: herramienta
+      label: "Registro y filtro de calidad de voces de Piper (scripts/build_voice_registry.py, data/voices/registry.json)"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: fonema_mediano_max_ms, default: 160}
+        - {key: fonema_p95_max_ms, default: 320}
+        - {key: snr_min_db, default: 25}
+        - {key: voces_por_idioma, default: "a confirmar (6 o 9; el francés llega a 6)"}
+      control: {status: parcial, detail: "Pasan 63 de 69 voces medidas (fr_FR-mls por duración, libritts #7 por SNR). Género estimado por F0, no por metadata. Bloqueante para F3: es tiene 2 voces (F/F) y fr 2 (F/M), ninguna de test; en tiene 9 con 2 de test. Faltan descargas (decisión del usuario)."}
+    - {id: d_voices, type: dato, label: "data/voices/registry.json y experiments/voices/quality.json", track: cuantificacion}
+    - id: p_piper_words
+      type: preproceso
+      label: "Síntesis con Piper de palabras y pseudopalabras desde la IPA normalizada, con acento (utils/piper_synth.py, scripts/generate_audio_piper.py)"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: variaciones_por_voz, default: "a confirmar"}
+        - {key: noise_scale, default: "×0,75–1,25 del valor de la voz"}
+        - {key: length_scale, default: [0.85, 1.15]}
+        - {key: seed, default: 0}
+      control: {status: parcial, detail: "Código probado en chico (10 palabras × 2 voces × 2 variaciones por idioma). Falta la corrida completa. Acento de espeak en el 100 % de las palabras de los tres idiomas. El entrenamiento todavía lee el formato viejo: no está conectado a TinyEars."}
+    - {id: d_audio_piper_w, type: dato, label: "data/audios/<lang>/{words,pseudowords}/ con index.tsv y procedencia", track: cuantificacion}
+    - id: p_piper_phon
+      type: preproceso
+      label: "Cortes de fonema desde las palabras de train de Piper con su alineación (oclusiva = cierre + explosión, margen ±20 ms, mínimo 60 ms)"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: margen_ms, default: 20}
+        - {key: duracion_min_ms, default: 60, help: "Valor del agente; a confirmar por el usuario"}
+        - {key: incluir_silencio, default: true}
+      control: {status: parcial, detail: "Límites contra wav2vec2 en la prueba: error mediano es 15, fr 19, en 27 ms (piso del alineador 27 ms). Bloqueante para F3: clases con menos de 20 tokens de train (algunas con 0 o 1). Falta MFA y la escucha."}
+    - {id: d_audio_piper_ph, type: dato, label: "data/audios/<lang>/phonemes/ con index.tsv (sólo de palabras de train)", track: cuantificacion}
     - id: p_tts_phon
       type: preproceso
-      label: "Síntesis gTTS de unidades aisladas (imagen auditiva de referencia del 'fonema')"
+      label: "Rama de comparación (lo que usa hoy la app): síntesis gTTS de unidades aisladas"
       agent: model-trainer
       skills: [tts-stimuli]
       needs: []
@@ -216,7 +258,7 @@ graph:
         - {key: voz_fr, default: fr}
         - {key: voz_en, default: en-us}
         - {key: normalizacion, default: "1.0.0", help: "Tabla en utils/ipa.py; incluye j j → ʝ en es, n j → ɲ en fr, flap → t/d en en"}
-      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario: es 0,4 %, fr 2,2 %, en 3,1 % (criterio ≤ 5 %; experiments/opacity/validation.json). Falta la escucha de 20 palabras por idioma."}
+      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario: es 1,2 %, fr 2,4 %, en 3,1 % (criterio ≤ 5 %; experiments/opacity/validation.json, WikiPron d282e84). Falta la escucha de 20 palabras por idioma."}
     - {id: d_ipa, type: dato, label: "data/lexicon/<lang>/pool.tsv e inventario data/fonemas/phonemes_ipa.json", track: cuantificacion}
     - id: t_align
       type: herramienta
@@ -244,7 +286,7 @@ graph:
         - {key: n_pseudopalabras, default: 50, min: 0, max: 500}
         - {key: smd_max, default: 0.1}
         - {key: seed, default: 0}
-      control: {status: parcial, detail: "SMD máximo 0,092 entre idiomas en n_letras, n_fonemas y Zipf (< 0,1). No cumple ≥ 20 tokens de train por clase fonémica: es 16/24, fr 19/34, en 18/41 clases (decisión pendiente: subir N, agrupar o aceptar). Pasan algunos nombres propios y siglas."}
+      control: {status: parcial, detail: "SMD máximo 0,0997 entre idiomas en n_letras, n_fonemas y Zipf (< 0,1). Sin homófonos ni formas compartidas entre particiones; nombres propios, siglas y números romanos filtrados con listas revisables. No cumple ≥ 20 tokens de train por clase fonémica: es 18/24, fr 19/31, en 19/39 clases (decisión pendiente: subir N, agrupar o aceptar)."}
     - {id: d_vocab, type: dato, label: "data/lexicon/<lang>/vocab.tsv (split por palabra) y pseudowords.tsv", track: cuantificacion}
     - id: t_opacity
       type: herramienta
@@ -258,7 +300,7 @@ graph:
         - {key: estimador, default: miller_madow}
         - {key: bootstrap_B, default: 2000}
         - {key: contexto_k, default: [0, 1, 2]}
-      control: {status: parcial, detail: "Registrada antes de entrenar (PREREGISTRO.md). H(P|G) por tipo en el vocabulario: es 0,43 [0,39; 0,47], fr 1,01 [0,95; 1,06], en 1,41 [1,36; 1,46] bits: orden es < fr < en con IC sin solapamiento. Por token los IC se solapan. Mide las reglas de espeak, acotadas por WikiPron."}
+      control: {status: parcial, detail: "Registrada antes de entrenar (PREREGISTRO.md). H(P|G) por tipo en el vocabulario: es 0,41 [0,38; 0,44], fr 0,98 [0,92; 1,03], en 1,38 [1,33; 1,42] bits: orden es < fr < en con IC sin solapamiento, por tipo y por token. El filtro de homófonos saca 977 formas francesas (flexiones con letras mudas): la H del francés es una cota baja. Mide las reglas de espeak, acotadas por WikiPron."}
     - {id: d_opacity, type: dato, label: "experiments/opacity/opacity.json: entropías por idioma y por letra, techo de Bayes y complejidad", track: cuantificacion}
     - id: t_transp
       type: herramienta
@@ -291,6 +333,14 @@ graph:
     - {from: c_aud, to: p_tts_phon}
     - {from: c_vis, to: p_render}
     - {from: p_tts_words, to: d_audio_w}
+    - {from: in_voices, to: t_voices}
+    - {from: t_voices, to: d_voices}
+    - {from: d_voices, to: p_piper_words}
+    - {from: d_vocab, to: p_piper_words}
+    - {from: p_piper_words, to: d_audio_piper_w}
+    - {from: d_audio_piper_w, to: p_piper_phon}
+    - {from: d_align, to: p_piper_phon}
+    - {from: p_piper_phon, to: d_audio_piper_ph}
     - {from: p_tts_phon, to: d_audio_ph}
     - {from: p_render, to: d_img}
     - {from: d_audio_w, to: p_split}
