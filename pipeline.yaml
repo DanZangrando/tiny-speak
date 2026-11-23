@@ -1,0 +1,303 @@
+project: tiny-speak
+title: "TinySpeak: conciencia fonológica y adquisición de la lectura (es/fr/en)"
+question: "¿Un lector artificial que decodifica grafemas a imágenes fonémicas, las concatena y accede al léxico auditivo aprende antes y mejor en una ortografía transparente (es) que en una intermedia (fr) y una opaca (en)? Lo refutaría que, con vocabulario, inventario y datos equivalentes y varias semillas, la exactitud de lectura de palabras no vistas no ordene es > fr > en, o que el orden aparezca ya en las vías auditiva o visual aisladas (entonces no es efecto ortográfico)."
+sample: "Estímulos sintéticos: audio gTTS (una voz por idioma) con aumentación de tono, velocidad y volumen; imágenes de grafemas renderizadas con fuentes del sistema, rotación y ruido. Sin datos humanos."
+replicates: "a confirmar. Hoy n = 1 entrenamiento por modelo e idioma, semilla de partición fija (42) y sin seed_everything: no hay réplica. La unidad de réplica tiene que ser la semilla de entrenamiento."
+conditions:
+  - {name: es, label: Español, orthography: transparente, opacity_index: "a confirmar (experiments/experiment_utils.py dice 0.1, sin fuente)"}
+  - {name: fr, label: Francés, orthography: intermedia, opacity_index: "a confirmar (0.7, sin fuente)"}
+  - {name: en, label: Inglés, orthography: opaca, opacity_index: "a confirmar (0.9, sin fuente)"}
+channels:
+  - {name: auditivo, marker: gTTS + aumentación, target: "Palabras y unidades del inventario (hoy grafemas, no fonemas IPA)", laser_nm: no aplica, band_nm: no aplica}
+  - {name: visual, marker: Render PIL, target: "Grafemas (79, unión de alfabetos es/en/fr con dígrafos)", laser_nm: no aplica, band_nm: no aplica}
+channel_notes: "Los audios se guardan en data/audios/custom_dataset/<unidad>/ sin idioma en la ruta: 'a', 'ch' o una palabra compartida mezclan es/en/fr en la misma carpeta, y los bancos de centroides leen la carpeta entera."
+metadata:
+  authority: a confirmar
+  source: "data/master_dataset_config.json (configuración, rangos y listado de muestras); data/checkpoints/<modelo>/<idioma>/*.ckpt.meta.json"
+  observed: "2026-11-23: 0 .wav, 0 .jpg y 0 .ckpt en disco; sólo quedan los .meta.json. Hay que regenerar todo antes de mostrar una corrida."
+graph:
+  nodes:
+    - {id: in_dic, type: imagen, label: "Diccionarios por idioma (data/diccionarios, base basico_español, 50 palabras)"}
+    - {id: in_inv, type: imagen, label: "Inventario de unidades (data/fonemas/phonemes.json: es 30, en 41, fr 44; son grafemas)"}
+    - {id: in_fonts, type: imagen, label: "Fuentes tipográficas del sistema (utils/visual.SYSTEM_FONTS)"}
+    - {id: c_aud, type: canal, label: Vía auditiva}
+    - {id: c_vis, type: canal, label: Vía visual}
+    - id: p_tts_words
+      type: preproceso
+      label: "Síntesis gTTS y aumentación de palabras"
+      agent: model-trainer
+      skills: [tts-stimuli]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: base_dictionary, default: basico_español, help: "Mismo número de palabras en los 3 idiomas"}
+        - {key: num_variaciones, default: 15, min: 1, max: 15}
+        - {key: pitch, default: [0.7, 1.6], min: 0.5, max: 2.0}
+        - {key: speed, default: [0.6, 1.29], min: 0.5, max: 2.0}
+        - {key: volume, default: [0.5, 1.7], min: 0.5, max: 1.5, help: "El valor guardado (1.7) supera el máximo del slider de la página 00"}
+      control: {status: sin control, detail: "Tarea larga, red (gTTS). Sin semilla. Falta: comprobar que cada idioma usa su voz, escuchar una muestra por palabra, y guardar por idioma en la ruta."}
+    - {id: d_audio_w, type: dato, label: "Audio de palabras (generated_samples[idioma]) — 50 por idioma × 16 archivos", track: cuantificacion}
+    - id: p_tts_phon
+      type: preproceso
+      label: "Síntesis gTTS de unidades aisladas (imagen auditiva de referencia del 'fonema')"
+      agent: model-trainer
+      skills: [tts-stimuli]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: num_variaciones, default: 15, min: 1, max: 15}
+        - {key: phoneme_map, default: "r→rrr, s→sss, f→fff, m→mmm, n→nnn, l→lll, z→zzz", help: "utils/audio.py, igual para los tres idiomas"}
+      control: {status: sin control, detail: "gTTS lee una letra aislada: probablemente dice el nombre de la letra ('be', 'bee', 'bé'), no el fonema. A confirmar escuchando; si es así, el blanco de G2P es el nombre de la letra."}
+    - {id: d_audio_ph, type: dato, label: "Audio de unidades (phoneme_samples[idioma])", track: cuantificacion}
+    - id: p_render
+      type: preproceso
+      label: "Render de grafemas con aumentación"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: variations_per_letter, default: 10, min: 1, max: 50}
+        - {key: fonts, default: [DejaVu Sans, Ubuntu]}
+        - {key: font_size, default: [24, 40], min: 10, max: 60}
+        - {key: rotation_range, default: 15, min: 0, max: 90, help: grados}
+        - {key: noise_level, default: 0.1, min: 0.0, max: 1.0}
+      control: {status: sin control, detail: "Sin semilla. Un dígrafo ('ch', 'eau') se renderiza como un solo glifo: la segmentación en grafemas viene dada, no se aprende. Falta revisar a ojo una grilla por grafema."}
+    - {id: d_img, type: dato, label: "Imágenes de grafemas 64×64 (data/visual/<grafema>/)", track: cuantificacion}
+    - id: p_split
+      type: preproceso
+      label: "Partición train/val/test dentro de cada clase"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: split_ratios, default: {train: 0.6, val: 0.2, test: 0.2}, help: "Tienen que sumar 1"}
+        - {key: seed, default: 42, help: "Fija en el código, no expuesta"}
+      control: {status: parcial, detail: "Estratificada por clase, pero val y test son variaciones aumentadas del mismo audio base que train: mide invariancia a la aumentación, no generalización. No hay palabras ni pseudopalabras retenidas. El test nunca se evalúa (runner.evaluate_and_save usa val)."}
+    - id: t_ears_ph
+      type: herramienta
+      label: "TinyEars-fonemas: estímulo auditivo → unidad"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: epochs, default: 20, min: 1, max: 1000}
+        - {key: batch_size, default: 8, min: 1, max: 128}
+        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
+        - {key: hidden_dim, default: 256, min: 32, max: 1024, step: 32}
+        - {key: num_conv_layers, default: 3, min: 1, max: 10}
+        - {key: num_transformer_layers, default: 2, min: 1, max: 10}
+        - {key: nhead, default: 4, min: 1, max: 16}
+      control: {status: parcial, detail: "Val top1 es 31.3%, en 0.0%, fr 3.2% (meta 2026-04-19 13:38, 50 épocas; azar 3.3/2.4/2.3%). en y fr no superan el azar. Sin semillas ni test."}
+    - {id: d_ears_ph, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-fonemas", track: cuantificacion}
+    - id: t_ears_w
+      type: herramienta
+      label: "TinyEars-palabras: estímulo auditivo → palabra hablada (léxico auditivo)"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: epochs, default: 20, min: 1, max: 1000}
+        - {key: batch_size, default: 8, min: 1, max: 128}
+        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
+        - {key: arquitectura, default: "a confirmar: no hay architectures.tiny_ears_words en la config; usa los valores por defecto del modelo"}
+      control: {status: parcial, detail: "Val top1 es 1.9%, en 4.7%, fr 1.6% (meta 2026-04-19 13:39; 50 clases, azar 2%). Está en azar: el espacio léxico al que apunta el lector no es informativo todavía."}
+    - {id: d_ears_w, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-palabras", track: cuantificacion}
+    - id: t_eyes
+      type: herramienta
+      label: "TinyEyes: grafema visual → identidad del grafema"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: epochs, default: 30, min: 1, max: 1000}
+        - {key: batch_size, default: 8, min: 1, max: 128}
+        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
+        - {key: hidden_dim, default: 512, min: 64, max: 2048, step: 64}
+      control: {status: parcial, detail: "Val top1 es 98.1%, en 100%, fr 93.5% (meta 2026-04-19 14:40, 50 épocas). Sin test, sin semillas, sin prueba con fuente no vista."}
+    - {id: d_eyes, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEyes", track: cuantificacion}
+    - id: t_bank_ph
+      type: herramienta
+      label: "Banco de imágenes fonémicas: centroide del embedding de TinyEars-fonemas por unidad"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: n_muestras, default: 5, help: "Las primeras 5, sin azar (reader_module._init_phoneme_bank)"}
+      control: {status: sin control, detail: "Recorre phoneme_samples de todos los idiomas: el centroide de 'a' mezcla es/en/fr. Corre dentro de TinyReaderLightning, no se guarda aparte."}
+    - {id: d_bank_ph, type: dato, label: "Centroides fonémicos (en memoria, dentro del checkpoint)", track: cuantificacion}
+    - id: t_bank_w
+      type: herramienta
+      label: "Banco léxico auditivo: centroide del embedding de TinyEars-palabras por palabra"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: n_muestras, default: 5, help: "Primeros 5 .wav de data/audios/custom_dataset/<palabra>/"}
+      control: {status: sin control, detail: "La carpeta no tiene idioma: una palabra compartida mezcla idiomas. El orden de glob no es estable."}
+    - {id: d_bank_w, type: dato, label: "Centroides léxicos (en memoria, dentro del checkpoint)", track: cuantificacion}
+    - id: t_speller
+      type: herramienta
+      label: "TinySpeller (G2P): embedding de TinyEyes → imagen fonémica en el espacio de TinyEars-fonemas"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: epochs, default: 5, min: 1, max: 1000}
+        - {key: batch_size, default: 8, min: 1, max: 128}
+        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
+        - {key: w_mse, default: 1.5, min: 0.0, max: 2.0, help: "No llega al entrenamiento: pages/06 no lo pasa y runner usa 1.0"}
+        - {key: w_perceptual, default: 0.1, min: 0.0, max: 2.0}
+        - {key: hidden_dim, default: 256, min: 64, max: 2048}
+        - {key: output_dim, default: 256, min: 64, max: 2048, help: "Tiene que ser igual al hidden_dim de TinyEars-fonemas"}
+        - {key: num_layers, default: 2, min: 1, max: 10}
+        - {key: samples_per_class, default: 100, help: "Sobremuestreo en AtomicSpellerDataset"}
+      control: {status: parcial, detail: "val_phoneme_acc es 0.462 (meta 2026-04-20 16:49, 20 épocas, código actual); en 0.043 y fr 0.0 salen de una versión anterior del código (otras claves): no comparables. Mapeo uno a uno grafema→unidad: no puede expresar dependencia de contexto, que es lo que distingue a fr y en."}
+    - {id: d_speller, type: dato, label: "Checkpoint de TinySpeller e imágenes fonémicas generadas", track: cuantificacion}
+    - id: t_concat
+      type: herramienta
+      label: "Concatenación fonológica: palabra escrita → grafemas (greedy) → TinyEyes → TinySpeller por posición → secuencia de imágenes fonémicas"
+      agent: model-trainer
+      skills: []
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: tokenizacion, default: "greedy, dígrafo más largo primero (utils/graphemes.tokenize_graphemes)"}
+        - {key: imagen_por_grafema, default: "random.choice sobre todas las imágenes, de cualquier partición"}
+      control: {status: sin control, detail: "Corre dentro de TinyReaderLightning (p2w). Falta: comprobar que la segmentación coincide con la fonológica por idioma, y decodificar cada posición al fonema más cercano del banco."}
+    - {id: d_seq, type: dato, label: "Secuencia (L × 256) de imágenes fonémicas por palabra", track: cuantificacion}
+    - id: t_reader
+      type: herramienta
+      label: "TinyReader (P2W): secuencia fonémica → imagen auditiva de la palabra (BiLSTM)"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: epochs, default: 15, min: 1, max: 1000}
+        - {key: batch_size, default: 8, min: 1, max: 128}
+        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
+        - {key: w_mse, default: 2.0, min: 0.0, max: 2.0, help: "Error de predicción contra el centroide léxico (la 'codificación predictiva' es esta MSE)"}
+        - {key: w_perceptual, default: 0.1, min: 0.0, max: 2.0}
+        - {key: hidden_dim, default: 256, min: 64, max: 2048}
+        - {key: output_dim, default: 256, min: 64, max: 2048}
+        - {key: num_layers, default: 2, min: 1, max: 10}
+      control: {status: parcial, detail: "val_word_acc es 0.053 (meta 2026-04-20 17:41, 10 épocas); en y fr 1.0 salen de otra versión del código. Val son las mismas palabras que train. El blanco (TinyEars-palabras) está en azar."}
+    - {id: d_reader, type: dato, label: "Checkpoint de TinyReader", track: cuantificacion}
+    - id: t_lex
+      type: herramienta
+      label: "Acceso léxico y evaluación: clasificador de TinyEars-palabras sobre la imagen generada, con máscara por idioma"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: split, default: val, help: "Tiene que pasar a test"}
+        - {key: top_k, default: 1}
+      control: {status: sin control, detail: "runner.evaluate_and_save (rama reader): el código que junta embeddings y matriz de confusión queda después de un continue y no corre; eval_results.pkl sale sin confusión. Falta: palabras retenidas, pseudopalabras y lector con pesos al azar."}
+    - {id: d_lex, type: dato, label: "Predicciones léxicas por palabra (eval_results.pkl)", track: cuantificacion}
+    - id: t_transp
+      type: herramienta
+      label: "PLANIFICADO — Comparación entre idiomas (transparencia ortográfica)"
+      agent: model-trainer
+      skills: [cognitive-model-eval]
+      needs: []
+      track: cuantificacion
+      params:
+        - {key: seeds, default: "a confirmar (propuesta: 5)"}
+        - {key: metricas, default: "exactitud G2P, exactitud de lectura en test, épocas hasta criterio"}
+      control: {status: sin control, detail: "Planificado, no está en el código. Página 08 sólo muestra cada modelo por idioma. Sin p-valores; media y dispersión entre semillas, con los controles de las vías aisladas al lado."}
+    - {id: d_transp, type: dato, label: "PLANIFICADO — Tabla idioma × etapa × semilla con procedencia", track: cuantificacion}
+    - id: t_preview
+      type: herramienta
+      label: "Vistas para mirar: espectrogramas, grillas de grafemas, PCA, inferencia de una muestra"
+      agent: app
+      skills: [nextjs-fastapi]
+      needs: []
+      track: visualizacion
+      params: []
+      control: {status: sin control, detail: "Los laboratorios de las páginas 06 y 07 reproducen como audio un embedding (model(images)); no son válidos. Nada de esta ruta da cifras."}
+    - {id: d_preview, type: dato, label: "PNG, audio y JSON de vista", track: visualizacion}
+  edges:
+    - {from: in_dic, to: c_aud}
+    - {from: in_inv, to: c_aud}
+    - {from: in_inv, to: c_vis}
+    - {from: in_fonts, to: c_vis}
+    - {from: c_aud, to: p_tts_words}
+    - {from: c_aud, to: p_tts_phon}
+    - {from: c_vis, to: p_render}
+    - {from: p_tts_words, to: d_audio_w}
+    - {from: p_tts_phon, to: d_audio_ph}
+    - {from: p_render, to: d_img}
+    - {from: d_audio_w, to: p_split}
+    - {from: d_audio_ph, to: p_split}
+    - {from: d_img, to: p_split}
+    - {from: p_split, to: t_ears_ph}
+    - {from: p_split, to: t_ears_w}
+    - {from: p_split, to: t_eyes}
+    - {from: t_ears_ph, to: d_ears_ph}
+    - {from: t_ears_w, to: d_ears_w}
+    - {from: t_eyes, to: d_eyes}
+    - {from: d_ears_ph, to: t_bank_ph}
+    - {from: d_audio_ph, to: t_bank_ph}
+    - {from: t_bank_ph, to: d_bank_ph}
+    - {from: d_ears_w, to: t_bank_w}
+    - {from: d_audio_w, to: t_bank_w}
+    - {from: t_bank_w, to: d_bank_w}
+    - {from: d_eyes, to: t_speller}
+    - {from: d_img, to: t_speller}
+    - {from: d_bank_ph, to: t_speller}
+    - {from: d_ears_ph, to: t_speller}
+    - {from: t_speller, to: d_speller}
+    - {from: in_dic, to: t_concat}
+    - {from: d_img, to: t_concat}
+    - {from: d_eyes, to: t_concat}
+    - {from: d_speller, to: t_concat}
+    - {from: t_concat, to: d_seq}
+    - {from: d_seq, to: t_reader}
+    - {from: d_bank_w, to: t_reader}
+    - {from: d_ears_w, to: t_reader}
+    - {from: t_reader, to: d_reader}
+    - {from: d_reader, to: t_lex}
+    - {from: d_ears_w, to: t_lex}
+    - {from: t_lex, to: d_lex}
+    - {from: d_ears_ph, to: t_transp}
+    - {from: d_ears_w, to: t_transp}
+    - {from: d_eyes, to: t_transp}
+    - {from: d_speller, to: t_transp}
+    - {from: d_lex, to: t_transp}
+    - {from: t_transp, to: d_transp}
+    - {from: d_audio_w, to: t_preview}
+    - {from: d_img, to: t_preview}
+    - {from: d_lex, to: t_preview}
+    - {from: t_preview, to: d_preview}
+measures:
+  - {name: Exactitud fonémica auditiva, from: [d_ears_ph], description: "Top-1 de TinyEars-fonemas en test, por idioma y semilla, contra el azar (1/clases)"}
+  - {name: Exactitud léxica auditiva, from: [d_ears_w], description: "Top-1 de TinyEars-palabras en test, por idioma y semilla, contra el azar"}
+  - {name: Exactitud de grafemas, from: [d_eyes], description: "Top-1 de TinyEyes en test, por idioma y semilla"}
+  - {name: Exactitud G2P, from: [d_speller], description: "Fracción de grafemas cuya imagen fonémica clasifica TinyEars-fonemas como su unidad; y MSE contra el centroide"}
+  - {name: Exactitud de lectura, from: [d_lex], description: "Fracción de palabras escritas cuyo acceso léxico acierta, en palabras retenidas (planificado) y en las de entrenamiento"}
+  - {name: Efecto de transparencia, from: [d_transp], description: "PLANIFICADO. Diferencia es−fr−en en exactitud de lectura y en épocas hasta criterio, media y dispersión entre semillas, junto a las vías aisladas"}
+oversight:
+  - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
+  - {agent: methods-evidence-reviewer, when: antes de ejecutar y al cambiar un método, checks: "Unidades fonológicas, transparencia ortográfica y modelos de lectura de doble ruta según la literatura"}
+  - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Que se siga el pipeline, que la procedencia diga corrida, semilla y datos, y que los controles corran primero"}
+  - {agent: scientific-reviewer, when: antes de aceptar una conclusión, checks: "Si el orden es>fr>en se sostiene sobre semillas y palabras retenidas, y no viene de las vías aisladas"}
+missing_controls:
+  - "Azar por modelo (1/clases) mostrado junto a cada exactitud"
+  - "Varias semillas de entrenamiento por idioma (unidad de réplica), con seed_everything"
+  - "Evaluación en test, no en val (val elige el checkpoint)"
+  - "Palabras retenidas y pseudopalabras para el lector: la predicción de transparencia es sobre decodificación de lo no visto"
+  - "Unidades fonológicas reales (IPA, p. ej. con espeak) en vez de nombres de letras, y verificación de escucha"
+  - "Separar los audios por idioma en disco y en los bancos de centroides"
+  - "Lector con pesos al azar y TinySpeller con mapeo grafema→fonema barajado como nulos"
+  - "Vocabulario equiparado entre idiomas (largo, frecuencia, cantidad de grafemas), no sólo traducción"
+  - "Fuente no vista para TinyEyes"
+  - "Comprobar que las vías aisladas (TinyEars, TinyEyes) no ordenan ya es>fr>en"
