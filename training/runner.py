@@ -12,17 +12,64 @@ from training.visual_dataset import build_visual_dataloaders
 from training.audio_module import TinyEarsLightning
 from training.visual_module import TinyEyesLightning
 from training.reader_module import TinyReaderLightning
-from training.callbacks import TrainingHistoryCallback, RealTimePlotCallback, ReaderPredictionCallback
+from training.callbacks import TrainingHistoryCallback, RealTimePlotCallback, ReaderPredictionCallback, JsonlHistoryCallback
 from utils.checkpoints import save_model_metadata
 from utils.graphemes import get_language_letters, get_phoneme_inventory
 
+
+# ---------------------------------------------------------------------------
+# Adaptador para correr fuera de Streamlit (API / worker)
+# ---------------------------------------------------------------------------
+# Cada función de entrenamiento acepta, además de lo que ya recibía:
+#   output_dir : carpeta de la corrida (runs/<id>/). Si se da, el checkpoint,
+#                los logs de Lightning y eval_results.pkl van ahí, y no a
+#                data/checkpoints/ (la corrida oficial no se pisa).
+#   seed       : semilla de entrenamiento; si se da, pl.seed_everything(seed).
+#                La semilla de la partición sigue fija en 42 (decisión abierta).
+#   history_path : JSONL con una línea por época (reemplaza RealTimePlotCallback).
+# progress_callback(fraccion_0_a_1, mensaje) se llama al empezar y por época.
+
+
+def _setup_run(seed: Optional[int]) -> None:
+    if seed is not None:
+        pl.seed_everything(int(seed), workers=True)
+
+
+def _ckpt_dir(output_dir, default: str) -> str:
+    if output_dir is not None:
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        return str(output_dir)
+    return default
+
+
+def _logs_dir(output_dir, default: str) -> str:
+    return str(Path(output_dir) / "lightning_logs") if output_dir is not None else default
+
+
+def _run_callbacks(epochs, progress_callback, history_path) -> list:
+    if history_path is None and progress_callback is None:
+        return []
+    return [JsonlHistoryCallback(history_path, max_epochs=epochs, progress_callback=progress_callback)]
+
+
+def _split_ratios(config: Dict[str, Any], master_conf: Dict[str, Any]):
+    return config.get("split_ratios") or master_conf.get("experiment_config", {}).get("split_ratios")
+
+
+def _hparams(config: Dict[str, Any], master_conf: Dict[str, Any], arch_type: str) -> Dict[str, Any]:
+    hparams = dict(master_conf.get("architectures", {}).get(arch_type, {}))
+    hparams.update(config.get("architecture") or {})
+    return hparams
 
 
 def train_listener(
     language: str, 
     config: Dict[str, Any], 
     progress_callback=None,
-    plot_placeholders=None
+    plot_placeholders=None,
+    output_dir=None,
+    seed: Optional[int] = None,
+    history_path=None,
 ) -> Tuple[str, List[Dict]]:
     """
     Entrena un TinyEars (Listener) para un idioma específico.
@@ -32,18 +79,22 @@ def train_listener(
     lr = config.get('lr', 1e-3)
     batch_size = config.get('batch_size', 32)
     use_phonemes = config.get('use_phonemes', False)
+    _setup_run(seed)
     
     # 1. Cargar configuración maestra para ratios
     from training.config import load_master_dataset_config
     master_conf = load_master_dataset_config()
-    split_ratios = master_conf.get("experiment_config", {}).get("split_ratios")
+    split_ratios = _split_ratios(config, master_conf)
     
     # 1.2 Forzar inventario si es fonemas
     forced_classes = None
     if use_phonemes:
         forced_classes = get_phoneme_inventory(language)
         if not forced_classes:
-            st.error(f"⚠️ No se encontró inventario fonético para {language}. Se usará el automático.")
+            msg = f"No se encontró inventario fonético para {language}. Se usará el automático."
+            print(f"⚠️ {msg}")
+            if progress_callback:
+                progress_callback(0, msg)
 
     # 1.3 Data
     train_ds, val_ds, test_ds, loaders = build_audio_dataloaders(
@@ -65,7 +116,7 @@ def train_listener(
     from training.config import load_master_dataset_config
     master_conf = load_master_dataset_config()
     arch_type = "tiny_ears_phonemes" if use_phonemes else "tiny_ears_words"
-    hparams = master_conf.get("architectures", {}).get(arch_type, {})
+    hparams = _hparams(config, master_conf, arch_type)
 
     # Combinamos con config de entrenamiento (lr, etc) de modo que se guarden en metadata
     config.update(hparams)
@@ -79,7 +130,7 @@ def train_listener(
     
     # 3. Trainer
     history_cb = TrainingHistoryCallback()
-    callbacks = [history_cb]
+    callbacks = [history_cb] + _run_callbacks(epochs, progress_callback, history_path)
     
     if plot_placeholders:
         callbacks.append(RealTimePlotCallback(*plot_placeholders, max_epochs=epochs))
@@ -90,7 +141,7 @@ def train_listener(
     sub_dir = "tiny_ears_phonemes" if use_phonemes else "tiny_ears_words"
     
     checkpoint_callback = pl.callbacks.ModelCheckpoint(
-        dirpath=f"data/checkpoints/{sub_dir}/{language}",
+        dirpath=_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}"),
         filename="best_model",
         save_top_k=1,
         monitor="val_loss",
@@ -103,7 +154,7 @@ def train_listener(
         devices=1,
         callbacks=callbacks + [checkpoint_callback],
         enable_progress_bar=False, 
-        default_root_dir=f"experiments/logs/{sub_dir}_{language}"
+        default_root_dir=_logs_dir(output_dir, f"experiments/logs/{sub_dir}_{language}")
     )
     
     # 4. Train
@@ -138,7 +189,7 @@ def train_listener(
         return str(final_path), history_cb.history
     else:
         # Fallback
-        save_dir = Path(f"data/checkpoints/{sub_dir}/{language}")
+        save_dir = Path(_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}"))
         save_dir.mkdir(parents=True, exist_ok=True)
         final_path = save_dir / "best_model.ckpt"
         trainer.save_checkpoint(final_path)
@@ -165,7 +216,10 @@ def train_recognizer(
     language: str, 
     config: Dict[str, Any],
     progress_callback=None,
-    plot_placeholders=None
+    plot_placeholders=None,
+    output_dir=None,
+    seed: Optional[int] = None,
+    history_path=None,
 ) -> Tuple[str, List[Dict]]:
     """
     Entrena un TinyEyes (Recognizer) para un idioma específico.
@@ -173,11 +227,12 @@ def train_recognizer(
     epochs = config.get('epochs', 10)
     lr = config.get('lr', 1e-3)
     batch_size = config.get('batch_size', 32)
+    _setup_run(seed)
     
     # 1. Cargar configuración maestra para ratios
     from training.config import load_master_dataset_config
     master_conf = load_master_dataset_config()
-    split_ratios = master_conf.get("experiment_config", {}).get("split_ratios")
+    split_ratios = _split_ratios(config, master_conf)
     
     # 1.2 Forzar alfabeto del idioma
     alphabet = get_language_letters(language)
@@ -195,7 +250,7 @@ def train_recognizer(
     # Inyectar hparams definidos en experiment_config
     from training.config import load_master_dataset_config
     master_conf = load_master_dataset_config()
-    hparams = master_conf.get("architectures", {}).get("tiny_eyes", {})
+    hparams = _hparams(config, master_conf, "tiny_eyes")
 
     # Combinamos con config de entrenamiento (lr, etc)
     config.update(hparams)
@@ -209,7 +264,7 @@ def train_recognizer(
     
     # 3. Trainer
     history_cb = TrainingHistoryCallback()
-    callbacks = [history_cb]
+    callbacks = [history_cb] + _run_callbacks(epochs, progress_callback, history_path)
     
     if plot_placeholders:
         callbacks.append(RealTimePlotCallback(*plot_placeholders, max_epochs=epochs))
@@ -217,7 +272,7 @@ def train_recognizer(
     # Callbacks (eliminado EarlyStopping para forzar completitud de épocas)
 
     checkpoint_callback = pl.callbacks.ModelCheckpoint(
-        dirpath=f"data/checkpoints/tiny_eyes/{language}",
+        dirpath=_ckpt_dir(output_dir, f"data/checkpoints/tiny_eyes/{language}"),
         filename="best_model",
         save_top_k=1,
         monitor="val_loss",
@@ -230,7 +285,7 @@ def train_recognizer(
         devices=1,
         callbacks=callbacks + [checkpoint_callback],
         enable_progress_bar=False,
-        default_root_dir=f"experiments/logs/tiny_eyes_{language}"
+        default_root_dir=_logs_dir(output_dir, f"experiments/logs/tiny_eyes_{language}")
     )
     
     # 4. Train
@@ -264,7 +319,7 @@ def train_recognizer(
         return str(final_path), history_cb.history
     else:
         # Fallback: Guardar el actual
-        save_dir = Path(f"data/checkpoints/tiny_eyes/{language}")
+        save_dir = Path(_ckpt_dir(output_dir, f"data/checkpoints/tiny_eyes/{language}"))
         save_dir.mkdir(parents=True, exist_ok=True)
         final_path = save_dir / "best_model.ckpt"
         trainer.save_checkpoint(final_path)
@@ -293,7 +348,10 @@ def train_reader(
     config: Dict[str, Any],
     progress_callback=None,
     plot_placeholders=None,
-    prediction_placeholder=None
+    prediction_placeholder=None,
+    output_dir=None,
+    seed: Optional[int] = None,
+    history_path=None,
 ) -> Tuple[str, List[Dict]]:
     """
     Entrena un TinyReader. Soporta fases 'g2p', 'p2w', 'end_to_end'.
@@ -308,6 +366,7 @@ def train_reader(
     phoneme_listener_ckpt = config.get('phoneme_listener_ckpt', None)
     training_phase = config.get('training_phase', 'end_to_end')
     pretrained_speller_ckpt = config.get('pretrained_speller_ckpt', None)
+    _setup_run(seed)
     
     # Auto-detección de phoneme_listener_ckpt si falta y es necesario
     if use_two_stage and not phoneme_listener_ckpt:
@@ -321,7 +380,7 @@ def train_reader(
     # 1. Cargar configuración maestra para ratios
     from training.config import load_master_dataset_config
     master_conf = load_master_dataset_config()
-    split_ratios = master_conf.get("experiment_config", {}).get("split_ratios")
+    split_ratios = _split_ratios(config, master_conf)
     
     # Determinar modo (Atomic para G2P)
     is_g2p = training_phase == 'g2p'
@@ -360,7 +419,7 @@ def train_reader(
     
     # Inyectar hparams definidos en experiment_config
     reader_type = "tiny_speller" if is_g2p else "tiny_reader"
-    hparams = master_conf.get("architectures", {}).get(reader_type, {})
+    hparams = _hparams(config, master_conf, reader_type)
     
     # Combinamos con config de entrenamiento
     config.update(hparams)
@@ -403,7 +462,7 @@ def train_reader(
 
     # 3. Trainer
     history_cb = TrainingHistoryCallback()
-    callbacks = [history_cb]
+    callbacks = [history_cb] + _run_callbacks(epochs, progress_callback, history_path)
     
     if plot_placeholders:
         callbacks.append(RealTimePlotCallback(*plot_placeholders, max_epochs=epochs))
@@ -417,7 +476,7 @@ def train_reader(
     sub_dir = "tiny_speller" if training_phase == "g2p" else "tiny_reader"
     
     checkpoint_callback = pl.callbacks.ModelCheckpoint(
-        dirpath=f"data/checkpoints/{sub_dir}/{language}",
+        dirpath=_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}"),
         filename="best_model",
         save_top_k=1,
         monitor="val_loss",
@@ -430,7 +489,7 @@ def train_reader(
         devices=1,
         callbacks=callbacks + [checkpoint_callback],
         enable_progress_bar=False,
-        default_root_dir=f"experiments/logs/{sub_dir}_{language}"
+        default_root_dir=_logs_dir(output_dir, f"experiments/logs/{sub_dir}_{language}")
     )
     
     # 4. Train
@@ -448,7 +507,7 @@ def train_reader(
         # Metadata
         meta_config = {
             "epochs": epochs, "lr": lr, "batch_size": batch_size,
-            "weights": {"structural_mse": w_perceptual},
+            "weights": {"structural_mse": w_mse, "categorical_ce": w_perceptual},
             "listener_ckpt": listener_ckpt,
             "recognizer_ckpt": recognizer_ckpt,
             "language": language,
@@ -472,7 +531,7 @@ def train_reader(
         return str(final_path), history_cb.history
     else:
         # Fallback
-        save_dir = Path(f"data/checkpoints/{sub_dir}/{language}")
+        save_dir = Path(_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}"))
         save_dir.mkdir(parents=True, exist_ok=True)
         final_path = save_dir / "best_model.ckpt"
         trainer.save_checkpoint(final_path)

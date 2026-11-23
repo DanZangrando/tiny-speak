@@ -162,6 +162,7 @@ def main():
                     "lr": lr,
                     "batch_size": batch_size,
                     "w_dtw": 0.0,
+                    "w_mse": w_mse,
                     "w_perceptual": w_perceptual,
                     "use_two_stage": True,
                     "training_phase": "g2p"

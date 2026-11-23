@@ -8,11 +8,15 @@ Clases:
     TrainingHistoryCallback     Acumula métricas por época.
     RealTimePlotCallback        Actualiza gráficos de Streamlit en tiempo real.
     ReaderPredictionCallback    Visualiza predicciones del Reader por época.
+    JsonlHistoryCallback        Escribe una línea JSON por época a disco (sin Streamlit).
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, List
+import json
+import math
+from pathlib import Path
+from typing import TYPE_CHECKING, Callable, List, Optional
 
 import pandas as pd
 import pytorch_lightning as pl
@@ -162,3 +166,52 @@ class ReaderPredictionCallback(pl.Callback):
             with self.placeholder.container():
                 st.warning(f"⚠️ Error en predicciones: {exc}")
                 st.code(traceback.format_exc(), language="python")
+
+
+# ---------------------------------------------------------------------------
+# JSONL history callback (para la API: progreso en disco, sobrevive recargas)
+# ---------------------------------------------------------------------------
+
+class JsonlHistoryCallback(pl.Callback):
+    """Escribe ``history.jsonl`` (una línea por época) y avisa el progreso.
+
+    Reemplaza a ``RealTimePlotCallback`` fuera de Streamlit: el navegador lee
+    el archivo a través de la API en vez de recibir un gráfico.
+
+    Args:
+        path: archivo JSONL de destino, o ``None`` para sólo avisar progreso.
+        max_epochs: total de épocas, para calcular la fracción.
+        progress_callback: ``f(fraccion_0_a_1, mensaje)`` opcional.
+    """
+
+    def __init__(
+        self,
+        path: Optional[str | Path],
+        max_epochs: int,
+        progress_callback: Optional[Callable[[float, str], None]] = None,
+    ) -> None:
+        self.path = Path(path) if path is not None else None
+        self.max_epochs = max(int(max_epochs), 1)
+        self.progress_callback = progress_callback
+        if self.path is not None:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    @staticmethod
+    def _clean(v):
+        if isinstance(v, torch.Tensor):
+            v = v.item()
+        if isinstance(v, float) and not math.isfinite(v):
+            return None
+        return v
+
+    def on_train_epoch_end(self, trainer: pl.Trainer, pl_module: pl.LightningModule) -> None:
+        if trainer.sanity_checking:
+            return
+        metrics = {k: self._clean(v) for k, v in trainer.callback_metrics.items()}
+        metrics["epoch"] = trainer.current_epoch
+        if self.path is not None:
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(metrics, ensure_ascii=False) + "\n")
+        if self.progress_callback is not None:
+            done = trainer.current_epoch + 1
+            self.progress_callback(done / self.max_epochs, f"Época {done}/{self.max_epochs}")
