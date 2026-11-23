@@ -80,7 +80,7 @@ Consecuencias para el diseño (a decidir antes de entrenar):
 - El blanco de TinySpeller tiene que ser el fonema que el grafema tiene **en esa palabra**. Con un fonema fijo por grafema, como hoy, el modelo nunca ve la variabilidad que define la hipótesis, y es, fr y en quedan iguales por construcción.
 - La app tiene que mostrar la opacidad medida al lado de cada resultado de transparencia.
 
-El plan completo de este cambio, con fases, controles y decisiones pendientes, está en `PLAN_IPA.md`.
+El plan completo de este cambio, con fases, controles y decisiones pendientes, está en `PLAN_IPA.md`; de dónde salen las letras, los audios y los fonemas, en `PLAN_DATOS.md`.
 
 ## Preguntas abiertas
 

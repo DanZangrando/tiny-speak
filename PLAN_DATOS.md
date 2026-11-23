@@ -1,0 +1,109 @@
+# Plan de datos: grafemas, fonemas y palabras habladas
+
+Revisión de `methods-evidence-reviewer` (2026-11-23), en dos partes: imágenes de letras y audio. Completa las fases F1 y F2 de `PLAN_IPA.md`. **No implementado.** Las pruebas se hicieron fuera del proyecto, en un directorio temporal.
+
+## Resumen
+
+| Qué hace falta | Principal | Respaldo | Validación externa |
+|---|---|---|---|
+| Imágenes de letras (TinyEyes) | Google Fonts: cientos de familias OFL, incluidas ~200 manuscritas con acentos, **partidas por familia** | Las fuentes del sistema actuales | Manuscrito real sólo en test: UJI Pen v2 (es), EMNIST ByClass (letras base), T-H-E (ç é ü…) |
+| Palabras habladas (TinyEars-palabras) | **Piper** (VITS) con el mismo número de voces por idioma, desde la transcripción IPA normalizada | espeak-ng con variantes de voz | MSWC (palabras recortadas de Common Voice, miles de hablantes) |
+| Fonemas con límites (TinyEars-fonemas, banco) | Cortes de las palabras de Piper con sus alineaciones por fonema | Eventos de fonema de espeak-ng (exactos, probados) | Montreal Forced Aligner sobre ~100 palabras por idioma |
+| Transcripción IPA | espeak-ng con normalización versionada | — | WikiPron, CMUdict (en), Lexique 3.83 (fr) |
+| Frecuencias para equiparar | wordfreq (Zipf igual en los tres idiomas) | — | SUBTLEX-US, Lexique, EsPal |
+| Pseudopalabras | Recombinación onset-rima **en fonemas**, sintetizadas con la misma voz | Wuggy (genera ortografía) | — |
+
+## 1. Grafemas
+
+**No hay un dataset manuscrito abierto con las 47 letras de los tres idiomas** (26 base + ñ á í ó ú ü + à â ç é è ê ë î ï ô ù û ÿ œ æ).
+
+- EMNIST: 62 clases sin acentos; c/C, o/O, s/S, etc. ambiguas por tamaño; sin id de escritor en los archivos; orientación transpuesta (verificar a ojo).
+- UJI Pen v2 (CC BY 4.0): 60 escritores × 2, con ñ á é í ó ú ü en mayúscula y minúscula; trazos en línea, rasterizan bien a 64×64. Split oficial por escritor.
+- T-H-E: ç á é í ó ú ü y a–z/A–Z, 200 participantes, sin ids de escritor visibles: sólo test.
+- RIMES, UNIPEN, Chars74K, Kaggle A–Z: sin acentos o con licencias restrictivas. IRONOFF: sin descarga encontrada.
+- Para œ æ à â è ê ë î ï ô ù û ÿ manuscritas **no hay test disponible**.
+
+**La literatura de modelos de lectura usa fuentes, no manuscrito:** Hannagan et al. 2021 (2 fuentes de train, 3 no vistas de test), Agrawal & Dehaene 2024, Testolin et al. 2017 (14 fuentes, señalan que poca variabilidad limita los rasgos). El manuscrito aparece como trabajo futuro.
+
+Propuesta:
+1. **Clase = identidad de la letra** (47 clases); mayúscula y minúscula son variantes de la misma clase. Las letras con acento son clases propias.
+2. **Google Fonts** (1961 familias; 359 manuscritas, 202 con latin-ext). Filtrar por cobertura del cmap **y** por render (la letra puede estar en el cmap y salir mal), excluir caligráficas ilegibles, estratificar por categoría (Sans, Serif, Handwriting, Mono), normalizar por bounding box a 64×64.
+3. **Split por familia** (70/15/15), con las variantes de una familia del mismo lado; aumentación después de partir.
+4. **Test manuscrito fuera de distribución** con UJI, EMNIST y T-H-E, nunca en train. Igualar grosor y escala para no medir el preprocesamiento.
+5. **No pegar acentos sobre EMNIST**: la red puede aprender la costura.
+6. **Opcional:** juntar 10–20 personas × 47 letras × 2 casos. Es lo único que da test manuscrito para el francés.
+7. Tamaño: medirlo con una curva de aprendizaje por número de familias (25/50/100/200).
+
+Encontrado en el código: `utils/visual.py` hace `letter.upper()` (hoy no hay minúsculas) y cae a DejaVu sin avisar si una fuente falla.
+
+## 2. Audio de palabras y fonemas
+
+**Piper** (OHF-Voice/piper1-gpl ≥ 1.5) acepta fonemas crudos `[[...]]` y devuelve, con `include_alignments=True`, las muestras de audio de cada fonema (resolución ≈ 11,6 ms; marcado como experimental). Eso da etiqueta y audio de la misma fuente, con voces naturales.
+
+- Voces disponibles: es 9 (es_AR daniela, es_MX claude/ald, es_ES davefx/carlfm/mls ×2, sharvard ×2); fr `fr_FR-mls` con 125 hablantes más otras 5; en `en_US-libritts_r` con 904 más vctk y otros.
+- **Igualar voces y género entre idiomas**: propuesta 9 por idioma, 7 para train y 2 retenidas para test de hablante no visto, con 5–10 versiones por voz (`noise_scale`, `length_scale`). Unas 45–90 versiones por palabra.
+- Las duraciones de VITS se validan con MFA (porcentaje de límites dentro de 20 ms).
+- Licencias: las voces son CC BY / CC BY-SA / Apache; hay que atribuirlas.
+- Instalación: `pip install "piper-tts[alignment]"` y modelos de 63–137 MB por voz. No se probó en esta PC.
+
+**espeak-ng** (ya está la biblioteca): eventos de fonema exactos, probados en 12 palabras. Los límites tienen sentido acústico (fricativas con muchos cruces por cero, nasales con pocos). Observaciones: el evento de una oclusiva cae en la explosión; hay eventos vacíos (pausas) a filtrar; las oclusivas duran 17–24 ms (hace falta duración mínima o padding); 104 variantes de timbre.
+
+**MSWC** (CC BY 4.0; en 1957 h, fr 754 h, es 349 h; clips de 1 s de Common Voice): miles de hablantes reales, pero **sólo límites de palabra**, alineados con grafemas, recortados de habla continua y con 5–21 % de errores en escucha. Para fonemas habría que correr MFA (acierta dentro de 25 ms en ~60–72 % de los fonemas). Sirve como validación natural, no como fuente principal. Descargas de 5–26 GB.
+
+Descartados como principal: MMS-TTS (no comercial, entra por letras, sin duraciones), XTTS (no comercial, sin alineación), Common Voice "Single Word" (14 palabras), MLS (sin alineación, 651 GB en inglés).
+
+Dato de la literatura: EARSHOT (Magnuson et al. 2020) entrenó con 10 voces sintéticas y 1000 palabras, y generalizó a voces no vistas sólo 33 %. El test de hablante no visto se reporta aparte.
+
+## 3. Transcripción: lo que hay que normalizar
+
+Prueba de espeak contra WikiPron (400 palabras al azar por idioma, mayormente raras):
+
+| Idioma | Error por fonema | Palabras exactas |
+|---|---|---|
+| es (es-419) | 2,0 % | 90 % |
+| fr | 9,4 % | 76 % |
+| en-us | 10,1 % | 61 % |
+
+Hay que repetirlo sobre las palabras frecuentes reales, contra Lexique y CMUdict, con una tabla de mapeo explícita. Normalizaciones nuevas que agregar a F1b:
+- es-419: la "ll" sale como dos fonemas (calle = k a j j e) y la "y" como ʝ: **j j → ʝ**. Si no, sube H(P|G) del español de forma espuria. También ɛ → e y ŋ → n.
+- fr: nj → ɲ.
+- Descartar palabras con marcas de cambio de idioma `(en)…(fr)` (préstamos).
+- Validar que ningún símbolo se trunque (el nombre del evento ocupa 8 bytes).
+
+Dialecto: daniela (es_AR) y claude (es_MX) usan `es-419`; las voces es_ES usan `es` (θ, ʎ). Si se pasa a Piper la transcripción es-419 como `[[...]]`, todas las voces dicen los mismos fonemas, pero una voz es_ES seseando hay que escucharla.
+
+## 4. Pseudopalabras
+
+Wuggy genera ortografía, y fonemizarla con espeak mete justo la ambigüedad que se quiere medir. Mejor: generar la pseudopalabra **en fonemas** (onset-rima sobre el léxico IPA de train), sintetizarla con la misma voz desde `[[fonemas]]`, y guardar la grafía aparte.
+
+## 5. Riesgos
+
+1. Distinto número de voces por idioma confunde el efecto: igualar número y género.
+2. Las voces de un modelo multivoz comparten vocoder: menos variabilidad que hablantes reales.
+3. Alineación de Piper experimental y cuantizada: validar con MFA antes de usarla.
+4. Desajuste entre la variante de la transcripción y la de la voz.
+5. Sin test manuscrito para la mayoría de los acentos franceses.
+6. Licencias: atribución de voces y fuentes; MBROLA, MMS y XTTS restringen el uso.
+
+## 6. Decisiones del usuario
+
+1. ¿Piper multivoz como principal (voz natural, alineación experimental) o espeak-ng (robótico, límites exactos)? Se puede empezar con espeak y sumar Piper cuando esté validado.
+2. ¿Autorizás instalar `piper-tts[alignment]` y bajar ~9 voces por idioma (~1–3 GB en total)?
+3. ¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después?
+4. ¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?
+5. ¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?
+6. ¿Mayúsculas y minúsculas como variantes de la misma clase?
+
+## Referencias
+
+Detalle de lo que se abrió de cada una en los informes de esta revisión; las principales:
+- Cohen et al. 2017, EMNIST, arXiv:1702.05373.
+- UJI Pen Characters v2: https://archive.ics.uci.edu/dataset/177
+- Ediboğlu Bartos et al. 2020, T-H-E: https://github.com/bartosgaye/thedataset
+- Google Fonts: https://github.com/google/fonts y https://fonts.google.com/metadata/fonts
+- Hannagan et al. 2021, PNAS 118(46) e2104779118. Agrawal & Dehaene 2024, arXiv:2403.06159. Testolin, Stoianov & Zorzi 2017, Nat Hum Behav 1:657–664. Janini et al. 2022, PLoS Comput Biol 18(9) e1010522.
+- Piper: https://github.com/OHF-Voice/piper1-gpl (`docs/ALIGNMENTS.md`) y https://huggingface.co/rhasspy/piper-voices
+- Mazumder et al. 2021, MSWC, NeurIPS Datasets & Benchmarks. https://huggingface.co/datasets/MLCommons/ml_spoken_words
+- Montreal Forced Aligner: https://montreal-forced-aligner.readthedocs.io · Rousso et al. 2024, arXiv:2406.19363.
+- Magnuson et al. 2020, EARSHOT, Cognitive Science 44:e12823.
+- WikiPron: https://github.com/CUNY-CL/wikipron · CMUdict · Lexique 3.83 · wordfreq · SUBTLEX-US · EsPal · Wuggy.
