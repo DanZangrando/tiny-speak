@@ -150,7 +150,7 @@ Decisión práctica propuesta: usar Piper para palabras **y** para cortar fonema
 
 ## 7. Decisiones del usuario
 
-1. ¿Piper multivoz como principal (voz natural, alineación experimental) o espeak-ng (robótico, límites exactos)? Se puede empezar con espeak y sumar Piper cuando esté validado.
+1. ~~¿Piper o espeak-ng?~~ **Decidido (2026-11-23): Piper para palabras y fonemas**, con la convención de oclusivas, margen de ±20 ms, duración mínima y filtro de voces. espeak-ng queda como respaldo.
 2. ~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ¿Bajamos el resto de las voces (~9 por idioma, 1–3 GB)?
 3. ¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después?
 4. ¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?

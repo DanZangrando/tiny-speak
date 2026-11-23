@@ -28,7 +28,7 @@ Redacción defendible:
 2. ¿Unidad visual = letra (la segmentación se aprende) o grafema multiletra (dado)?
 3. ¿Español con voz `es-419` (seseo, [ʝ]) o castellano `es` (θ)? No hay rioplatense con [ʃ].
 4. ¿Transcripción fonémica (alófonos β ð ɣ ɾ normalizados) o fonética?
-5. ¿espeak-ng para palabras **y** fonemas (voz robótica, una sola fuente, límites exactos) o voz natural gTTS con alineación forzada?
+5. ~~¿Fuente de audio?~~ **Decidido (2026-11-23): Piper multivoz para palabras y fonemas**, desde la transcripción IPA normalizada, con los cortes de fonema que da su alineación. Ver `PLAN_DATOS.md` §6.
 6. ¿Autorizás instalar `espeak-ng` (apt) o `phonemizer` (pip), y descargar SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict y Wuggy?
 7. ¿Vocabulario equiparado independiente por idioma (N = 300) en lugar de las traducciones de `basico_español`?
 8. ¿Cinco semillas con la cadena entera por semilla, o vías aisladas fijas?
@@ -64,7 +64,15 @@ F1e + F4 + F5 + oráculo + F7 ─> F6 comparación (idioma × variante × semill
 - F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).
 - F1e: opacidad registrada **antes de entrenar**; las predicciones se escriben con el orden medido.
 
-**F2. Audio y letras por idioma.** espeak-ng (es-419 / fr-fr / en-us) para palabras, pseudopalabras y cortes de fonema guiados por sus eventos; los cortes se hacen sobre el audio base y la aumentación va después. Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y el mapa en `data/lexicon/<lang>/units.json` (arregla el bug 8). Unidad visual = letra del idioma, con diacríticos. gTTS y `[[...]]` quedan como ramas de comparación.
+**F2. Audio y letras por idioma.** **Piper** (decidido 2026-11-23, ver `PLAN_DATOS.md` §6) para palabras, pseudopalabras y cortes de fonema:
+- Entrada: la transcripción IPA normalizada de F1b como `[[...]]`, igual para todas las voces de un idioma.
+- Voces: el mismo número por idioma y el mismo reparto de género, filtradas por calidad (ruido, duración); unas 2 retenidas para test de hablante no visto. Descartada `fr_FR-mls`.
+- Variación dentro de cada voz: `noise_scale`, `noise_w_scale` y `length_scale`, con semilla.
+- Cortes de fonema desde la alineación de Piper sobre el audio base (la aumentación va después), agrupando los puntos de código en los fonemas de espeak y sumando el acento a su vocal. Convención: la oclusiva incluye cierre y explosión. Margen de contexto de ±20 ms y duración mínima.
+- espeak-ng con eventos queda como respaldo y referencia de límites exactos; gTTS como rama de comparación.
+- Revalidar los límites con MFA (pasos de 10 ms) cuando se instale conda.
+
+Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y el mapa en `data/lexicon/<lang>/units.json` (arregla el bug 8). Unidad visual = letra del idioma, con diacríticos; imágenes de Google Fonts partidas por familia (ver `PLAN_DATOS.md` §1).
 
 **F3. Vías aisladas por idioma y semilla.** TinyEars-fonemas (cortes, con clase silencio para ε), TinyEars-palabras (todas las palabras: el niño conoce la palabra hablada) y TinyEyes. Bancos por idioma con M = 20 muestras al azar de palabras de train, guardados como artefacto de la corrida.
 
@@ -136,7 +144,7 @@ Agentes: todo lo de entrenamiento en `model-trainer` (a traer del gremio). Skill
 - `build_vocab` (config, `p_vocab`): `n_palabras` 300 (60–2000), `fraccion_val`, `fraccion_test`, `n_pseudopalabras` 50, `generador_pseudo` (recombinacion | wuggy), `smd_max` 0.1, `seed`.
 - `align_g2p` (cpu, `t_align`): `nivel_unidad` (letra | grafema), `max_fonemas_por_letra` 2 (1–3), `permitir_epsilon`, `em_iter` 50, `em_reinicios` 5, `seed`.
 - `measure_opacity` (eval, cpu, `t_opacity`): `ponderacion` (tipo, token), `estimador` (miller_madow | plugin), `bootstrap_B` 2000, `contexto_k` (0, 1, 2), `igualar_tokens`.
-- `generate_audio` suma `sintetizador` (espeak-ng | gtts), `fuente_fonema` (cortes_de_palabras | aislado_espeak), `duracion_min_ms`, `incluir_silencio`, `seed`; borra sólo `<lang>/<kind>`, no todo `data/audios/`.
+- `generate_audio` suma `sintetizador` (piper | espeak-ng | gtts; defecto piper), `voces` (lista por idioma, con `voces_test`), `variaciones_por_voz`, `noise_scale`, `noise_w_scale`, `length_scale` (rangos), `fuente_fonema` (cortes_de_palabras | aislado_espeak), `margen_ms` 20, `duracion_min_ms`, `incluir_silencio`, `seed`; borra sólo `<lang>/<kind>`, no todo `data/audios/`.
 - `train_speller` suma `blanco` (alineado | fijo), `contexto` (none | window | bilstm), `ventana_k`, `muestreo`, `criterio` 0.8, `epocas_consecutivas` 3; `epochs` pasa a ser máximo (200).
 - `train_reader` suma `speller_fuente` (S0 | S1 | oraculo | barajado | azar), `criterio`, `epocas_consecutivas`, `n_distractores_pseudo` 20.
 - `transparency` (eval): `seeds` 5, `cadena_por_semilla`, `metricas`.
@@ -236,7 +244,7 @@ Nodos nuevos:
     - {id: d_artificial, type: dato, label: "PLANIFICADO — Dificultad por nivel de H artificial y semilla", track: cuantificacion}
 ```
 
-Nodos que cambian (mismo id): `p_tts_words` (espeak-ng con eventos, por idioma en disco, con semilla), `p_tts_phon` (cortes de fonema desde palabras de train, clase silencio), `t_opacity` (H(P|G) y H(G|P), techo de Bayes, contexto, Miller–Madow, bootstrap), `t_speller` (blanco alineado, `contexto`, criterio), `t_reader` (`speller_fuente`, palabras retenidas y pseudopalabras), `t_transp` (efecto ortográfico = P2W(S0) − oráculo, análisis por ítem). `p_split`, `t_bank_ph`, `t_bank_w` y `t_concat` cambian sólo su texto: partición por palabras, bancos por idioma con M = 20 al azar, segmentación por letras desde `d_align`.
+Nodos que cambian (mismo id): `p_tts_words` y `p_tts_phon` (siguen describiendo gTTS, que es lo implementado; su control ya dice que se reemplazan por Piper), `t_opacity` (H(P|G) y H(G|P), techo de Bayes, contexto, Miller–Madow, bootstrap), `t_speller` (blanco alineado, `contexto`, criterio), `t_reader` (`speller_fuente`, palabras retenidas y pseudopalabras), `t_transp` (efecto ortográfico = P2W(S0) − oráculo, análisis por ítem). `p_split`, `t_bank_ph`, `t_bank_w` y `t_concat` cambian sólo su texto: partición por palabras, bancos por idioma con M = 20 al azar, segmentación por letras desde `d_align`.
 
 Aristas nuevas:
 

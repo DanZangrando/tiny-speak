@@ -35,7 +35,7 @@ graph:
         - {key: pitch, default: [0.7, 1.6], min: 0.5, max: 2.0}
         - {key: speed, default: [0.6, 1.29], min: 0.5, max: 2.0}
         - {key: volume, default: [0.5, 1.7], min: 0.5, max: 1.5, help: "El valor guardado (1.7) supera el máximo del slider de la página 00"}
-      control: {status: sin control, detail: "Tarea larga, red (gTTS). Sin semilla. Falta: comprobar que cada idioma usa su voz, escuchar una muestra por palabra, y guardar por idioma en la ruta."}
+      control: {status: sin control, detail: "Tarea larga, red (gTTS). Sin semilla. Falta: comprobar que cada idioma usa su voz, escuchar una muestra por palabra, y guardar por idioma en la ruta. Decidido 2026-11-23, planificado: reemplazar gTTS por Piper multivoz desde la transcripción IPA normalizada, mismo número de voces y de género por idioma, voces filtradas por ruido (fr_FR-mls descartada), 2 voces retenidas para test (PLAN_DATOS.md §6, PLAN_IPA.md F2)."}
     - {id: d_audio_w, type: dato, label: "Audio de palabras (generated_samples[idioma]) — 50 por idioma × 16 archivos", track: cuantificacion}
     - id: p_tts_phon
       type: preproceso
@@ -47,7 +47,7 @@ graph:
       params:
         - {key: num_variaciones, default: 15, min: 1, max: 15}
         - {key: phoneme_map, default: "r→rrr, s→sss, f→fff, m→mmm, n→nnn, l→lll, z→zzz", help: "utils/audio.py, igual para los tres idiomas"}
-      control: {status: sin control, detail: "gTTS lee una letra aislada: probablemente dice el nombre de la letra ('be', 'bee', 'bé'), no el fonema. A confirmar escuchando; si es así, el blanco de G2P es el nombre de la letra."}
+      control: {status: sin control, detail: "gTTS lee una letra aislada: probablemente dice el nombre de la letra ('be', 'bee', 'bé'), no el fonema. A confirmar escuchando; si es así, el blanco de G2P es el nombre de la letra. Decidido 2026-11-23, planificado: cortar los fonemas de las palabras de Piper con su alineación (misma voz que las palabras); oclusiva = cierre + explosión, margen ±20 ms, duración mínima. Piloto: límites con error mediano de 12-22 ms contra wav2vec2, cuyo piso sobre límites exactos es 27 ms; falta revalidar con MFA a 10 ms."}
     - {id: d_audio_ph, type: dato, label: "Audio de unidades (phoneme_samples[idioma])", track: cuantificacion}
     - id: p_render
       type: preproceso
