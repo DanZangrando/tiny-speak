@@ -624,7 +624,7 @@ def voices() -> dict:
     if VOICE_REGISTRY.exists():
         try:
             r = json.loads(VOICE_REGISTRY.read_text(encoding="utf-8"))
-            registry = {k: r.get(k) for k in ("fecha", "generado_por", "plan", "estado", "voices", "faltan", "genero_por_idioma_f0") if k in r}
+            registry = {k: r.get(k) for k in ("fecha", "generado_por", "plan", "estado", "voices", "genero_por_idioma_f0") if k in r}
         except ValueError as exc:
             registry = {"error": str(exc)}
     return {"index": index, "quality": quality, "quality_path": _rel(VOICES_JSON), "quality_exists": VOICES_JSON.exists(),

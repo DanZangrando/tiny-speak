@@ -160,7 +160,7 @@ Decisión práctica propuesta: usar Piper para palabras **y** para cortar fonema
 ## 7. Decisiones del usuario
 
 1. ~~¿Piper o espeak-ng?~~ **Decidido (2026-11-23): Piper para palabras y fonemas**, con la convención de oclusivas, margen de ±20 ms, duración mínima y filtro de voces. espeak-ng queda como respaldo.
-2. ~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ¿Bajamos el resto de las voces (~9 por idioma, 1–3 GB)?
+2. ~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ~~¿Bajamos el resto de las voces?~~ **Bajadas (2026-11-26)**: 6 españolas y 4 francesas más (~610 MB, md5 del índice). Pasan el filtro 6 en español y sólo 4 en francés (gilles y mls_1840 fallan por duración). Meta 6 por idioma (3 F + 3 M, 2 de test). **Pendiente:** el francés queda en 4 (2 de entrenamiento): ¿igualamos los tres idiomas a 4 o aceptamos la diferencia?
 3. ¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después?
 4. ¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?
 5. ¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?

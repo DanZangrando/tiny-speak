@@ -49,8 +49,8 @@ graph:
         - {key: fonema_mediano_max_ms, default: 160}
         - {key: fonema_p95_max_ms, default: 320}
         - {key: snr_min_db, default: 25}
-        - {key: voces_por_idioma, default: "a confirmar (6 o 9; el francés llega a 6)"}
-      control: {status: parcial, detail: "Pasan 63 de 69 voces medidas (fr_FR-mls por duración, libritts #7 por SNR). Género estimado por F0, no por metadata. Bloqueante para F3: es tiene 2 voces (F/F) y fr 2 (F/M), ninguna de test; en tiene 9 con 2 de test. Faltan descargas (decisión del usuario)."}
+        - {key: voces_por_idioma, default: "6 (3 F + 3 M, 2 de test); el francés llega a 4"}
+      control: {status: parcial, detail: "Pasan 70 de 80 voces medidas; descartadas por duración las MLS (fr y es), gilles y carlfm. Elegidas al azar con semilla: es 6 (3 F + 3 M), en 6 (3 F + 3 M), fr 4 (2 F + 2 M: todas las francesas de Piper que pasan). 2 de test por idioma (1 F + 1 M), así que fr entrena con 2 voces. Género por F0 (siwis por corpus). Decisión pendiente: igualar a 4 o aceptar la diferencia en fr."}
     - {id: d_voices, type: dato, label: "data/voices/registry.json y experiments/voices/quality.json", track: cuantificacion}
     - id: p_piper_words
       type: preproceso
@@ -77,7 +77,7 @@ graph:
         - {key: margen_ms, default: 20}
         - {key: duracion_min_ms, default: 60, help: "Valor del agente; a confirmar por el usuario"}
         - {key: incluir_silencio, default: true}
-      control: {status: parcial, detail: "Límites contra wav2vec2 en la prueba: error mediano es 15, fr 19, en 27 ms (piso del alineador 27 ms). Bloqueante para F3: clases con menos de 20 tokens de train (algunas con 0 o 1). Falta MFA y la escucha."}
+      control: {status: parcial, detail: "Corrida completa 2026-11-26 (6/4/6 voces, 5 variaciones): cortes es 39 668, fr 26 310, en 36 032; 0 errores. Límites contra wav2vec2 (120/80/120 palabras): error mediano es 17, fr 22, en 19 ms (piso del alineador 27 ms); siwis con sesgo de −27 ms. Clase más chica en voces de train: es 20, fr 10, en 20 cortes; bloqueante para F3 sigue siendo el mínimo de 20 tokens de train por clase (decisión del usuario). Falta MFA y la escucha."}
     - {id: d_audio_piper_ph, type: dato, label: "data/audios/<lang>/phonemes/ con index.tsv (sólo de palabras de train)", track: cuantificacion}
     - id: p_tts_phon
       type: preproceso
