@@ -1,6 +1,6 @@
 # Plan: fonemas IPA, blanco alineado y opacidad medida
 
-Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **Estado al 2026-11-23:** F1 implementada y corrida (vocabulario, IPA, alineación y opacidad; cifras en `PREREGISTRO.md` y nodos `t_ipa`, `t_align`, `p_vocab` y `t_opacity` en `pipeline.yaml`); F2 (audio con Piper) corrida completa el 2026-11-26 con 6 voces en español, 4 en francés y 6 en inglés, 2 de test por idioma (`data/voices/registry.json`, informes en `data/audios/<lang>/report.json`); F3–F7 sin implementar. Los demás nodos de la sección 9 se agregan a `pipeline.yaml` al implementar su fase, sin renombrar ids existentes (los usa `api/schema.py`).
+Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **Estado al 2026-11-23:** F1 implementada y corrida (vocabulario, IPA, alineación y opacidad; cifras en `PREREGISTRO.md` y nodos `t_ipa`, `t_align`, `p_vocab` y `t_opacity` en `pipeline.yaml`); F2 (audio con Piper) corrida completa el 2026-11-26 con 4 voces por idioma (2 F + 2 M), 2 de test (`data/voices/registry.json`, informes en `data/audios/<lang>/report.json`); F3–F7 sin implementar. Los demás nodos de la sección 9 se agregan a `pipeline.yaml` al implementar su fase, sin renombrar ids existentes (los usa `api/schema.py`).
 
 <!-- section:hipotesis -->
 ## 0. Dónde vive el efecto

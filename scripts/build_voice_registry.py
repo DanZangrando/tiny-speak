@@ -4,7 +4,7 @@
    SNR estimada, duración por fonema, silencio inicial, fallas de alineación y F0 mediana
    (género estimado). Umbrales en utils/piper_synth.QUALITY_THRESHOLDS.
 2. En en_US-libritts_r-medium (904 hablantes) mide una muestra al azar con semilla.
-3. Por idioma elige hasta 6 voces que pasan el filtro, con género balanceado (3 F + 3 M), al
+3. Por idioma elige 4 voces que pasan el filtro, con género balanceado (2 F + 2 M), al
    azar con semilla cuando sobran; 2 de ellas (1 F + 1 M) quedan para test de hablante no visto.
 4. Escribe experiments/voices/quality.json y data/voices/registry.json.
 
@@ -33,7 +33,7 @@ from utils.piper_synth import (  # noqa: E402
 from utils.provenance import git_info, package_versions, voice_files  # noqa: E402
 
 LIBRITTS = "en_US-libritts_r-medium"
-TARGET_PER_LANG = 6  # 3 F + 3 M; el francés no llega (ver estado)
+TARGET_PER_LANG = 4  # 2 F + 2 M: lo que permite el francés (decisión del usuario, 2026-11-26)
 TARGET_TEST = 2
 
 # Voces bajadas que no son multivoz grande: (lang, modelo, speaker_id, nombre)
@@ -109,7 +109,7 @@ def main():
         else:
             r["gender"], r["gender_source"] = r["gender_f0"], "f0_estimado"
 
-    # Selección por idioma: al azar (con semilla) entre las que pasan, hasta 3 F + 3 M;
+    # Selección por idioma: al azar (con semilla) entre las que pasan, 2 F + 2 M;
     # test = 1 F + 1 M, también al azar. fr_FR-mls sólo se midió para documentar el descarte.
     chosen = {}
     for lang in ("es", "fr", "en"):
@@ -156,7 +156,7 @@ def main():
             continue
         notes = "" if r["pass"] else "descartada por el filtro: " + "; ".join(r["reasons"])
         if r["pass"] and r["voice_id"] not in chosen:
-            notes = "pasa el filtro pero sobra para el reparto 3 F + 3 M"
+            notes = "pasa el filtro pero sobra para el reparto 2 F + 2 M"
         voices.append({
             "voice_id": r["voice_id"], "lang": r["lang"], "model": r["model"], "speaker_id": r["speaker_id"],
             "speaker_name": r["speaker_name"], "gender": r["gender"], "gender_source": r["gender_source"],
@@ -182,10 +182,9 @@ def main():
         "plan": {"voces_por_idioma": TARGET_PER_LANG, "test": TARGET_TEST,
                  "genero": "mismo reparto en los tres idiomas", "fuente": "PLAN_DATOS.md §2, PLAN_IPA.md F2"},
         "estado": {
-            "es": f"{n_lang['es']} de {TARGET_PER_LANG}. carlfm (x_low) y las dos MLS no pasan el filtro.",
-            "fr": f"{n_lang['fr']} de {TARGET_PER_LANG}: son todas las voces francesas de Piper que pasan el "
-                  "filtro (gilles, mls_1840 y fr_FR-mls fallan por duración). Con 2 de test quedan 2 de "
-                  "entrenamiento. Decisión pendiente: igualar los tres idiomas a 4, o aceptar la diferencia.",
+            "es": f"{n_lang['es']} de {TARGET_PER_LANG}. Pasan 6; carlfm (x_low) y las dos MLS no pasan el filtro.",
+            "fr": f"{n_lang['fr']} de {TARGET_PER_LANG}: todas las voces francesas de Piper que pasan el filtro "
+                  "(gilles, mls_1840 y fr_FR-mls fallan por duración). Fija la meta de los tres idiomas.",
             "en": f"{n_lang['en']} de {TARGET_PER_LANG} (libritts_r). Comparten vocoder: riesgo 2 de PLAN_DATOS.",
         },
         "voices": voices,

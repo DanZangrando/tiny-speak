@@ -2,19 +2,19 @@
  "version": 1,
  "fecha": "2026-11-26",
  "generado_por": "scripts/build_voice_registry.py",
- "commit": "8cf9dcc84faca7f52ed58ce2f17a842024bfb041",
+ "commit": "a0e30526dcedf9d9e18f28baf42a21cc76154bc3",
  "dirty": true,
  "calidad": "experiments/voices/quality.json",
  "plan": {
-  "voces_por_idioma": 6,
+  "voces_por_idioma": 4,
   "test": 2,
   "genero": "mismo reparto en los tres idiomas",
   "fuente": "PLAN_DATOS.md §2, PLAN_IPA.md F2"
  },
  "estado": {
-  "es": "6 de 6. carlfm (x_low) y las dos MLS no pasan el filtro.",
-  "fr": "4 de 6: son todas las voces francesas de Piper que pasan el filtro (gilles, mls_1840 y fr_FR-mls fallan por duración). Con 2 de test quedan 2 de entrenamiento. Decisión pendiente: igualar los tres idiomas a 4, o aceptar la diferencia.",
-  "en": "6 de 6 (libritts_r). Comparten vocoder: riesgo 2 de PLAN_DATOS."
+  "es": "4 de 4. Pasan 6; carlfm (x_low) y las dos MLS no pasan el filtro.",
+  "fr": "4 de 4: todas las voces francesas de Piper que pasan el filtro (gilles, mls_1840 y fr_FR-mls fallan por duración). Fija la meta de los tres idiomas.",
+  "en": "4 de 4 (libritts_r). Comparten vocoder: riesgo 2 de PLAN_DATOS."
  },
  "voices": [
   {
@@ -26,7 +26,7 @@
    "gender": "F",
    "gender_source": "f0_estimado",
    "f0_median_hz": 181.9,
-   "role": "train",
+   "role": "test",
    "enabled": true,
    "notes": ""
   },
@@ -38,8 +38,8 @@
    "speaker_name": "claude",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 189.4,
-   "role": "test",
+   "f0_median_hz": 187.2,
+   "role": "train",
    "enabled": true,
    "notes": ""
   },
@@ -53,8 +53,8 @@
    "gender_source": "f0_estimado",
    "f0_median_hz": 146.0,
    "role": "train",
-   "enabled": true,
-   "notes": ""
+   "enabled": false,
+   "notes": "pasa el filtro pero sobra para el reparto 2 F + 2 M"
   },
   {
    "voice_id": "es_ES-davefx-medium",
@@ -64,7 +64,7 @@
    "speaker_name": "davefx",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 113.9,
+   "f0_median_hz": 110.7,
    "role": "train",
    "enabled": true,
    "notes": ""
@@ -77,7 +77,7 @@
    "speaker_name": "sharvard_M",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 110.7,
+   "f0_median_hz": 111.3,
    "role": "test",
    "enabled": true,
    "notes": ""
@@ -90,10 +90,10 @@
    "speaker_name": "sharvard_F",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 194.9,
+   "f0_median_hz": 193.8,
    "role": "train",
-   "enabled": true,
-   "notes": ""
+   "enabled": false,
+   "notes": "pasa el filtro pero sobra para el reparto 2 F + 2 M"
   },
   {
    "voice_id": "es_ES-carlfm-x_low",
@@ -103,10 +103,10 @@
    "speaker_name": "carlfm",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 112.9,
+   "f0_median_hz": 109.4,
    "role": "train",
    "enabled": false,
-   "notes": "descartada por el filtro: fonema p95 453.6 ms > 320.0"
+   "notes": "descartada por el filtro: fonema p95 400.8 ms > 320.0"
   },
   {
    "voice_id": "es_ES-mls_10246-low",
@@ -116,10 +116,10 @@
    "speaker_name": "mls_10246",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 185.1,
+   "f0_median_hz": 182.9,
    "role": "train",
    "enabled": false,
-   "notes": "descartada por el filtro: fonema mediano 256.0 ms > 160.0; fonema p95 1206.4 ms > 320.0"
+   "notes": "descartada por el filtro: fonema mediano 288.0 ms > 160.0; fonema p95 1564.0 ms > 320.0"
   },
   {
    "voice_id": "es_ES-mls_9972-low",
@@ -129,10 +129,10 @@
    "speaker_name": "mls_9972",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 178.8,
+   "f0_median_hz": 173.7,
    "role": "train",
    "enabled": false,
-   "notes": "descartada por el filtro: fonema mediano 272.0 ms > 160.0; fonema p95 1088.0 ms > 320.0; silencio inicial largo en 25% de las palabras"
+   "notes": "descartada por el filtro: fonema mediano 288.0 ms > 160.0; fonema p95 1051.2 ms > 320.0; silencio inicial largo en 25% de las palabras"
   },
   {
    "voice_id": "fr_FR-upmc-medium#0",
@@ -142,7 +142,7 @@
    "speaker_name": "jessica",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 222.6,
+   "f0_median_hz": 217.6,
    "role": "train",
    "enabled": true,
    "notes": ""
@@ -155,7 +155,7 @@
    "speaker_name": "pierre",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 120.7,
+   "f0_median_hz": 123.5,
    "role": "train",
    "enabled": true,
    "notes": ""
@@ -168,7 +168,7 @@
    "speaker_name": "siwis",
    "gender": "F",
    "gender_source": "corpus (F0 ambigua)",
-   "f0_median_hz": 166.8,
+   "f0_median_hz": 163.9,
    "role": "test",
    "enabled": true,
    "notes": ""
@@ -181,7 +181,7 @@
    "speaker_name": "tom",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 130.1,
+   "f0_median_hz": 133.1,
    "role": "test",
    "enabled": true,
    "notes": ""
@@ -194,10 +194,10 @@
    "speaker_name": "gilles",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 83.9,
+   "f0_median_hz": 82.0,
    "role": "train",
    "enabled": false,
-   "notes": "descartada por el filtro: fonema mediano 240.0 ms > 160.0; fonema p95 1049.6 ms > 320.0; silencio inicial largo en 60% de las palabras; alineación fallida en 25%"
+   "notes": "descartada por el filtro: fonema mediano 368.0 ms > 160.0; fonema p95 1267.2 ms > 320.0; silencio inicial largo en 60% de las palabras; alineación fallida en 25%"
   },
   {
    "voice_id": "fr_FR-mls_1840-low",
@@ -207,23 +207,10 @@
    "speaker_name": "mls_1840",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 98.6,
+   "f0_median_hz": 103.9,
    "role": "train",
    "enabled": false,
-   "notes": "descartada por el filtro: fonema p95 1097.6 ms > 320.0; silencio inicial largo en 47% de las palabras; alineación fallida en 25%"
-  },
-  {
-   "voice_id": "en_US-libritts_r-medium#14",
-   "lang": "en",
-   "model": "en_US-libritts_r-medium",
-   "speaker_id": 14,
-   "speaker_name": "5712",
-   "gender": "F",
-   "gender_source": "f0_estimado",
-   "f0_median_hz": 195.5,
-   "role": "train",
-   "enabled": true,
-   "notes": ""
+   "notes": "descartada por el filtro: fonema mediano 224.0 ms > 160.0; fonema p95 704.0 ms > 320.0; silencio inicial largo en 47% de las palabras; alineación fallida en 25%"
   },
   {
    "voice_id": "en_US-libritts_r-medium#29",
@@ -233,8 +220,8 @@
    "speaker_name": "4899",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 218.8,
-   "role": "test",
+   "f0_median_hz": 229.2,
+   "role": "train",
    "enabled": true,
    "notes": ""
   },
@@ -246,21 +233,21 @@
    "speaker_name": "3540",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 129.4,
+   "f0_median_hz": 124.2,
    "role": "train",
    "enabled": true,
    "notes": ""
   },
   {
-   "voice_id": "en_US-libritts_r-medium#424",
+   "voice_id": "en_US-libritts_r-medium#373",
    "lang": "en",
    "model": "en_US-libritts_r-medium",
-   "speaker_id": 424,
-   "speaker_name": "6788",
+   "speaker_id": 373,
+   "speaker_name": "731",
    "gender": "F",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 172.7,
-   "role": "train",
+   "f0_median_hz": 188.3,
+   "role": "test",
    "enabled": true,
    "notes": ""
   },
@@ -272,20 +259,7 @@
    "speaker_name": "3654",
    "gender": "M",
    "gender_source": "f0_estimado",
-   "f0_median_hz": 106.9,
-   "role": "train",
-   "enabled": true,
-   "notes": ""
-  },
-  {
-   "voice_id": "en_US-libritts_r-medium#637",
-   "lang": "en",
-   "model": "en_US-libritts_r-medium",
-   "speaker_id": 637,
-   "speaker_name": "1322",
-   "gender": "M",
-   "gender_source": "f0_estimado",
-   "f0_median_hz": 98.0,
+   "f0_median_hz": 104.5,
    "role": "test",
    "enabled": true,
    "notes": ""
@@ -305,16 +279,16 @@
  ],
  "genero_por_idioma_f0": {
   "es": {
-   "F": 3,
-   "M": 3
+   "F": 2,
+   "M": 2
   },
   "fr": {
    "F": 2,
    "M": 2
   },
   "en": {
-   "F": 3,
-   "M": 3
+   "F": 2,
+   "M": 2
   }
  },
  "licencias": "Atribuir cada voz según su MODEL_CARD (CC BY / CC BY-SA / Apache, PLAN_DATOS §2 y §5)."
