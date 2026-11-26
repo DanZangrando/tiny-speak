@@ -40,7 +40,7 @@ Así funciona hoy, según `components/diagrams.py` (`get_reader_diagram`, `get_t
 Qué cambia con este plan, dentro del mismo esquema:
 - **Blanco del juez 1 en G2P:** el fonema que la letra tiene **en esa palabra** (alineación IPA), no un fonema fijo por letra. El juez 1 tiene que haber aprendido fonemas reales, cortados de palabras (Piper), no nombres de letras.
 - **Jueces válidos antes de juzgar:** un juez en el azar no puede comprobar nada (hoy TinyEars-palabras está en 2 %). Umbrales de la sección 5, medidos en voces y variaciones que el juez no vio. El cuaderno 02 de la versión anterior entrenaba y evaluaba a los expertos sobre el 100 % de los datos: eso no dice si el juez es confiable.
-- **El juez 2 conoce todas las palabras** (las 300), porque el niño ya conoce la palabra hablada; el speller y el lector se entrenan sólo con las de train y se prueban en las retenidas.
+- **El juez 2 conoce todas las palabras** (las 1200), porque el niño ya conoce la palabra hablada; el speller y el lector se entrenan sólo con las de train y se prueban en las retenidas.
 - **Juez independiente para evaluar (control nuevo):** el lector se entrena para que el juez 2 lo apruebe, así que medir con ese mismo juez es en parte circular: puede encontrar embeddings que el juez acepta pero que no se parecen a ninguna palabra real. Se evalúa también con:
   - un **segundo juez** del mismo tipo, entrenado con otra semilla y nunca usado en la pérdida;
   - el **centroide más cercano** en el espacio del juez (sin su clasificador).
@@ -87,7 +87,7 @@ F1e + F4 + F5 + oráculo + F7 ─> F6 comparación (idioma × variante × semill
 ```
 
 **F1. Vocabulario, IPA, alineación y opacidad (CPU).**
-- F1a: unas 3000 palabras frecuentes por idioma, una sola palabra, con tildes, sin homógrafos heterófonos.
+- F1a: unas 10 000 palabras frecuentes por idioma (eran 3000; se subió el 2026-11-26 para que el vocabulario equiparado cubra las clases de fonema), una sola palabra, con tildes, sin homógrafos heterófonos.
 - F1b: espeak-ng con separador `_`; normalización fonémica explícita y versionada (es β→b, ð→d, ɣ→g; fr `nj`→ɲ si Lexique lo confirma; en ɾ→t/d; sin acentos). Inventario `data/fonemas/phonemes_ipa.json`; el `phonemes.json` actual queda como rama de comparación.
 - F1c: alineación letra→{ε, 1, 2 fonemas} por EM propia (`utils/g2p_align.py`, ~150 líneas, con reinicios y semilla). m2m-aligner o Phonetisaurus sólo como referencia de validación. Restringida al inventario del modelo.
 - F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).
@@ -173,7 +173,7 @@ Agentes: todo lo de entrenamiento en `model-trainer` (a traer del gremio). Skill
 ## 8. Parámetros nuevos para `api/schema.py`
 
 - `transcribe_vocab` (generate, cpu, `t_ipa`): `voz_es` (es-419 | es), `voz_fr` (fr-fr | fr-BE), `voz_en` (en-us | en-gb-x-rp), `nivel` (fonemico | fonetico), `quitar_acento`.
-- `build_vocab` (config, `p_vocab`): `n_palabras` 300 (60–2000), `fraccion_val`, `fraccion_test`, `n_pseudopalabras` 50, `generador_pseudo` (recombinacion | wuggy), `smd_max` 0.1, `seed`.
+- `build_vocab` (config, `p_vocab`): `n_palabras` 1200 (60–2700; antes 300, subido el 2026-11-26 por la cobertura de clases), `fraccion_val`, `fraccion_test`, `n_pseudopalabras` 50, `generador_pseudo` (recombinacion | wuggy), `smd_max` 0.1, `seed`.
 - `align_g2p` (cpu, `t_align`): `nivel_unidad` (letra | grafema), `max_fonemas_por_letra` 2 (1–3), `permitir_epsilon`, `em_iter` 50, `em_reinicios` 5, `seed`.
 - `measure_opacity` (eval, cpu, `t_opacity`): `ponderacion` (tipo, token), `estimador` (miller_madow | plugin), `bootstrap_B` 2000, `contexto_k` (0, 1, 2), `igualar_tokens`.
 - `generate_audio` suma `sintetizador` (piper | espeak-ng | gtts; defecto piper), `voces` (lista por idioma, con `voces_test`), `variaciones_por_voz`, `noise_scale`, `noise_w_scale`, `length_scale` (rangos), `fuente_fonema` (cortes_de_palabras | aislado_espeak), `margen_ms` 20, `duracion_min_ms`, `incluir_silencio`, `seed`; borra sólo `<lang>/<kind>`, no todo `data/audios/`.

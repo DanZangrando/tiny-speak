@@ -1,26 +1,26 @@
 {
-  "n": 300,
+  "n": 1200,
   "seed": 0,
   "smd_max": 0.1,
-  "n_cells_common": 41,
-  "capacity_common": 819,
-  "swaps_tried": 348,
-  "max_abs_smd": 0.09971,
+  "n_cells_common": 67,
+  "capacity_common": 2772,
+  "swaps_tried": 991,
+  "max_abs_smd": 0.09973,
   "smd": {
     "es-fr": {
-      "n_letters": -0.08078,
-      "n_phonemes": 0.06399,
-      "zipf": 0.09971
+      "n_letters": -0.09973,
+      "n_phonemes": 0.06959,
+      "zipf": 0.09898
     },
     "es-en": {
-      "n_letters": -0.04061,
-      "n_phonemes": 0.03985,
-      "zipf": 0.00228
+      "n_letters": -0.05284,
+      "n_phonemes": 0.02984,
+      "zipf": -0.00106
     },
     "fr-en": {
-      "n_letters": 0.04087,
-      "n_phonemes": -0.02461,
-      "zipf": -0.0987
+      "n_letters": 0.04753,
+      "n_phonemes": -0.03996,
+      "zipf": -0.09922
     }
   },
   "smd_ok": true,
@@ -49,23 +49,23 @@
   ],
   "means": {
     "es": {
-      "n_letters": 6.36667,
-      "n_phonemes": 5.98333,
-      "zipf": 4.90563
+      "n_letters": 6.95833,
+      "n_phonemes": 6.60167,
+      "zipf": 4.22332
     },
     "fr": {
-      "n_letters": 6.58,
-      "n_phonemes": 5.82333,
-      "zipf": 4.851
+      "n_letters": 7.22083,
+      "n_phonemes": 6.43167,
+      "zipf": 4.16809
     },
     "en": {
-      "n_letters": 6.47,
-      "n_phonemes": 5.88333,
-      "zipf": 4.90447
+      "n_letters": 7.0925,
+      "n_phonemes": 6.5275,
+      "zipf": 4.22387
     }
   },
   "provenance": {
-    "commit": "9fb60527bb5e3548f952539f2f049ac4487b83e5",
+    "commit": "32c47fff69e60117e1ae410f0f5bf7ff8dfaef2f",
     "branch": "nextjs-migration",
     "dirty": true,
     "inputs": {
@@ -93,10 +93,10 @@
         "utils/g2p_align.py": "91e77f032964dbb1e63aba31509f60e70de7d98122c98fb02dfb78bca35df90f",
         "utils/opacity.py": "033a0641f3a944b251a5b7f0652b9a2e7556d621e7c057a7beed79ec687a732f",
         "utils/vocab_builder.py": "6e0fe85cc61db30dc56981bbe63b985b0ad9599ec59b2872126b7de81c4a28ad",
-        "scripts/build_lexicon.py": "5486f250f4a549e2a82213c834c4d3a3a25066fa1d50c962917299d43cafff25"
+        "scripts/build_lexicon.py": "75f1df87986d6f84ce6a1787a9f931f296d85921778e294e54cb5447553d64e9"
       }
     },
-    "inputs_hash": "b837499dc1dcfc2f78e31b6833cc9e633e06600fbb3e8ba1ee8d26296330eb4e",
+    "inputs_hash": "824ced0076a4966587c5f095fa6f11e8103f9371f4cf0c8954680bc31f5b2dae",
     "params": {
       "langs": [
         "es",
@@ -108,12 +108,12 @@
         "fr": "fr",
         "en": "en-us"
       },
-      "n_pool": 3000,
-      "n_vocab": 300,
+      "n_pool": 10000,
+      "n_vocab": 1200,
       "sizes": [
+        800,
         200,
-        50,
-        50
+        200
       ],
       "n_pseudo": 50,
       "smd_max": 0.1,
@@ -132,7 +132,7 @@
       "normalization_version": "1.0.0"
     }
   },
-  "created": "2026-11-23T17:25:11",
+  "created": "2026-11-26T19:03:15",
   "split_shared_forms": {
     "es": {
       "train_test": {
@@ -192,38 +192,38 @@
   "stress": {
     "es": {
       "vocab": {
-        "espeak": 300
+        "espeak": 1200
       },
       "pseudowords": {
-        "espeak": 38,
-        "regla": 12
+        "regla": 3,
+        "espeak": 47
       },
       "pct_espeak_vocab": 100.0,
-      "pct_espeak_pseudowords": 76.0,
+      "pct_espeak_pseudowords": 94.0,
       "lexicon_forms_checked": 289009
     },
     "fr": {
       "vocab": {
-        "espeak": 300
+        "espeak": 1200
       },
       "pseudowords": {
-        "espeak": 33,
-        "regla": 17
+        "regla": 21,
+        "espeak": 29
       },
       "pct_espeak_vocab": 100.0,
-      "pct_espeak_pseudowords": 66.0,
+      "pct_espeak_pseudowords": 58.0,
       "lexicon_forms_checked": 172043
     },
     "en": {
       "vocab": {
-        "espeak": 300
+        "espeak": 1200
       },
       "pseudowords": {
-        "espeak": 21,
-        "regla": 29
+        "regla": 27,
+        "espeak": 23
       },
       "pct_espeak_vocab": 100.0,
-      "pct_espeak_pseudowords": 42.0,
+      "pct_espeak_pseudowords": 46.0,
       "lexicon_forms_checked": 241501
     }
   },
@@ -236,66 +236,46 @@
   },
   "form_filter_counts": {
     "es": {
-      "nombre_propio": 68,
-      "sigla": 9,
-      "numero_romano": 3,
-      "variante_tilde": 66,
-      "homofono": 11
+      "nombre_propio": 70,
+      "sigla": 17,
+      "numero_romano": 15,
+      "variante_tilde": 292,
+      "homofono": 57
     },
     "fr": {
       "nombre_propio": 65,
-      "sigla": 8,
-      "numero_romano": 4,
-      "variante_tilde": 109,
-      "homofono": 977
+      "sigla": 23,
+      "numero_romano": 12,
+      "variante_tilde": 547,
+      "homofono": 4744
     },
     "en": {
-      "nombre_propio": 114,
-      "sigla": 19,
-      "numero_romano": 2,
+      "nombre_propio": 117,
+      "sigla": 46,
+      "numero_romano": 6,
       "variante_tilde": 0,
-      "homofono": 38
+      "homofono": 251
     }
   },
   "pseudo_preview": {
     "es": {
       "pseudo": [
         {
-          "spelling": "llisa",
+          "spelling": "dudio",
           "phonemes": [
-            "ʝ",
+            "d",
+            "u",
+            "d",
             "i",
-            "s",
-            "a"
-          ],
-          "onset": [
-            "ʝ"
-          ],
-          "rime": [
-            "i",
-            "s",
-            "a"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 1,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "grio",
-          "phonemes": [
-            "ɡ",
-            "ɾ",
-            "j",
             "o"
           ],
           "onset": [
-            "ɡ",
-            "ɾ"
+            "d"
           ],
           "rime": [
-            "j",
+            "u",
+            "d",
+            "i",
             "o"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
@@ -305,44 +285,72 @@
           "stress_detail": "mismatch"
         },
         {
-          "spelling": "llia",
+          "spelling": "temoto",
           "phonemes": [
-            "ʝ",
-            "i",
-            "a"
+            "t",
+            "e",
+            "m",
+            "o",
+            "t",
+            "o"
           ],
           "onset": [
-            "ʝ"
+            "t"
           ],
           "rime": [
-            "i",
-            "a"
+            "e",
+            "m",
+            "o",
+            "t",
+            "o"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 2,
+          "rule_consistent": true,
+          "stress_index": 3,
           "stress_source": "espeak",
           "stress_detail": "primary"
         },
         {
-          "spelling": "prarrio",
+          "spelling": "starea",
           "phonemes": [
-            "p",
-            "ɾ",
+            "s",
+            "t",
             "a",
-            "r",
-            "i",
-            "o"
+            "ɾ",
+            "e",
+            "a"
           ],
           "onset": [
-            "p",
+            "s",
+            "t"
+          ],
+          "rime": [
+            "a",
+            "ɾ",
+            "e",
+            "a"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": true,
+          "stress_index": 4,
+          "stress_source": "espeak",
+          "stress_detail": "primary"
+        },
+        {
+          "spelling": "fral",
+          "phonemes": [
+            "f",
+            "ɾ",
+            "a",
+            "l"
+          ],
+          "onset": [
+            "f",
             "ɾ"
           ],
           "rime": [
             "a",
-            "r",
-            "i",
-            "o"
+            "l"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
@@ -351,87 +359,60 @@
           "stress_detail": "primary"
         },
         {
-          "spelling": "lesimiento",
+          "spelling": "frarar",
           "phonemes": [
-            "l",
-            "e",
-            "s",
-            "i",
-            "m",
-            "j",
-            "e",
-            "n",
-            "t",
-            "o"
+            "f",
+            "ɾ",
+            "a",
+            "ɾ",
+            "a",
+            "ɾ"
           ],
           "onset": [
-            "l"
+            "f",
+            "ɾ"
           ],
           "rime": [
-            "e",
-            "s",
-            "i",
-            "m",
-            "j",
-            "e",
-            "n",
-            "t",
-            "o"
+            "a",
+            "ɾ",
+            "a",
+            "ɾ"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
-          "stress_index": 6,
+          "stress_index": 4,
           "stress_source": "espeak",
           "stress_detail": "primary"
         },
         {
-          "spelling": "orre",
+          "spelling": "peconstruir",
           "phonemes": [
+            "p",
+            "e",
+            "k",
             "o",
-            "r",
-            "e"
-          ],
-          "onset": [],
-          "rime": [
-            "o",
-            "r",
-            "e"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": true,
-          "stress_index": 0,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "chosibilidad",
-          "phonemes": [
-            "tʃ",
-            "o",
+            "n",
             "s",
+            "t",
+            "ɾ",
+            "u",
             "i",
-            "b",
-            "i",
-            "l",
-            "i",
-            "d",
-            "a",
-            "d"
+            "ɾ"
           ],
           "onset": [
-            "tʃ"
+            "p"
           ],
           "rime": [
+            "e",
+            "k",
             "o",
+            "n",
             "s",
+            "t",
+            "ɾ",
+            "u",
             "i",
-            "b",
-            "i",
-            "l",
-            "i",
-            "d",
-            "a",
-            "d"
+            "ɾ"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
@@ -440,35 +421,66 @@
           "stress_detail": "primary"
         },
         {
-          "spelling": "cigen",
+          "spelling": "cariar",
           "phonemes": [
             "k",
-            "i",
-            "ɡ",
-            "e",
-            "n"
+            "a",
+            "ɾ",
+            "j",
+            "a",
+            "ɾ"
           ],
           "onset": [
             "k"
           ],
           "rime": [
-            "i",
-            "ɡ",
-            "e",
-            "n"
+            "a",
+            "ɾ",
+            "j",
+            "a",
+            "ɾ"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 1,
-          "stress_source": "regla",
-          "stress_detail": "mismatch"
+          "rule_consistent": true,
+          "stress_index": 4,
+          "stress_source": "espeak",
+          "stress_detail": "primary"
+        },
+        {
+          "spelling": "chrucha",
+          "phonemes": [
+            "tʃ",
+            "ɾ",
+            "u",
+            "tʃ",
+            "a"
+          ],
+          "onset": [
+            "tʃ",
+            "ɾ"
+          ],
+          "rime": [
+            "u",
+            "tʃ",
+            "a"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": true,
+          "stress_index": 2,
+          "stress_source": "espeak",
+          "stress_detail": "primary"
         }
       ],
       "vocab": [
         [
-          "en",
-          "e n",
-          "e:e|n:n"
+          "que",
+          "k e",
+          "q:k|u:ε|e:e"
+        ],
+        [
+          "el",
+          "e l",
+          "e:e|l:l"
         ],
         [
           "los",
@@ -476,108 +488,99 @@
           "l:l|o:o|s:s"
         ],
         [
-          "no",
-          "n o",
-          "n:n|o:o"
+          "un",
+          "u n",
+          "u:u|n:n"
         ],
         [
-          "es",
-          "e s",
-          "e:e|s:s"
+          "por",
+          "p o ɾ",
+          "p:p|o:o|r:ɾ"
         ],
         [
-          "su",
-          "s u",
-          "s:s|u:u"
+          "del",
+          "d e l",
+          "d:d|e:e|l:l"
         ],
         [
-          "más",
-          "m a s",
-          "m:m|á:a|s:s"
+          "una",
+          "u n a",
+          "u:u|n:n|a:a"
         ],
         [
-          "mi",
-          "m i",
-          "m:m|i:i"
-        ],
-        [
-          "ya",
-          "ʝ a",
-          "y:ʝ|a:a"
+          "al",
+          "a l",
+          "a:a|l:l"
         ]
       ]
     },
     "fr": {
       "pseudo": [
         {
-          "spelling": "plérité",
+          "spelling": "csan",
           "phonemes": [
-            "p",
-            "l",
-            "e",
-            "ʁ",
-            "i",
-            "t",
-            "e"
+            "k",
+            "s",
+            "a",
+            "n"
           ],
           "onset": [
-            "p",
-            "l"
+            "k",
+            "s"
           ],
           "rime": [
-            "e",
-            "ʁ",
-            "i",
-            "t",
-            "e"
+            "a",
+            "n"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": true,
-          "stress_index": 6,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "golé",
-          "phonemes": [
-            "ʒ",
-            "o",
-            "l",
-            "e"
-          ],
-          "onset": [
-            "ʒ"
-          ],
-          "rime": [
-            "o",
-            "l",
-            "e"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": true,
-          "stress_index": 3,
+          "rule_consistent": false,
+          "stress_index": 2,
           "stress_source": "regla",
           "stress_detail": "mismatch"
         },
         {
-          "spelling": "memier",
+          "spelling": "sictim",
           "phonemes": [
-            "m",
-            "ə",
-            "m",
-            "j",
-            "ɛ",
-            "ʁ"
-          ],
-          "onset": [
+            "s",
+            "i",
+            "k",
+            "t",
+            "i",
             "m"
           ],
+          "onset": [
+            "s"
+          ],
           "rime": [
-            "ə",
-            "m",
-            "j",
-            "ɛ",
+            "i",
+            "k",
+            "t",
+            "i",
+            "m"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": false,
+          "stress_index": 4,
+          "stress_source": "espeak",
+          "stress_detail": "primary"
+        },
+        {
+          "spelling": "stroa",
+          "phonemes": [
+            "s",
+            "t",
+            "ʁ",
+            "w",
+            "a"
+          ],
+          "onset": [
+            "s",
+            "t",
             "ʁ"
+          ],
+          "rime": [
+            "w",
+            "a"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": false,
@@ -586,82 +589,18 @@
           "stress_detail": "mismatch"
         },
         {
-          "spelling": "stournalist",
-          "phonemes": [
-            "s",
-            "t",
-            "u",
-            "ʁ",
-            "n",
-            "a",
-            "l",
-            "i",
-            "s",
-            "t"
-          ],
-          "onset": [
-            "s",
-            "t"
-          ],
-          "rime": [
-            "u",
-            "ʁ",
-            "n",
-            "a",
-            "l",
-            "i",
-            "s",
-            "t"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 7,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "balgéri",
-          "phonemes": [
-            "b",
-            "a",
-            "l",
-            "ʒ",
-            "e",
-            "ʁ",
-            "i"
-          ],
-          "onset": [
-            "b"
-          ],
-          "rime": [
-            "a",
-            "l",
-            "ʒ",
-            "e",
-            "ʁ",
-            "i"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": true,
-          "stress_index": 6,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "prar",
+          "spelling": "péo",
           "phonemes": [
             "p",
-            "ʁ",
-            "a",
-            "ʁ"
+            "e",
+            "o"
           ],
           "onset": [
-            "p",
-            "ʁ"
+            "p"
           ],
           "rime": [
-            "a",
-            "ʁ"
+            "e",
+            "o"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
@@ -670,14 +609,76 @@
           "stress_detail": "primary"
         },
         {
-          "spelling": "nortif",
+          "spelling": "cédilecsion",
+          "phonemes": [
+            "k",
+            "e",
+            "d",
+            "i",
+            "l",
+            "ɛ",
+            "k",
+            "s",
+            "j",
+            "ɔ̃"
+          ],
+          "onset": [
+            "k"
+          ],
+          "rime": [
+            "e",
+            "d",
+            "i",
+            "l",
+            "ɛ",
+            "k",
+            "s",
+            "j",
+            "ɔ̃"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": false,
+          "stress_index": 9,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "chécren",
+          "phonemes": [
+            "ʃ",
+            "e",
+            "k",
+            "ʁ",
+            "ɑ̃"
+          ],
+          "onset": [
+            "ʃ"
+          ],
+          "rime": [
+            "e",
+            "k",
+            "ʁ",
+            "ɑ̃"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": false,
+          "stress_index": 4,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "normulasion",
           "phonemes": [
             "n",
             "ɔ",
             "ʁ",
-            "t",
-            "i",
-            "f"
+            "m",
+            "y",
+            "l",
+            "a",
+            "s",
+            "j",
+            "ɔ̃"
           ],
           "onset": [
             "n"
@@ -685,35 +686,51 @@
           "rime": [
             "ɔ",
             "ʁ",
+            "m",
+            "y",
+            "l",
+            "a",
+            "s",
+            "j",
+            "ɔ̃"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": true,
+          "stress_index": 9,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "cséfinitif",
+          "phonemes": [
+            "k",
+            "s",
+            "e",
+            "f",
+            "i",
+            "n",
+            "i",
+            "t",
+            "i",
+            "f"
+          ],
+          "onset": [
+            "k",
+            "s"
+          ],
+          "rime": [
+            "e",
+            "f",
+            "i",
+            "n",
+            "i",
             "t",
             "i",
             "f"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 4,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "mumé",
-          "phonemes": [
-            "m",
-            "y",
-            "m",
-            "e"
-          ],
-          "onset": [
-            "m"
-          ],
-          "rime": [
-            "y",
-            "m",
-            "e"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
-          "stress_index": 3,
+          "stress_index": 8,
           "stress_source": "espeak",
           "stress_detail": "primary"
         }
@@ -725,19 +742,19 @@
           "l:l|a:a"
         ],
         [
-          "le",
-          "l ə",
-          "l:l|e:ə"
+          "et",
+          "e",
+          "e:e|t:ε"
         ],
         [
-          "les",
-          "l e",
-          "l:l|e:ε|s:e"
+          "en",
+          "ɑ̃",
+          "e:ε|n:ɑ̃"
         ],
         [
-          "des",
-          "d e",
-          "d:d|e:ε|s:e"
+          "que",
+          "k ə",
+          "q:k|u:ε|e:ə"
         ],
         [
           "pas",
@@ -750,132 +767,170 @@
           "d:d|u:y"
         ],
         [
-          "ça",
-          "s a",
-          "ç:s|a:a"
+          "au",
+          "o",
+          "a:ε|u:o"
         ],
         [
-          "tu",
-          "t y",
-          "t:t|u:y"
+          "ce",
+          "s ə",
+          "c:s|e:ə"
         ]
       ]
     },
     "en": {
       "pseudo": [
         {
-          "spelling": "franimal",
+          "spelling": "dratesting",
           "phonemes": [
-            "f",
+            "d",
             "ɹ",
-            "æ",
-            "n",
-            "ɪ",
-            "m",
             "ə",
-            "l"
+            "t",
+            "ɛ",
+            "s",
+            "t",
+            "ɪ",
+            "ŋ"
           ],
           "onset": [
-            "f",
+            "d",
             "ɹ"
           ],
           "rime": [
-            "æ",
-            "n",
+            "ə",
+            "t",
+            "ɛ",
+            "s",
+            "t",
             "ɪ",
+            "ŋ"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": false,
+          "stress_index": 2,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "tirany",
+          "phonemes": [
+            "t",
+            "aɪ",
+            "ɹ",
+            "ə",
+            "n",
+            "i"
+          ],
+          "onset": [
+            "t"
+          ],
+          "rime": [
+            "aɪ",
+            "ɹ",
+            "ə",
+            "n",
+            "i"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": false,
+          "stress_index": 1,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "sroy",
+          "phonemes": [
+            "s",
+            "ɹ",
+            "ɔɪ"
+          ],
+          "onset": [
+            "s",
+            "ɹ"
+          ],
+          "rime": [
+            "ɔɪ"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": true,
+          "stress_index": 2,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "snyms",
+          "phonemes": [
+            "s",
+            "n",
+            "i",
             "m",
-            "ə",
-            "l"
+            "z"
+          ],
+          "onset": [
+            "s",
+            "n"
+          ],
+          "rime": [
+            "i",
+            "m",
+            "z"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
           "stress_index": 2,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
         },
         {
-          "spelling": "scoy",
+          "spelling": "fyvyas",
           "phonemes": [
-            "s",
-            "k",
-            "ɔɪ"
+            "f",
+            "i",
+            "v",
+            "i",
+            "ə",
+            "s"
           ],
           "onset": [
-            "s",
-            "k"
+            "f"
           ],
           "rime": [
-            "ɔɪ"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": true,
-          "stress_index": 2,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "bluv",
-          "phonemes": [
-            "b",
-            "l",
-            "ʌ",
-            "v"
-          ],
-          "onset": [
-            "b",
-            "l"
-          ],
-          "rime": [
-            "ʌ",
-            "v"
+            "i",
+            "v",
+            "i",
+            "ə",
+            "s"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": false,
-          "stress_index": 2,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
+          "stress_index": 1,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
         },
         {
-          "spelling": "blounsal",
+          "spelling": "chuprising",
           "phonemes": [
-            "b",
-            "l",
-            "aʊ",
-            "n",
-            "s",
-            "ə",
-            "l"
-          ],
-          "onset": [
-            "b",
-            "l"
-          ],
-          "rime": [
-            "aʊ",
-            "n",
-            "s",
-            "ə",
-            "l"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 2,
-          "stress_source": "espeak",
-          "stress_detail": "primary"
-        },
-        {
-          "spelling": "buv",
-          "phonemes": [
-            "b",
+            "tʃ",
             "ʌ",
-            "v"
+            "p",
+            "ɹ",
+            "aɪ",
+            "z",
+            "ɪ",
+            "ŋ"
           ],
           "onset": [
-            "b"
+            "tʃ"
           ],
           "rime": [
             "ʌ",
-            "v"
+            "p",
+            "ɹ",
+            "aɪ",
+            "z",
+            "ɪ",
+            "ŋ"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": false,
@@ -884,89 +939,43 @@
           "stress_detail": "primary"
         },
         {
-          "spelling": "pryl",
+          "spelling": "drer",
           "phonemes": [
-            "p",
+            "d",
             "ɹ",
-            "i",
-            "l"
+            "ɝ"
           ],
           "onset": [
-            "p",
+            "d",
+            "ɹ"
+          ],
+          "rime": [
+            "ɝ"
+          ],
+          "spelling_source": "derivada_correspondencia_mas_frecuente",
+          "rule_consistent": false,
+          "stress_index": null,
+          "stress_source": "regla",
+          "stress_detail": "mismatch"
+        },
+        {
+          "spelling": "fryt",
+          "phonemes": [
+            "f",
+            "ɹ",
+            "i",
+            "t"
+          ],
+          "onset": [
+            "f",
             "ɹ"
           ],
           "rime": [
             "i",
-            "l"
+            "t"
           ],
           "spelling_source": "derivada_correspondencia_mas_frecuente",
           "rule_consistent": true,
-          "stress_index": 2,
-          "stress_source": "regla",
-          "stress_detail": "mismatch"
-        },
-        {
-          "spelling": "scombinaion",
-          "phonemes": [
-            "s",
-            "k",
-            "ɑ",
-            "m",
-            "b",
-            "ɪ",
-            "n",
-            "eɪ",
-            "ʃ",
-            "ə",
-            "n"
-          ],
-          "onset": [
-            "s",
-            "k"
-          ],
-          "rime": [
-            "ɑ",
-            "m",
-            "b",
-            "ɪ",
-            "n",
-            "eɪ",
-            "ʃ",
-            "ə",
-            "n"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
-          "stress_index": 2,
-          "stress_source": "regla",
-          "stress_detail": "mismatch"
-        },
-        {
-          "spelling": "stistacs",
-          "phonemes": [
-            "s",
-            "t",
-            "ɪ",
-            "s",
-            "t",
-            "eɪ",
-            "k",
-            "s"
-          ],
-          "onset": [
-            "s",
-            "t"
-          ],
-          "rime": [
-            "ɪ",
-            "s",
-            "t",
-            "eɪ",
-            "k",
-            "s"
-          ],
-          "spelling_source": "derivada_correspondencia_mas_frecuente",
-          "rule_consistent": false,
           "stress_index": 2,
           "stress_source": "regla",
           "stress_detail": "mismatch"
@@ -974,9 +983,19 @@
       ],
       "vocab": [
         [
-          "of",
-          "ʌ v",
-          "o:ε|f:ʌ+v"
+          "to",
+          "t u",
+          "t:t|o:u"
+        ],
+        [
+          "and",
+          "æ n d",
+          "a:æ|n:n|d:d"
+        ],
+        [
+          "in",
+          "ɪ n",
+          "i:ɪ|n:n"
         ],
         [
           "you",
@@ -984,34 +1003,24 @@
           "y:ε|o:ε|u:j+u"
         ],
         [
-          "as",
-          "æ z",
-          "a:æ|s:z"
+          "was",
+          "w ʌ z",
+          "w:w|a:ʌ|s:z"
+        ],
+        [
+          "be",
+          "b i",
+          "b:b|e:i"
+        ],
+        [
+          "are",
+          "ɑ ɹ",
+          "a:ɑ|r:ɹ|e:ε"
         ],
         [
           "at",
           "æ t",
           "a:æ|t:t"
-        ],
-        [
-          "he",
-          "h i",
-          "h:h|e:i"
-        ],
-        [
-          "not",
-          "n ɑ t",
-          "n:n|o:ɑ|t:t"
-        ],
-        [
-          "his",
-          "h ɪ z",
-          "h:h|i:ɪ|s:z"
-        ],
-        [
-          "me",
-          "m i",
-          "m:m|e:i"
         ]
       ]
     }
