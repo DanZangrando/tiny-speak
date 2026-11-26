@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { norm, SECTIONS, sectionOf } from "./routes";
 
-/** Barra principal: seis secciones, en el orden en que se entiende el proyecto. */
+/** Barra principal: siete secciones, en el orden en que se entiende el proyecto. */
 export function MainNav() {
   const path = norm(usePathname() || "/");
   const current = sectionOf(path);

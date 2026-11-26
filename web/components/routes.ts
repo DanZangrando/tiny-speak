@@ -1,11 +1,12 @@
-// Navegación en el orden en que se entiende el proyecto: qué se pregunta, cómo
-// se responde, con qué datos, cómo se entrena, qué da y dónde está. Sólo rótulos:
+// Navegación en el orden en que se entiende el proyecto: qué se pregunta, con qué
+// teoría, cómo se responde, con qué datos, cómo se entrena, qué da y dónde está. Sólo rótulos:
 // el contenido de cada sección sale de la API (documentos del proyecto).
 export type NavItem = { href: string; label: string };
 export type Section = { key: string; href: string; label: string; color: string; items: NavItem[] };
 
 export const SECTIONS: Section[] = [
   { key: "proyecto", href: "/", label: "Proyecto", color: "var(--fg)", items: [] },
+  { key: "tesis", href: "/tesis/", label: "Tesis", color: "var(--ink)", items: [] },
   {
     key: "metodo",
     href: "/metodo/",
@@ -25,6 +26,8 @@ export const SECTIONS: Section[] = [
       { href: "/datos/", label: "Resumen" },
       { href: "/datos/letras/", label: "Letras" },
       { href: "/datos/audio/", label: "Audio" },
+      { href: "/datos/diccionario/", label: "Diccionario y voces" },
+      { href: "/datos/fonemas/", label: "Fonemas" },
       { href: "/datos/vocabulario/", label: "Vocabulario y opacidad" },
     ],
   },

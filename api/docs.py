@@ -21,6 +21,8 @@ DOCS: dict[str, Path] = {
     "plan_datos": REPO / "PLAN_DATOS.md",
     "migracion": REPO / "MIGRACION.md",
     "preregistro": REPO / "PREREGISTRO.md",
+    "tesis": REPO / "TESIS.md",
+    "fonemas": REPO / "FONEMAS.md",
 }
 
 # Respaldo si un documento pierde la marca: prefijo del título
@@ -248,6 +250,16 @@ def section(doc: str, key: str) -> dict | None:
         j += 1
     return {"doc": doc, "file": DOCS[doc].name, "key": key, "title": head["title"],
             "blocks": parse_blocks(head["lines"]), "children": children}
+
+
+def full(doc: str) -> dict | None:
+    """Documento entero: título, introducción y cada sección marcada con sus subsecciones."""
+    text = read_doc(doc)
+    if text is None:
+        return None
+    keys = [s["key"] for s in _sections(text) if s["key"] and s["key"] != "_intro" and s["level"] == 2]
+    return {"doc": doc, "file": DOCS[doc].name, "title": doc_title(doc), "intro": doc_intro(doc),
+            "sections": [section(doc, k) for k in keys]}
 
 
 def all_sections(doc: str) -> list[dict]:

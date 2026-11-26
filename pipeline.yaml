@@ -286,7 +286,7 @@ graph:
         - {key: n_pseudopalabras, default: 50, min: 0, max: 500}
         - {key: smd_max, default: 0.1}
         - {key: seed, default: 0}
-      control: {status: parcial, detail: "N = 1200 por idioma (800/200/200) desde un pool de 10 000; capacidad común de las celdas 2772. SMD máximo < 0,1 entre idiomas en n_letras, n_fonemas y Zipf. Sin homófonos ni formas compartidas entre particiones. Clases con ≥ 20 tokens de train: es 23/24, fr 28/34, en 34/41 (antes 18/24, 19/31, 19/39). Quedan por debajo: es ɲ (11); fr ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16); en ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16). Subir N no las resuelve (a N = 2100 siguen 1/5/5): decisión pendiente sobre las restantes."}
+      control: {status: parcial, detail: "N = 1200 por idioma (800/200/200) desde un pool de 10 000; capacidad común de las celdas 2772. SMD máximo < 0,1 entre idiomas en n_letras, n_fonemas y Zipf. Sin homófonos ni formas compartidas entre particiones. Clases con ≥ 20 tokens de train: es 23/24, fr 28/34, en 34/41 (antes 18/24, 19/31, 19/39). Quedan por debajo: es ɲ (11); fr ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16); en ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16). Subir N no las resuelve (a N = 2100 siguen 1/5/5). Causa principal: equiparar a la vez letras y fonemas lleva la diferencia letras − fonemas a valores parecidos (pool → vocabulario: es 0,10 → 0,36, fr 1,78 → 0,79, en 0,97 → 0,56) y deja afuera los dígrafos (fr ʃ, u, ɲ; en ð, θ). Decisión pendiente: equiparar sólo por fonemas y Zipf (PLAN_IPA §1, 12; FONEMAS.md §4)."}
     - {id: d_vocab, type: dato, label: "data/lexicon/<lang>/vocab.tsv (split por palabra) y pseudowords.tsv", track: cuantificacion}
     - id: t_opacity
       type: herramienta

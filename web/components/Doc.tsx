@@ -1,16 +1,17 @@
 // Dibuja texto de los documentos del proyecto tal como lo entrega la API
-// (api/docs.py): párrafos, listas, tablas y código, con **negrita**, `código`
-// y ~~tachado~~ en línea. No agrega contenido propio.
+// (api/docs.py): párrafos, listas, tablas y código, con **negrita**, *cursiva*,
+// `código` y ~~tachado~~ en línea. No agrega contenido propio.
 import type { Json } from "./api";
 
 export function Inline({ text }: { text: string | null | undefined }) {
   if (!text) return null;
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~)/g);
+  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~|\*[^*\s][^*]*\*)/g);
   return (
     <>
       {parts.map((p, i) => {
         if (p.startsWith("**") && p.endsWith("**") && p.length > 4) return <strong key={i}>{p.slice(2, -2)}</strong>;
         if (p.startsWith("`") && p.endsWith("`") && p.length > 2) return <code key={i}>{p.slice(1, -1)}</code>;
+        if (p.startsWith("*") && p.endsWith("*") && p.length > 2) return <em key={i}>{p.slice(1, -1)}</em>;
         if (p.startsWith("~~") && p.endsWith("~~") && p.length > 4)
           return (
             <s key={i} className="text-muted">

@@ -169,8 +169,9 @@ def resolve_sample(sample_id: str) -> Path:
     return path
 
 
-def audio_preview_png(path: Path, view: str) -> bytes:
-    """Forma de onda o espectrograma mel, calculado en Python con librosa."""
+def audio_preview_png(path: Path, view: str, marks: list[tuple[float, float, str]] | None = None) -> bytes:
+    """Forma de onda o espectrograma mel, calculado en Python con librosa. `marks`: segmentos
+    (inicio_ms, fin_ms, rótulo) que se dibujan encima, p. ej. los cortes de fonema de una palabra."""
     import librosa
     import librosa.display
     import matplotlib
@@ -184,11 +185,16 @@ def audio_preview_png(path: Path, view: str) -> bytes:
     y, sr = librosa.load(str(path), sr=AUDIO_SR)
     fig, ax = plt.subplots(figsize=(6, 2.2), dpi=110)
     if view == "mel":
-        S = librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=sr, n_mels=64), ref=np.max)
-        img = librosa.display.specshow(S, sr=sr, x_axis="time", y_axis="mel", ax=ax, cmap="magma")
+        S = librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=sr, n_mels=64, hop_length=128), ref=np.max)
+        img = librosa.display.specshow(S, sr=sr, hop_length=128, x_axis="time", y_axis="mel", ax=ax, cmap="magma")
         fig.colorbar(img, ax=ax, format="%+2.0f dB")
     else:
         librosa.display.waveshow(y, sr=sr, ax=ax, color="#e8743b")
+    for i, (start, end, label) in enumerate(marks or []):
+        ax.axvspan(start / 1000, end / 1000, color="#1f8a70" if i % 2 else "#2b3a8c", alpha=0.18, lw=0)
+        ax.axvline(start / 1000, color="white" if view == "mel" else "#2b3a8c", lw=0.8)
+        ax.text((start + end) / 2000, 0.98, label, transform=ax.get_xaxis_transform(), ha="center", va="top",
+                fontsize=11, color="white" if view == "mel" else "#2b3a8c", fontweight="bold")
     ax.set_xlabel("tiempo (s)")
     fig.tight_layout()
     buf = io.BytesIO()

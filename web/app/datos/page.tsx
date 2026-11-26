@@ -56,6 +56,12 @@ export default function DatosPage() {
         <LinkCard href="/datos/vocabulario/" title="Vocabulario y opacidad" color="var(--lexicon)" n={3}>
           Vocabulario equiparado por idioma y H(fonema | letra) medida.
         </LinkCard>
+        <LinkCard href="/datos/diccionario/" title="Diccionario y voces" color="var(--sound)">
+          Cada palabra con su IPA, su alineación y su audio en todas las voces y variaciones.
+        </LinkCard>
+        <LinkCard href="/datos/fonemas/" title="Fonemas" color="var(--sound)">
+          El inventario de cada idioma: cómo se escribe cada fonema, cuántos ejemplos tiene y sus cortes.
+        </LinkCard>
       </section>
 
       {data.resumen ? (

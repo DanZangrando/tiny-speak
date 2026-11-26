@@ -1530,6 +1530,48 @@
     }
    }
   },
+  "/api/docs/{doc}": {
+   "get": {
+    "summary": "Docs Full",
+    "description": "Documento entero (TESIS.md, FONEMAS.md…) en bloques, para leerlo en la app.",
+    "operationId": "docs_full_api_docs__doc__get",
+    "parameters": [
+     {
+      "name": "doc",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Doc"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Docs Full Api Docs  Doc  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/docs/{doc}/{key}": {
    "get": {
     "summary": "Docs Section",
@@ -1825,6 +1867,463 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Data Voices Api Data Voices Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/lexicon/{lang}": {
+   "get": {
+    "summary": "Lexicon Dictionary",
+    "description": "Diccionario: grafía, IPA, alineación letra → fonemas, partición y cantidad de audios.",
+    "operationId": "lexicon_dictionary_api_lexicon__lang__get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords"
+       ],
+       "type": "string",
+       "default": "words",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "split",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Split"
+      }
+     },
+     {
+      "name": "phoneme",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Phoneme"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 500,
+       "minimum": 1,
+       "default": 60,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Lexicon Dictionary Api Lexicon  Lang  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/lexicon/{lang}/entry/{unit_id}": {
+   "get": {
+    "summary": "Lexicon Entry",
+    "description": "Una entrada con todas sus muestras por voz y variación, y sus cortes de fonema.",
+    "operationId": "lexicon_entry_api_lexicon__lang__entry__unit_id__get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "unit_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Unit Id"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords"
+       ],
+       "type": "string",
+       "default": "words",
+       "title": "Kind"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Lexicon Entry Api Lexicon  Lang  Entry  Unit Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/phonemes/{lang}": {
+   "get": {
+    "summary": "Phoneme Inventory",
+    "description": "Inventario de fonemas: conteos, clase, cómo se escribe cada uno, ejemplos y cortes.",
+    "operationId": "phoneme_inventory_api_phonemes__lang__get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Phoneme Inventory Api Phonemes  Lang  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/phonemes/{lang}/samples": {
+   "get": {
+    "summary": "Phoneme Samples",
+    "operationId": "phoneme_samples_api_phonemes__lang__samples_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "label",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Label"
+      }
+     },
+     {
+      "name": "voice_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Voice Id"
+      }
+     },
+     {
+      "name": "per_voice",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 20,
+       "minimum": 1,
+       "default": 4,
+       "title": "Per Voice"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Phoneme Samples Api Phonemes  Lang  Samples Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audio/piper": {
+   "get": {
+    "summary": "Piper Audio",
+    "operationId": "piper_audio_api_audio_piper_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords",
+        "phonemes"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "file",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "File"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audio/piper/preview": {
+   "get": {
+    "summary": "Piper Audio Preview",
+    "description": "Espectrograma o forma de onda; con `marks`, los cortes de fonema de la palabra encima.",
+    "operationId": "piper_audio_preview_api_audio_piper_preview_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords",
+        "phonemes"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "file",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "File"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "waveform",
+        "mel"
+       ],
+       "type": "string",
+       "default": "mel",
+       "title": "View"
+      }
+     },
+     {
+      "name": "marks",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Marks"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }

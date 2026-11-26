@@ -22,6 +22,9 @@ Con `output: "export"` no hay rutas dinámicas: idioma, modelo y corrida van en 
 | `/resultados/modelos` | 08 | `GET /api/models`, `GET /api/results/*` | no |
 | `/resultados/transparencia` | 08 + `experiments/` (legado) | `GET /api/results/transparency` | planificado |
 | `/corridas` | nuevo: cola y procedencia (`?id=`) | `GET /api/runs`, `GET /api/runs/{id}`, `GET /api/runs/{id}/history`, `POST /api/runs/{id}/cancel`, `POST /api/models/promote` | no |
+| `/datos/diccionario` | nuevo: diccionario con el audio de Piper (`?lang=&id=&kind=&ph=`) | `GET /api/lexicon/{lang}`, `GET /api/lexicon/{lang}/entry/{id}`, `GET /api/audio/piper`, `GET /api/audio/piper/preview?marks=` | no |
+| `/datos/fonemas` | nuevo: inventario de fonemas y `FONEMAS.md` | `GET /api/phonemes/{lang}`, `GET /api/phonemes/{lang}/samples`, `GET /api/docs/fonemas` | no |
+| `/tesis` | nuevo: marco teórico (`TESIS.md`) | `GET /api/docs/tesis` | no |
 
 Las pestañas de 03 a 07 (entrenar, resultados, laboratorio, arquitectura) son secciones de una misma ruta, dibujadas desde `/api/steps`.
 

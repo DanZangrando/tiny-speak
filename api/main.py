@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from api import config_store, data, docs, pipeline_info, project, results, runs, schema
+from api import config_store, data, docs, lexicon, pipeline_info, project, results, runs, schema
 from api.paths import WEB_OUT
 from api.states import (CONTROL_STATES, DATA_STATES, JUDGE_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, PHASE_STATES,
                         RUN_STATES)
@@ -482,6 +482,15 @@ def project_decisions() -> dict:
     return project.decisions()
 
 
+@app.get("/api/docs/{doc}")
+def docs_full(doc: str) -> dict:
+    """Documento entero (TESIS.md, FONEMAS.md…) en bloques, para leerlo en la app."""
+    d = docs.full(doc) if doc in docs.DOCS else None
+    if not d:
+        raise _not_found(f"Documento desconocido: {doc}")
+    return d
+
+
 @app.get("/api/docs/{doc}/{key}")
 def docs_section(doc: str, key: str) -> dict:
     if doc not in docs.DOCS:
@@ -546,6 +555,71 @@ def data_opacity_letters(lang: str) -> dict:
 def data_voices() -> dict:
     """Audio Piper por idioma (index.tsv) y calidad de voces, o pendiente."""
     return project.voices()
+
+
+# ---------------------------------------------------------------------------
+# Diccionario y audio de Piper (F1 + F2)
+# ---------------------------------------------------------------------------
+
+LexKind = Literal["words", "pseudowords"]
+AudioKind = Literal["words", "pseudowords", "phonemes"]
+
+
+@app.get("/api/lexicon/{lang}")
+def lexicon_dictionary(lang: str, kind: LexKind = "words", q: str | None = None, split: str | None = None,
+                       phoneme: str | None = None, limit: int = Query(60, ge=1, le=500), offset: int = Query(0, ge=0)) -> dict:
+    """Diccionario: grafía, IPA, alineación letra → fonemas, partición y cantidad de audios."""
+    try:
+        return lexicon.dictionary(lang, kind, q, split, phoneme, limit, offset)
+    except KeyError:
+        raise _not_found(f"Idioma desconocido: {lang}") from None
+
+
+@app.get("/api/lexicon/{lang}/entry/{unit_id}")
+def lexicon_entry(lang: str, unit_id: str, kind: LexKind = "words") -> dict:
+    """Una entrada con todas sus muestras por voz y variación, y sus cortes de fonema."""
+    try:
+        return lexicon.entry(lang, kind, unit_id)
+    except KeyError:
+        raise _not_found(f"No existe {unit_id} en {lang}") from None
+
+
+@app.get("/api/phonemes/{lang}")
+def phoneme_inventory(lang: str) -> dict:
+    """Inventario de fonemas: conteos, clase, cómo se escribe cada uno, ejemplos y cortes."""
+    try:
+        return lexicon.inventory(lang)
+    except KeyError:
+        raise _not_found(f"Idioma desconocido: {lang}") from None
+
+
+@app.get("/api/phonemes/{lang}/samples")
+def phoneme_samples(lang: str, label: str, voice_id: str | None = None, per_voice: int = Query(4, ge=1, le=20)) -> dict:
+    try:
+        return lexicon.phoneme_samples(lang, label, voice_id, per_voice)
+    except KeyError:
+        raise _not_found(f"Idioma desconocido: {lang}") from None
+
+
+def _piper_file(lang: str, kind: str, file: str):
+    try:
+        return lexicon.audio_path(lang, kind, file)
+    except KeyError:
+        raise _not_found("Audio inexistente") from None
+
+
+@app.get("/api/audio/piper")
+def piper_audio(lang: str, kind: AudioKind, file: str) -> FileResponse:
+    return FileResponse(_piper_file(lang, kind, file), media_type="audio/wav")
+
+
+@app.get("/api/audio/piper/preview")
+def piper_audio_preview(lang: str, kind: AudioKind, file: str, view: Literal["waveform", "mel"] = "mel",
+                        marks: bool = False) -> Response:
+    """Espectrograma o forma de onda; con `marks`, los cortes de fonema de la palabra encima."""
+    path = _piper_file(lang, kind, file)
+    return Response(data.audio_preview_png(path, view, lexicon.word_marks(lang, kind, file) if marks else None),
+                    media_type="image/png")
 
 
 # ---------------------------------------------------------------------------

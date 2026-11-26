@@ -47,6 +47,11 @@ def generate_audio(ctx: Ctx) -> dict:
     rangos = {"pitch": list(p["pitch"]), "speed": list(p["speed"]), "volume": list(p["volume"])}
 
     target = DATA / "audios"
+    piper = sorted(target.glob("*/*/index.tsv"))
+    if piper:
+        # El audio de Piper (F2) vive en data/audios/<lang>/<kind>/; el gTTS lo borraría entero.
+        raise RuntimeError(f"data/audios tiene el audio de Piper ({len(piper)} índices): el generador gTTS no lo pisa. "
+                           "Se regenera con scripts/generate_audio_piper.py.")
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True, exist_ok=True)

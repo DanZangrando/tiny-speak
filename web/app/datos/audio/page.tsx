@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Loading, useAppData } from "@/components/AppData";
 import { apiGet, qs, type Json } from "@/components/api";
@@ -419,6 +420,11 @@ export default function AudioPage() {
 
       <section>
         <SectionTitle n={3} title="Voces de Piper y audio del experimento (F2)" />
+        <Card accent="var(--sound)" className="mb-4">
+          <p className="text-sm">
+            Para escuchar el audio del experimento palabra por palabra, voz por voz y fonema por fonema: <Link className="underline" href="/datos/diccionario/">Diccionario y voces</Link> y <Link className="underline" href="/datos/fonemas/">Fonemas</Link>.
+          </p>
+        </Card>
         <PiperData />
       </section>
 
@@ -430,7 +436,7 @@ export default function AudioPage() {
           <div className="mt-3 space-y-4">
             <Explorer />
             <Notice tone="warn">
-              Usa la red (gTTS), tarda y <strong>borra data/audios/</strong> antes de empezar. No arranca mientras haya un entrenamiento corriendo.
+              Usa la red (gTTS) y tarda. No arranca si <code>data/audios/</code> tiene el audio de Piper (lo borraría), ni mientras haya un entrenamiento corriendo.
             </Notice>
             <StepRunner step={step} accent="var(--sound)" onLaunched={reload} />
             <h3 className="font-semibold">Generaciones</h3>
