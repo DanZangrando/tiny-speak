@@ -169,11 +169,20 @@ def _outputs(ckpt_path: str, ctx: Ctx) -> dict:
 
 
 def train_ears(ctx: Ctx, use_phonemes: bool) -> dict:
-    from training.runner import train_listener
+    """Juez de fonemas o de palabras con el audio de Piper (F2). Se evalúa en test con las voces
+    que no escuchó y deja judge_gate.json y test_report.json junto al checkpoint."""
+    from training.runner import train_judge
 
-    conf = _train_config(ctx, use_phonemes=use_phonemes)
-    path, _ = train_listener(ctx.status["language"], conf, **_common(ctx))
-    return _outputs(path, ctx)
+    conf = _train_config(ctx)
+    path, _ = train_judge(ctx.status["language"], "phonemes" if use_phonemes else "words", conf, **_common(ctx))
+    out = _outputs(path, ctx)
+    ck = Path(path).resolve()
+    for key, name in (("judge_gate", "judge_gate.json"), ("test_report", "test_report.json")):
+        f = ck.parent / name
+        if f.exists():
+            out[key] = str(f.relative_to(REPO)) if f.is_relative_to(REPO) else str(f)
+    out["eval_split"] = "test"
+    return out
 
 
 def train_eyes(ctx: Ctx) -> dict:

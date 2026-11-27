@@ -56,11 +56,13 @@ class TinyEarsLightning(pl.LightningModule):
     def forward(self, waveforms: List[torch.Tensor]) -> torch.Tensor:
         # TinyEars espera (B, T)
         # Si viene lista de tensores, padear
+        lengths = None
         if isinstance(waveforms, list):
             from torch.nn.utils.rnn import pad_sequence
+            lengths = torch.tensor([w.shape[-1] for w in waveforms], device=self.device)
             waveforms = pad_sequence(waveforms, batch_first=True).to(self.device)
-            
-        logits, _ = self.model(waveforms)
+
+        logits, _ = self.model(waveforms, lengths)
         return logits
 
     # ------------------------------------------------------------------
@@ -74,6 +76,7 @@ class TinyEarsLightning(pl.LightningModule):
         loss = F.cross_entropy(logits, labels)
 
         metrics = self._compute_topk(logits, labels)
+        bs = labels.size(0)
         self.log(
             f"{stage}_loss",
             loss,
@@ -81,6 +84,7 @@ class TinyEarsLightning(pl.LightningModule):
             sync_dist=True,
             on_step=False,
             on_epoch=True,
+            batch_size=bs,
         )
         for k, acc in metrics.items():
             self.log(
@@ -90,10 +94,11 @@ class TinyEarsLightning(pl.LightningModule):
                 sync_dist=True,
                 on_step=False,
                 on_epoch=True,
+                batch_size=bs,
             )
             # Alias genérico para la interfaz
             if k == 1:
-                self.log(f"{stage}_acc", acc, on_step=False, on_epoch=True, sync_dist=True)
+                self.log(f"{stage}_acc", acc, on_step=False, on_epoch=True, sync_dist=True, batch_size=bs)
 
         if stage in {"val", "test"}:
             buffer = self._validation_buffer if stage == "val" else self._test_buffer

@@ -174,16 +174,18 @@ STEPS: list[Step] = [
         id="train_ears_phonemes", node_id="t_ears_ph", label="TinyEars-fonemas · juez 1", group="via-auditiva", route="/entrenamiento/juez-fonemas",
         kind="train", long=True, queue="gpu", model_type="tiny_ears_phonemes", primary_metric="val_top1", metric_scale=100.0,
         nodes=["d_ears_ph", "t_bank_ph"],
-        description="Espectrograma mel de un fonema → fonema. Se entrena primero con audio real y se congela: juzga los fonemas que imagina TinySpeller, "
-                    "y su espacio oculto es donde viven esos fonemas imaginados. Hoy sus clases son las unidades del inventario (grafemas leídos por gTTS), no fonemas IPA.",
+        description="Espectrograma mel de un fonema → fonema. Se entrena con los cortes de Piper (fonemas IPA de palabras de train, más el pool "
+                    "para las clases chicas) y se congela: juzga los fonemas que imagina TinySpeller, y su espacio oculto es donde viven esos fonemas "
+                    "imaginados. Se evalúa una vez en test, con 2 voces que nunca escuchó: pasa si κ ≥ 0,8 (judge_gate.json).",
         params=_training_params("tiny_ears_phonemes", "pages/03", 50, 16, 1e-3) + _ears_arch("tiny_ears_phonemes", "pages/03"),
     ),
     Step(
         id="train_ears_words", node_id="t_ears_w", label="TinyEars-palabras · juez 2", group="via-auditiva", route="/entrenamiento/juez-palabras",
         kind="train", long=True, queue="gpu", model_type="tiny_ears_words", primary_metric="val_top1", metric_scale=100.0,
         nodes=["d_ears_w", "t_bank_w"],
-        description="Espectrograma mel de una palabra hablada → palabra. Se entrena primero con audio real y se congela: juzga la imagen auditiva "
-                    "de la palabra que arma TinyReader. Tiene que conocer todas las palabras, porque el niño ya conoce la palabra hablada.",
+        description="Espectrograma mel de una palabra hablada → palabra. Se entrena con el audio de Piper y se congela: juzga la imagen auditiva "
+                    "de la palabra que arma TinyReader. Conoce las 1200 palabras, porque el niño ya conoce la palabra hablada. Se evalúa una vez en test, "
+                    "con 2 voces que nunca escuchó: pasa con exactitud ≥ 90 % (judge_gate.json).",
         params=_training_params("tiny_ears_words", "pages/04", 50, 16, 1e-3) + _ears_arch("tiny_ears_words", "pages/04"),
     ),
     Step(

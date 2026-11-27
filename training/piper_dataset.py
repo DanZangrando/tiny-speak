@@ -1,0 +1,217 @@
+"""Datos de los jueces (TinyEars) desde el audio de Piper de F2.
+
+Lee los índices de ``data/audios/<lang>/<kind>/index.tsv`` (utils/audio_store) y arma las
+particiones de cada juez, sin mezclar idiomas:
+
+- **Juez 1 (fonemas):** cortes de ``phonemes/`` (palabras de train del vocabulario) más los de
+  ``phonemes_pool/`` (palabras del pool que completan las clases chicas, FONEMAS.md §5). Clases:
+  los fonemas que aparecen, más ``sil`` (silencio inicial y final) si está.
+- **Juez 2 (palabras):** muestras de ``words/``. Clases: las 1200 palabras del vocabulario, todas
+  (el niño ya conoce la palabra hablada, PLAN_IPA §0b).
+
+Particiones, iguales para los dos jueces:
+
+- ``test``: las voces con ``voice_role = test`` del registro. El juez nunca las escucha al
+  entrenar; la compuerta del juez se mide acá (training/judge_gate.py).
+- ``val``: la variación ``val_variation`` (por defecto la última, v04) de las voces de train. Sólo
+  para elegir el checkpoint; comparte palabras y voces con train, así que no dice nada de
+  generalización.
+- ``train``: el resto de las variaciones de las voces de train.
+
+La partición es determinista (no depende de la semilla): la semilla sólo cambia el
+entrenamiento, así que dos réplicas comparan el mismo problema.
+"""
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader, Dataset, Sampler
+
+from utils.audio import AUDIO_SR
+
+ROOT = Path(__file__).resolve().parents[1]
+AUDIO_ROOT = ROOT / "data" / "audios"
+LEXICON_ROOT = ROOT / "data" / "lexicon"
+JUDGE_KINDS = {"phonemes": ("phonemes", "phonemes_pool"), "words": ("words",)}
+SPLITS = ("train", "val", "test")
+
+
+@dataclass(frozen=True)
+class Item:
+    path: str
+    label: str
+    voice_id: str
+    voice_role: str
+    variation: int
+    unit_id: str
+    source: str  # palabra de la que sale (cortes) o la palabra misma
+    dur_ms: float = 0.0
+
+
+def _read_index(path: Path) -> List[dict]:
+    with path.open(encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+
+def _variation(row: dict) -> int:
+    try:
+        return int(json.loads(row.get("params") or "{}").get("k", 0))
+    except ValueError:
+        return 0
+
+
+def judge_items(lang: str, judge: str, root: Path | str = AUDIO_ROOT, *, include_pool: bool = True) -> List[Item]:
+    """Todas las muestras de un juez en un idioma, con su voz, su rol y su variación."""
+    if judge not in JUDGE_KINDS:
+        raise ValueError(f"juez desconocido: {judge} (phonemes | words)")
+    items: List[Item] = []
+    for kind in JUDGE_KINDS[judge]:
+        if kind == "phonemes_pool" and not include_pool:
+            continue
+        idx = Path(root) / lang / kind / "index.tsv"
+        if not idx.exists():
+            if kind == "phonemes_pool":
+                continue
+            raise FileNotFoundError(f"falta {idx}: correr scripts/generate_audio_piper.py --lang {lang}")
+        for r in _read_index(idx):
+            items.append(Item(path=str(idx.parent / r["file"]), label=r["label"] if judge == "phonemes" else r["unit_id"],
+                              voice_id=r["voice_id"], voice_role=r["voice_role"], variation=_variation(r),
+                              unit_id=r["unit_id"], source=(r.get("source_sample") or r["sample_id"]).split("/", 1)[0],
+                              dur_ms=float(r.get("dur_ms") or 0)))
+    return items
+
+
+def split_items(items: Sequence[Item], val_variation: int = 4) -> Dict[str, List[Item]]:
+    """test = voces de test; val = la variación ``val_variation`` de las voces de train; train = el resto."""
+    out: Dict[str, List[Item]] = {s: [] for s in SPLITS}
+    for it in items:
+        if it.voice_role == "test":
+            out["test"].append(it)
+        elif it.variation == val_variation:
+            out["val"].append(it)
+        else:
+            out["train"].append(it)
+    return out
+
+
+def word_labels(lang: str, lexicon_root: Path | str = LEXICON_ROOT) -> Dict[str, str]:
+    """word_id → grafía, del vocabulario (para mostrar las clases del juez 2)."""
+    with (Path(lexicon_root) / lang / "vocab.tsv").open(encoding="utf-8", newline="") as fh:
+        return {r["word_id"]: r["word"] for r in csv.DictReader(fh, delimiter="\t")}
+
+
+class JudgeAudioDataset(Dataset):
+    """Carga cada wav del disco al pedirlo y lo pasa a ``target_sr`` (mono, float32)."""
+
+    def __init__(self, items: Sequence[Item], class_names: Sequence[str], target_sr: int = AUDIO_SR) -> None:
+        self.items = list(items)
+        self.class_names = list(class_names)
+        self.class_to_idx = {c: i for i, c in enumerate(self.class_names)}
+        self.target_sr = target_sr
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, i: int) -> dict:
+        it = self.items[i]
+        import soundfile as sf
+        import torchaudio.functional as AF
+
+        audio, sr = sf.read(it.path, dtype="float32", always_2d=False)
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        wav = torch.from_numpy(np.ascontiguousarray(audio))
+        if sr != self.target_sr:
+            wav = AF.resample(wav, sr, self.target_sr)
+        return {"waveform": wav, "label": self.class_to_idx[it.label], "word": it.label,
+                "metadata": {"voice_id": it.voice_id, "voice_role": it.voice_role, "unit_id": it.unit_id,
+                             "source": it.source, "variation": it.variation}}
+
+
+class LengthBatchSampler(Sampler[List[int]]):
+    """Lotes de duración parecida, para que haya poco relleno: TinyEars normaliza con GroupNorm
+    sobre todo el eje temporal, así que el relleno cambia la salida aunque el promedio final lo
+    enmascare. En train: se baraja, se ordena por duración dentro de bloques de 50 lotes y se
+    barajan los lotes. En val/test: orden por duración, sin azar."""
+
+    def __init__(self, durations: Sequence[float], batch_size: int, shuffle: bool, seed: int = 0, block: int = 50) -> None:
+        self.durations = np.asarray(durations, dtype=float)
+        self.batch_size, self.shuffle, self.block = batch_size, shuffle, block
+        self.seed, self.epoch = seed, 0
+
+    def __iter__(self):
+        n = len(self.durations)
+        if not self.shuffle:
+            order = np.argsort(self.durations, kind="stable")
+            yield from (order[i:i + self.batch_size].tolist() for i in range(0, n, self.batch_size))
+            return
+        rng = np.random.default_rng(self.seed + self.epoch)
+        self.epoch += 1
+        perm = rng.permutation(n)
+        chunk = self.batch_size * self.block
+        batches = []
+        for i in range(0, n, chunk):
+            part = perm[i:i + chunk]
+            part = part[np.argsort(self.durations[part], kind="stable")]
+            batches += [part[j:j + self.batch_size].tolist() for j in range(0, len(part), self.batch_size)]
+        for k in rng.permutation(len(batches)):
+            yield batches[k]
+
+    def __len__(self) -> int:
+        return (len(self.durations) + self.batch_size - 1) // self.batch_size
+
+
+def judge_collate(batch: List[dict]) -> dict:
+    return {"waveforms": [b["waveform"] for b in batch],
+            "label": torch.tensor([b["label"] for b in batch], dtype=torch.long),
+            "words": [b["word"] for b in batch], "metadata": [b["metadata"] for b in batch]}
+
+
+def index_fingerprint(lang: str, judge: str, root: Path | str = AUDIO_ROOT) -> Dict[str, Optional[str]]:
+    """sha256 de cada index.tsv usado, para la procedencia."""
+    out = {}
+    for kind in JUDGE_KINDS[judge]:
+        p = Path(root) / lang / kind / "index.tsv"
+        out[kind] = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
+    return out
+
+
+def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers: int = 4, val_variation: int = 4,
+                     include_pool: bool = True, seed: int = 0, root: Path | str = AUDIO_ROOT,
+                     lexicon_root: Path | str = LEXICON_ROOT) -> Tuple[List[str], Dict[str, DataLoader], dict]:
+    """Clases, DataLoaders (train/val/test) y un resumen de la partición para la procedencia."""
+    items = judge_items(lang, judge, root, include_pool=include_pool)
+    splits = split_items(items, val_variation)
+    if judge == "words":
+        # todas las palabras del vocabulario son clases, aunque alguna no tuviera audio
+        classes = list(word_labels(lang, lexicon_root))
+    else:
+        classes = sorted({it.label for it in items})
+    missing = sorted({it.label for it in items} - set(classes))
+    if missing:
+        raise ValueError(f"muestras con etiquetas fuera de las clases: {missing[:10]}")
+    for s in SPLITS:
+        if not splits[s]:
+            raise ValueError(f"la partición '{s}' quedó vacía para {lang}/{judge}")
+    loaders = {s: DataLoader(JudgeAudioDataset(splits[s], classes),
+                             batch_sampler=LengthBatchSampler([it.dur_ms for it in splits[s]], batch_size,
+                                                              shuffle=(s == "train"), seed=seed),
+                             num_workers=num_workers, collate_fn=judge_collate, pin_memory=torch.cuda.is_available(),
+                             persistent_workers=num_workers > 0)
+               for s in SPLITS}
+    voices = {s: sorted({it.voice_id for it in splits[s]}) for s in SPLITS}
+    train_counts = Counter(it.label for it in splits["train"])
+    summary = {"lang": lang, "judge": judge, "n_classes": len(classes), "n": {s: len(splits[s]) for s in SPLITS},
+               "voices": voices, "val_variation": val_variation, "include_pool": include_pool,
+               "n_pool": sum(1 for it in items if "phonemes_pool" in it.path),
+               "smallest_classes_train": dict(sorted(((c, train_counts.get(c, 0)) for c in classes), key=lambda x: x[1])[:10]),
+               "indexes_sha256": index_fingerprint(lang, judge, root)}
+    return classes, loaders, summary

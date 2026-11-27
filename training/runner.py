@@ -780,3 +780,121 @@ def evaluate_and_save(model, val_loader, final_path, model_type: str):
     eval_path = final_path.parent / "eval_results.pkl"
     with open(eval_path, "wb") as f:
         pickle.dump(eval_data, f)
+
+
+# ---------------------------------------------------------------------------
+# Jueces (F3): TinyEars sobre el audio de Piper, con compuerta en voces no vistas
+# ---------------------------------------------------------------------------
+
+
+def _judge_predictions(model, loader) -> Dict[str, list]:
+    """Predicción del juez sobre un loader: etiqueta verdadera, predicha y metadatos por muestra."""
+    device = next(model.parameters()).device
+    model.eval()
+    y_true, y_pred, meta = [], [], []
+    with torch.no_grad():
+        for batch in loader:
+            logits = model([w.to(device) for w in batch["waveforms"]])
+            y_pred += logits.argmax(dim=1).cpu().tolist()
+            y_true += batch["label"].tolist()
+            meta += batch["metadata"]
+    return {"y_true": y_true, "y_pred": y_pred, "meta": meta}
+
+
+def judge_report(pred: Dict[str, list], class_names: List[str], top_confusions: int = 20) -> Dict[str, Any]:
+    """κ de Cohen, exactitud, exactitud por clase y por voz, y los pares más confundidos."""
+    from collections import Counter, defaultdict
+
+    from training.judge_gate import accuracy, cohen_kappa
+
+    yt, yp = pred["y_true"], pred["y_pred"]
+    by_class, by_voice = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
+    for t, p, m in zip(yt, yp, pred["meta"]):
+        by_class[t][0] += t == p
+        by_class[t][1] += 1
+        by_voice[m["voice_id"]][0] += t == p
+        by_voice[m["voice_id"]][1] += 1
+    conf = Counter((class_names[t], class_names[p]) for t, p in zip(yt, yp) if t != p)
+    return {
+        "n": len(yt), "kappa": cohen_kappa(yt, yp), "accuracy": accuracy(yt, yp),
+        "chance": 1.0 / len(class_names),
+        "per_class": {class_names[c]: {"accuracy": ok / n, "n": n} for c, (ok, n) in sorted(by_class.items())},
+        "per_voice": {v: {"accuracy": ok / n, "n": n} for v, (ok, n) in sorted(by_voice.items())},
+        "top_confusions": [{"true": a, "pred": b, "n": n} for (a, b), n in conf.most_common(top_confusions)],
+    }
+
+
+def train_judge(
+    language: str,
+    judge: str,
+    config: Dict[str, Any],
+    progress_callback=None,
+    output_dir=None,
+    seed: Optional[int] = None,
+    history_path=None,
+) -> Tuple[str, List[Dict]]:
+    """Entrena un juez (``judge`` = phonemes | words) con el audio de Piper de ``language``
+    (training/piper_dataset.py) y lo evalúa UNA vez en test, con las voces que nunca escuchó.
+    Escribe junto al checkpoint ``judge_gate.json`` (pasa o no el umbral de PLAN_IPA §5) y
+    ``test_report.json`` (κ, exactitud por clase y por voz, confusiones). Devuelve (checkpoint, historial).
+    """
+    from training.config import load_master_dataset_config
+    from training.judge_gate import make_judge_gate, write_judge_gate
+    from training.piper_dataset import build_judge_data
+    from utils.provenance import git_info
+
+    if judge not in ("phonemes", "words"):
+        raise ValueError(f"juez desconocido: {judge}")
+    seed = 0 if seed is None else int(seed)
+    _setup_run(seed)
+    epochs = int(config.get("epochs", 30))
+    lr = float(config.get("lr", 1e-3))
+    batch_size = int(config.get("batch_size", 32))
+    classes, loaders, summary = build_judge_data(
+        language, judge, batch_size=batch_size, num_workers=int(config.get("num_workers", 4)),
+        val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)), seed=seed)
+
+    arch_type = "tiny_ears_phonemes" if judge == "phonemes" else "tiny_ears_words"
+    hparams = _hparams(config, load_master_dataset_config(), arch_type)
+    model = TinyEarsLightning(class_names=classes, learning_rate=lr, **hparams)
+
+    history_cb = TrainingHistoryCallback()
+    sub_dir = arch_type
+    ckpt_cb = pl.callbacks.ModelCheckpoint(dirpath=_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}"),
+                                           filename="best_model", save_top_k=1, monitor="val_loss", mode="min")
+    trainer = pl.Trainer(max_epochs=epochs, accelerator="auto", devices=1,
+                         callbacks=[history_cb, ckpt_cb] + _run_callbacks(epochs, progress_callback, history_path),
+                         enable_progress_bar=False, default_root_dir=_logs_dir(output_dir, f"experiments/logs/{sub_dir}_{language}"),
+                         limit_train_batches=config.get("limit_train_batches"), limit_val_batches=config.get("limit_val_batches"))
+    if progress_callback:
+        progress_callback(0, f"Juez de {'fonemas' if judge == 'phonemes' else 'palabras'} ({language}): "
+                             f"{summary['n']['train']} muestras de train, {len(classes)} clases")
+    trainer.fit(model, train_dataloaders=loaders["train"], val_dataloaders=loaders["val"])
+
+    best = ckpt_cb.best_model_path
+    if not best or not Path(best).exists():
+        best = str(Path(_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}")) / "best_model.ckpt")
+        trainer.save_checkpoint(best)
+    best_model = TinyEarsLightning.load_from_checkpoint(best, class_names=classes, map_location=trainer.strategy.root_device)
+
+    # Evaluación única en test (voces no vistas): la compuerta y el informe salen de acá
+    if progress_callback:
+        progress_callback(1.0, f"Evaluando en test ({summary['n']['test']} muestras, voces {', '.join(summary['voices']['test'])})")
+    rep = judge_report(_judge_predictions(best_model, loaders["test"]), classes)
+    gate = make_judge_gate(judge, {"kappa": rep["kappa"], "accuracy": rep["accuracy"]}, split="test",
+                           train_voices=summary["voices"]["train"], test_voices=summary["voices"]["test"],
+                           language=language, checkpoint=best)
+    write_judge_gate(best, gate)
+    g = git_info()
+    report = {"judge": judge, "language": language, "seed": seed, "split": "test", "gate": gate, **rep,
+              "data": summary, "config": {"epochs": epochs, "lr": lr, "batch_size": batch_size, **hparams},
+              "commit": g["commit"], "dirty": g["dirty"], "created": datetime.now().isoformat(timespec="seconds")}
+    (Path(best).parent / "test_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+
+    meta_config = {"epochs": epochs, "lr": lr, "batch_size": batch_size, "classes": classes, "language": language,
+                   "type": "listener", "use_phonemes": judge == "phonemes", "judge": judge, "data_source": "piper",
+                   "seed": seed, **hparams}
+    final_metrics = dict(history_cb.history[-1]) if history_cb.history else {}
+    final_metrics.update({"test_kappa": rep["kappa"], "test_accuracy": rep["accuracy"], "gate_passed": gate["passed"]})
+    save_model_metadata(best, meta_config, final_metrics, history=history_cb.history)
+    return str(best), history_cb.history

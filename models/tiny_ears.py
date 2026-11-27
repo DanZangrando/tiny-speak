@@ -173,10 +173,22 @@ class TinyEars(nn.Module):
     # Forward
     # ------------------------------------------------------------------
 
-    def forward(self, waveforms: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    def frame_lengths(self, lengths: torch.Tensor) -> torch.Tensor:
+        """Muestras de audio → cuadros después del mel (hop 160, centrado) y de las convoluciones
+        (kernel 5, paso 2, relleno 2)."""
+        n = lengths // self.mel_spectrogram.hop_length + 1
+        for m in self.feature_extractor:
+            if isinstance(m, nn.Conv1d):
+                n = (n + 2 * m.padding[0] - m.kernel_size[0]) // m.stride[0] + 1
+        return n
+
+    def forward(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Args:
-            waveforms: (B, T)
+            waveforms: (B, T), rellenadas con ceros al final
+            lengths:   (B,) muestras reales de cada una. Si se da, el Transformer ignora el
+                       relleno y el promedio es sólo sobre los cuadros reales: un fonema corto
+                       en un lote de palabras largas no queda diluido en silencio.
 
         Returns:
             logits:  (B, num_classes)
@@ -185,7 +197,14 @@ class TinyEars(nn.Module):
         features = self.extract_features(waveforms)   # (B, T', C)
         features = self.post_extract_proj(features)    # (B, T', D)
         features = self.pos_encoder(features)
-        encoded = self.transformer(features)           # (B, T', D)
-        pooled = encoded.mean(dim=1)                   # (B, D)
+        if lengths is None:
+            encoded = self.transformer(features)       # (B, T', D)
+            pooled = encoded.mean(dim=1)               # (B, D)
+        else:
+            n = self.frame_lengths(lengths.to(features.device)).clamp(1, features.size(1))
+            pad = torch.arange(features.size(1), device=features.device)[None, :] >= n[:, None]
+            encoded = self.transformer(features, src_key_padding_mask=pad)
+            keep = (~pad).unsqueeze(-1).to(encoded.dtype)
+            pooled = (encoded * keep).sum(dim=1) / keep.sum(dim=1)
         logits = self.classifier(pooled)
         return logits, encoded
