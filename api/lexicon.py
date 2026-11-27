@@ -18,7 +18,12 @@ from api.states import LANGUAGE_ORDER
 LEXICON = REPO / "data" / "lexicon"
 AUDIOS = REPO / "data" / "audios"
 VOICE_REGISTRY = REPO / "data" / "voices" / "registry.json"
-KINDS = ("words", "pseudowords", "phonemes")
+KINDS = ("words", "pseudowords", "phonemes", "pool_words", "phonemes_pool")
+# Tipo de entrada del diccionario → carpeta de su audio y de sus cortes. «pool» son las palabras del
+# pool fuera del vocabulario que refuerzan las clases chicas, sólo para el juez de fonemas
+# (scripts/augment_rare_phonemes.py).
+AUDIO_KIND = {"words": "words", "pseudowords": "pseudowords", "pool": "pool_words"}
+CUT_KIND = {"words": "phonemes", "pool": "phonemes_pool"}
 # Parámetros de síntesis que se muestran por muestra (el resto queda en el índice)
 SYNTH_PARAMS = ("length_scale", "noise_scale", "noise_w_scale", "stress_source", "class", "position",
                 "core_start_ms", "core_end_ms")
@@ -86,6 +91,12 @@ def _load_pseudo(path: Path) -> list[dict]:
             for r in _read_tsv(path)]
 
 
+def _load_pool(path: Path) -> list[dict]:
+    rows = _load_words(path)
+    targets = {r["word_id"]: r.get("targets", "") for r in _read_tsv(path)}
+    return [{**r, "targets": [t for t in targets.get(r["id"], "").split(",") if t]} for r in rows]
+
+
 def _entries(lang: str, kind: str) -> list[dict]:
     _check_lang(lang)
     if kind == "words":
@@ -94,6 +105,9 @@ def _entries(lang: str, kind: str) -> list[dict]:
     if kind == "pseudowords":
         path = LEXICON / lang / "pseudowords.tsv"
         return _cached(path, _load_pseudo) if path.exists() else []
+    if kind == "pool":
+        path = LEXICON / lang / "pool_extra.tsv"
+        return _cached(path, _load_pool) if path.exists() else []
     raise KeyError(kind)
 
 
@@ -139,9 +153,9 @@ def _by_unit(lang: str, kind: str) -> dict[str, list[dict]]:
     return _group_by(path, "unit_id") if path.exists() else {}
 
 
-def _cuts_by_word(lang: str) -> dict[str, list[dict]]:
+def _cuts_by_word(lang: str, cut_kind: str = "phonemes") -> dict[str, list[dict]]:
     """Cortes de fonema agrupados por la palabra de la que salen (source_sample = w_0001/voz__v00)."""
-    path = AUDIOS / lang / "phonemes" / "index.tsv"
+    path = AUDIOS / lang / cut_kind / "index.tsv"
     if not path.exists():
         return {}
 
@@ -182,7 +196,7 @@ def dictionary(lang: str, kind: str = "words", q: str | None = None, split: str 
         rows = [r for r in rows if r["split"] == split]
     if phoneme:
         rows = [r for r in rows if phoneme in r["phonemes"].split()]
-    by_unit = _by_unit(lang, kind)
+    by_unit = _by_unit(lang, AUDIO_KIND[kind])
     page = [{**r, "n_audio": len(by_unit.get(r["id"], []))} for r in rows[offset:offset + limit]]
     splits = Counter(r["split"] for r in _entries(lang, kind))
     return {"lang": lang, "kind": kind, "total": len(rows), "offset": offset, "rows": page, "splits": dict(splits),
@@ -194,13 +208,14 @@ def entry(lang: str, kind: str, unit_id: str) -> dict:
     base = next((r for r in _entries(lang, kind) if r["id"] == unit_id), None)
     if base is None:
         raise KeyError(unit_id)
-    samples = sorted(_by_unit(lang, kind).get(unit_id, []), key=lambda r: r["sample_id"])
+    samples = sorted(_by_unit(lang, AUDIO_KIND[kind]).get(unit_id, []), key=lambda r: r["sample_id"])
     by_voice: dict[str, list[dict]] = defaultdict(list)
     for r in samples:
-        by_voice[r["voice_id"]].append(_sample_out(r, lang, kind))
+        by_voice[r["voice_id"]].append(_sample_out(r, lang, AUDIO_KIND[kind]))
     cuts: dict[str, list[dict]] = defaultdict(list)
-    for r in _cuts_by_word(lang).get(unit_id, []):
-        cuts[r["source_sample"]].append(_sample_out(r, lang, "phonemes"))
+    if kind in CUT_KIND:
+        for r in _cuts_by_word(lang, CUT_KIND[kind]).get(unit_id, []):
+            cuts[r["source_sample"]].append(_sample_out(r, lang, CUT_KIND[kind]))
     for v in cuts.values():
         v.sort(key=lambda s: s["params"].get("position", 0))
     return {"lang": lang, "kind": kind, "entry": base, "voices": voices(lang),
@@ -230,17 +245,23 @@ def inventory(lang: str) -> dict:
                     if len(examples[p]) < 8 and all(e["id"] != w["id"] for e in examples[p]):
                         examples[p].append({"id": w["id"], "spelling": w["spelling"], "phonemes": w["phonemes"],
                                             "grapheme": graph, "split": w["split"]})
-    cuts = _by_label(lang)
+    cuts, pool_cuts = _by_label(lang), _by_label(lang, "phonemes_pool")
+    extra_path = LEXICON / lang / "pool_extra.json"
+    extra = json.loads(extra_path.read_text(encoding="utf-8")) if extra_path.exists() else {}
     out = []
     for p in units["phonemes"]:
         c = cuts.get(p["ipa"], [])
         roles = Counter(r["voice_role"] for r in c)
         total = sum(spell[p["ipa"]].values())
-        out.append({**p, "class": next((r["params"].get("class") for r in c if r["params"].get("class")), None),
+        out.append({**p, "class": next((r["params"].get("class") for r in c + pool_cuts.get(p["ipa"], []) if r["params"].get("class")), None),
                     "n_cuts": len(c), "n_cuts_train_voices": roles.get("train", 0), "n_cuts_test_voices": roles.get("test", 0),
+                    "n_cuts_pool": len(pool_cuts.get(p["ipa"], [])),
+                    "n_pool_extra_tokens": extra.get("agregados", {}).get(p["ipa"], 0),
                     "spellings": [{"letters": k, "n": n, "p": n / total} for k, n in spell[p["ipa"]].most_common(6)] if total else [],
                     "examples": examples[p["ipa"]]})
-    return {"lang": lang, "exists": True, "voice": units.get("voice"), "phonemes": out, "min_train_tokens": 20}
+    return {"lang": lang, "exists": True, "voice": units.get("voice"), "phonemes": out,
+            "min_train_tokens": extra.get("min_tokens", 20),
+            "pool_extra": {k: extra.get(k) for k in ("n_words", "no_llegan", "excluidas", "criterio", "uso")} if extra else None}
 
 
 def _split_chunk(chunk: str) -> list[str]:
@@ -248,29 +269,32 @@ def _split_chunk(chunk: str) -> list[str]:
     return [] if chunk in ("ε", "") else chunk.split("+")
 
 
-def _by_label(lang: str) -> dict[str, list[dict]]:
-    path = AUDIOS / lang / "phonemes" / "index.tsv"
+def _by_label(lang: str, cut_kind: str = "phonemes") -> dict[str, list[dict]]:
+    path = AUDIOS / lang / cut_kind / "index.tsv"
     return _group_by(path, "label") if path.exists() else {}
 
 
 def phoneme_samples(lang: str, label: str, voice_id: str | None = None, per_voice: int = 4) -> dict:
-    """Cortes de un fonema, unos pocos por voz y de palabras distintas, con su palabra de origen."""
-    rows = _by_label(lang).get(label, [])
+    """Cortes de un fonema, unos pocos por voz y de palabras distintas, con su palabra de origen.
+    Primero los de palabras del vocabulario; después los del pool extra (marcados `pool`)."""
+    rows = [(r, "phonemes") for r in _by_label(lang).get(label, [])]
+    rows += [(r, "phonemes_pool") for r in _by_label(lang, "phonemes_pool").get(label, [])]
     if voice_id:
-        rows = [r for r in rows if r["voice_id"] == voice_id]
-    words = {r["id"]: r for r in _entries(lang, "words")}
+        rows = [(r, k) for r, k in rows if r["voice_id"] == voice_id]
+    words = {r["id"]: r for r in _entries(lang, "words") + _entries(lang, "pool")}
     picked: dict[str, list[dict]] = defaultdict(list)
     seen: dict[str, set] = defaultdict(set)
-    for r in rows:
+    for r, kind in rows:
         w = r["source_sample"].split("/", 1)[0]
         if len(picked[r["voice_id"]]) >= per_voice or w in seen[r["voice_id"]]:
             continue
         seen[r["voice_id"]].add(w)
-        s = _sample_out(r, lang, "phonemes")
+        s = _sample_out(r, lang, kind)
         s["word"] = words.get(w, {}).get("spelling")
         s["word_id"] = w
+        s["pool"] = kind == "phonemes_pool"
         picked[r["voice_id"]].append(s)
-    return {"lang": lang, "label": label, "total": len(rows), "by_voice": [{"voice_id": v, "samples": s} for v, s in picked.items()]}
+    return {"lang": lang, "label": label, "total": len(rows), "total_pool": sum(k == "phonemes_pool" for _, k in rows), "by_voice": [{"voice_id": v, "samples": s} for v, s in picked.items()]}
 
 
 def audio_path(lang: str, kind: str, file: str) -> Path:
@@ -287,10 +311,11 @@ def audio_path(lang: str, kind: str, file: str) -> Path:
 
 def word_marks(lang: str, kind: str, file: str) -> list[tuple[float, float, str]]:
     """Cortes de fonema (núcleo, sin el margen) de una muestra de palabra, para dibujarlos."""
-    if kind != "words":
+    cut_kind = {"words": "phonemes", "pool_words": "phonemes_pool"}.get(kind)
+    if cut_kind is None:
         return []
     source = file.removesuffix(".wav")
-    cuts = [r for r in _cuts_by_word(lang).get(source.split("/", 1)[0], []) if r["source_sample"] == source]
+    cuts = [r for r in _cuts_by_word(lang, cut_kind).get(source.split("/", 1)[0], []) if r["source_sample"] == source]
     out = []
     for r in sorted(cuts, key=lambda r: r["params"].get("position", 0)):
         prm = r["params"]

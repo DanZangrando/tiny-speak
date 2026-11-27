@@ -157,3 +157,38 @@ def test_gtts_no_borra_el_audio_de_piper(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="Piper"):
         jobs.generate_audio(Ctx())
     assert idx.exists()
+
+
+def test_palabras_del_pool_y_sus_cortes_van_aparte(lex, tmp_path):
+    from api import lexicon
+
+    lx, au = tmp_path / "lexicon" / "fr", tmp_path / "audios" / "fr"
+    _tsv(lx / "pool_extra.tsv", ["word_id", "word", "phonemes", "n_letters", "n_phonemes", "zipf", "split", "targets"], [
+        {"word_id": "x_0001", "word": "chose", "phonemes": "ʃ o z", "n_letters": 5, "n_phonemes": 3, "zipf": 5.5, "split": "pool_extra", "targets": "ʃ"},
+    ])
+    f = "x_0001/fr_A__v00.wav"
+    _wav(au / "pool_words" / f, 200)
+    _tsv(au / "pool_words" / "index.tsv", INDEX_COLS, [{"sample_id": f[:-4], "unit_id": "x_0001", "label": "chose", "voice_id": "fr_A",
+                                                         "split": "pool_extra", "voice_role": "train", "params": _p(), "dur_ms": 200, "file": f}])
+    c = "ph_00/x_0001__fr_A__v00__00.wav"
+    _wav(au / "phonemes_pool" / c, 70)
+    _tsv(au / "phonemes_pool" / "index.tsv", INDEX_COLS, [{"sample_id": c[:-4], "unit_id": "ph_00", "label": "ʃ", "voice_id": "fr_A",
+                                                            "split": "pool_extra", "voice_role": "train", "dur_ms": 70, "file": c,
+                                                            "source_sample": "x_0001/fr_A__v00",
+                                                            "params": _p(position=0, core_start_ms=10, core_end_ms=60, **{"class": "fricativa"})}])
+    (lx / "pool_extra.json").write_text(json.dumps({"min_tokens": 20, "agregados": {"ʃ": 1}, "n_words": 1, "no_llegan": ["ʃ"]}))
+    lexicon._cache.clear()
+    r = lex.get("/api/lexicon/fr", params={"kind": "pool"}).json()
+    assert [w["targets"] for w in r["rows"]] == [["ʃ"]] and r["rows"][0]["n_audio"] == 1
+    e = lex.get("/api/lexicon/fr/entry/x_0001", params={"kind": "pool"}).json()
+    assert e["samples"][0]["samples"][0]["kind"] == "pool_words"
+    assert [c["kind"] for c in e["cuts"]["x_0001/fr_A__v00"]] == ["phonemes_pool"]
+    sh = next(p for p in lex.get("/api/phonemes/fr").json()["phonemes"] if p["ipa"] == "ʃ")
+    assert (sh["n_cuts"], sh["n_cuts_pool"], sh["n_pool_extra_tokens"]) == (1, 1, 1)
+    s = lex.get("/api/phonemes/fr/samples", params={"label": "ʃ"}).json()
+    assert s["total"] == 2 and s["total_pool"] == 1
+    assert [(x["word"], x["pool"]) for x in s["by_voice"][0]["samples"]] == [("chat", False), ("chose", True)]
+    assert lexicon.word_marks("fr", "pool_words", f) == [(10, 60, "ʃ")]
+    assert lex.get("/api/audio/piper", params={"lang": "fr", "kind": "phonemes_pool", "file": c}).status_code == 200
+    # el vocabulario no cambia: la palabra del pool no aparece entre las palabras
+    assert "chose" not in [w["spelling"] for w in lex.get("/api/lexicon/fr").json()["rows"]]

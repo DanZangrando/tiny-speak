@@ -100,11 +100,23 @@ Con N = 1200 tienen menos de 20 tokens de entrenamiento:
 | Francés | 28 de 34: ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16) | 30 de 34: œ̃ (1), ɲ (3), œ (14), ø (15) |
 | Inglés | 34 de 41: ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16) | 37 de 41: ʒ (1), ð (5), ɔɪ (7), θ (19) |
 
-Las que quedan son fonemas raros de verdad, no un efecto de la selección: también son raros en el pool. Subir N no las cierra: con N = 2100 el francés sigue con œ̃ (4) y ɲ (15), y el inglés con ð, ʒ (8) y ɔɪ (16). Opciones:
+Las que quedan son fonemas raros de verdad, no un efecto de la selección: también son raros en el pool. Subir N no las cierra: con N = 2100 el francés sigue con œ̃ (4) y ɲ (15), y el inglés con ð, ʒ (8) y ɔɪ (16).
 
-1. **Juntar sólo donde la fonología lo justifica.** œ̃ con ɛ̃ es una fusión del francés actual. Otras no tienen justificación, como ʒ o ð en inglés.
-2. **Cortar fonemas de palabras del pool que no están en el vocabulario**, sólo para el juez 1. El juez no es el aprendiz de lectura, y esas palabras no tocan la partición del lector.
-3. **Aceptarlas y declararlas:** el juez 1 se evalúa por clase, y en las clases chicas su κ queda con un intervalo ancho.
+**Decidido (2026-11-27): se completan con palabras del pool, sólo para el juez de fonemas** (`scripts/augment_rare_phonemes.py`).
+
+- **Qué se agrega:** palabras del pool que no están en el vocabulario, de la más frecuente a la menos frecuente, hasta que cada fonema llegue a 20 apariciones de entrenamiento.
+- **Cómo se graban:** con las mismas 4 voces y 5 variaciones, y se cortan sólo en los fonemas reforzados. Van en carpetas aparte (`data/audios/<lang>/pool_words/` y `phonemes_pool/`).
+- **Quién las ve:** el lector no, y la partición del vocabulario no cambia. Los fonemas que el juez 1 escucha mejor no le enseñan al lector ninguna palabra.
+
+| Idioma | Palabras del pool | Fonemas reforzados (antes → después) |
+|---|---|---|
+| Español | 15 (*años*, *mucho*, *niño*…) | ɲ 10 → 20, tʃ 15 → 20 |
+| Francés | 40 (*un*, *peut*, *leur*, *ligne*…) | ɲ 3 → 20, ø 15 → 20, œ 14 → 21, **œ̃ 1 → 13** |
+| Inglés | 48 (*the*, *that*, *think*, *boy*, *vision*…) | ð 5 → 20, θ 19 → 20, ɔɪ 7 → 20, ʒ 1 → 20 |
+
+- **œ̃ en francés no llega:** aparece sólo 21 veces en las 10 000 palabras del pool, y se excluyeron *und*, *brunswick*, *hunter*, *duncan* y *verdun* por ser nombres propios o palabras de otro idioma. Que sea tan raro es coherente con su fusión con ɛ̃ en el francés actual: queda la opción de juntarlas si el juez no las separa.
+- **Palabras de función en inglés:** las que refuerzan ð (*the*, *that*, *with*) son palabras de función. Es lo esperable, porque en inglés ð casi sólo aparece ahí.
+- **En la app:** las palabras del pool se escuchan en el diccionario, en la opción «Pool (juez 1)». En Fonemas, los cortes del pool aparecen marcados con *.
 
 <!-- section:escuchar -->
 ## 6. Qué escuchar antes de entrenar

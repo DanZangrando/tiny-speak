@@ -199,6 +199,11 @@ def main(argv=None):
     ap.add_argument("--units-json", help="mapa de ids de fonema (defecto data/lexicon/<lang>/units.json)")
     ap.add_argument("--limit", type=int, default=0, help="sólo las primeras N palabras y N pseudopalabras")
     ap.add_argument("--kinds", default="words,pseudowords")
+    ap.add_argument("--words-kind", default="words", help="carpeta de las palabras (pool_words para el pool extra)")
+    ap.add_argument("--phonemes-kind", default="phonemes", help="carpeta de los cortes (phonemes_pool para el pool extra)")
+    ap.add_argument("--cut-splits", default="train", help="particiones cuyas palabras se cortan en fonemas")
+    ap.add_argument("--cut-labels", default=None,
+                    help="cortar sólo estos fonemas (separados por coma); sin silencios. Defecto: todos")
     ap.add_argument("--clear", action="store_true", help="borrar <lang>/<kind> antes de escribir")
     ap.add_argument("--validate-n", type=int, default=20, help="palabras para validar con wav2vec2 (0 = no)")
     ap.add_argument("--device", default=None)
@@ -224,8 +229,11 @@ def main(argv=None):
 
     root = Path(args.out_root)
     if args.clear:
-        for k in kinds + (["phonemes"] if "words" in kinds else []):
+        out_kind = {"words": args.words_kind, "pseudowords": "pseudowords"}
+        for k in [out_kind[k] for k in kinds] + ([args.phonemes_kind] if "words" in kinds else []):
             clear(root, lang, k)
+    cut_splits = set(args.cut_splits.split(","))
+    cut_labels = set(args.cut_labels.split(",")) if args.cut_labels else None
     units_map = load_units_map(lang, args.units_json)
     espeak_voice = load_units_voice(lang, args.units_json)
     ranges = {"noise_scale": tuple(args.noise_scale), "noise_w_scale": tuple(args.noise_w_scale),
@@ -242,7 +250,7 @@ def main(argv=None):
               "sin_alineacion": [], "stress_source": defaultdict(Counter), "stress_detail": defaultdict(Counter),
               "stress_regla": defaultdict(list), "errores": [],
               "silencios_descartados": 0, "silencio_inicial_largo": []}
-    st_ph = AudioStore(root, lang, "phonemes", run_id) if "words" in kinds else None
+    st_ph = AudioStore(root, lang, args.phonemes_kind, run_id) if "words" in kinds else None
 
     def process(kind, unit_id, spelling, phon, split, store):
         units = phon.split()
@@ -277,11 +285,14 @@ def main(argv=None):
                     val_items.append({"voice": v.voice_id, "unit_id": unit_id, "phonemes": units,
                                       "starts_ms": [s / r.sr * 1000 for _, s, _ in r.grouped.segments],
                                       "audio": r.audio, "sr": r.sr})
-                if kind != "words" or split != "train":
+                if kind != "words" or split not in cut_splits:
                     continue
                 cuts = plan_cuts(r.grouped, r.sr, labels=units, margin_ms=args.margin_ms,
                                  min_dur_ms=args.min_dur_ms, pad_mode=args.pad_mode,
-                                 include_silence=not args.no_silence, silence_max_ms=args.silence_max_ms)
+                                 include_silence=not args.no_silence and cut_labels is None,
+                                 silence_max_ms=args.silence_max_ms)
+                if cut_labels is not None:
+                    cuts = [c for c in cuts if c.label in cut_labels]
                 for c in cuts:
                     pos = {-1: "ini", -2: "fin"}.get(c.index, f"{c.index:02d}")
                     seg = extract_cut(r.audio, c)
@@ -304,7 +315,7 @@ def main(argv=None):
 
     stores = {}
     if words:
-        stores["words"] = AudioStore(root, lang, "words", run_id)
+        stores["words"] = AudioStore(root, lang, args.words_kind, run_id)
         for w in words:
             process("words", w["word_id"], w["word"], w["phonemes"], w["split"], stores["words"])
     if pseudos:
@@ -321,8 +332,8 @@ def main(argv=None):
         tv = time.time()
         validation = run_check(val_items, device=args.device)
         validation["segundos"] = round(time.time() - tv, 1)
-        (root / lang / "words").mkdir(parents=True, exist_ok=True)
-        (root / lang / "words" / "alignment_check.json").write_text(
+        (root / lang / args.words_kind).mkdir(parents=True, exist_ok=True)
+        (root / lang / args.words_kind / "alignment_check.json").write_text(
             json.dumps(validation, ensure_ascii=False, indent=1))
 
     inputs = {"vocab": {"path": str(vocab_path), "sha256": sha256(vocab_path)} if words else None,
@@ -371,8 +382,9 @@ def main(argv=None):
         st.save_index()
         st.write_provenance(prov)
     (root / lang).mkdir(parents=True, exist_ok=True)
-    (root / lang / "report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
-    (root / lang / f"report_{run_id}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    name = "report" if args.words_kind == "words" else f"report_{args.words_kind}"
+    (root / lang / f"{name}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+    (root / lang / f"{name}_{run_id}.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
     print(json.dumps(summary, ensure_ascii=False, indent=1))
     return summary
 

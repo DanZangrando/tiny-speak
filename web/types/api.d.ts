@@ -2660,7 +2660,7 @@ export interface operations {
     lexicon_dictionary_api_lexicon__lang__get: {
         parameters: {
             query?: {
-                kind?: "words" | "pseudowords";
+                kind?: "words" | "pseudowords" | "pool";
                 q?: string | null;
                 split?: string | null;
                 phoneme?: string | null;
@@ -2700,7 +2700,7 @@ export interface operations {
     lexicon_entry_api_lexicon__lang__entry__unit_id__get: {
         parameters: {
             query?: {
-                kind?: "words" | "pseudowords";
+                kind?: "words" | "pseudowords" | "pool";
             };
             header?: never;
             path: {
@@ -2807,7 +2807,7 @@ export interface operations {
         parameters: {
             query: {
                 lang: string;
-                kind: "words" | "pseudowords" | "phonemes";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool";
                 file: string;
             };
             header?: never;
@@ -2840,7 +2840,7 @@ export interface operations {
         parameters: {
             query: {
                 lang: string;
-                kind: "words" | "pseudowords" | "phonemes";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool";
                 file: string;
                 view?: "waveform" | "mel";
                 marks?: boolean;

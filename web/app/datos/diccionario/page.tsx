@@ -11,7 +11,7 @@ import { Alignment, LangTabs, PlayButton, PlayerProvider, previewUrl, usePlayer,
 import { Card, PageHeader, Pending, useApi } from "@/components/ui";
 
 const PAGE = 50;
-const SPLIT_LABEL: Record<string, string> = { train: "entrenamiento", val: "validación", test: "test", pseudo: "pseudopalabra" };
+const SPLIT_LABEL: Record<string, string> = { train: "entrenamiento", val: "validación", test: "test", pseudo: "pseudopalabra", pool_extra: "pool · sólo juez 1" };
 
 
 function SplitTag({ split }: { split: string }) {
@@ -58,6 +58,11 @@ function WordPanel({ lang, kind, id }: { lang: string; kind: string; id: string 
         ) : (
           <p className="ipa text-sm">{e.phonemes}</p>
         )}
+        {kind === "pool" ? (
+          <p className="text-xs text-muted">
+            Palabra del pool, fuera del vocabulario: se agrega sólo para que el juez de fonemas tenga ejemplos de <span className="ipa">{(e.targets ?? []).map((t: string) => `/${t}/`).join(" ")}</span>. Se corta sólo en esos fonemas y el lector nunca la ve.
+          </p>
+        ) : null}
         {kind === "pseudowords" ? (
           <p className="text-xs text-muted">
             {e.rule_consistent ? "Se lee igual con la regla más frecuente de cada letra." : "No coincide con la lectura por la regla más frecuente."} Grafía: {e.spelling_source}. Acento: {e.stress_source}.
@@ -126,13 +131,13 @@ function WordPanel({ lang, kind, id }: { lang: string; kind: string; id: string 
         </div>
       ) : null}
 
-      {kind === "words" ? (
+      {kind !== "pseudowords" ? (
         <div className="space-y-2">
-          <h3 className="font-semibold">La serie de fonemas de esta muestra</h3>
+          <h3 className="font-semibold">{kind === "pool" ? "Los fonemas reforzados de esta muestra" : "La serie de fonemas de esta muestra"}</h3>
           {cuts.length ? (
             <>
               <p className="text-sm text-muted">
-                Los cortes que escucha el juez de fonemas, en orden. Escuchá la palabra y después la serie: es el paso de la conciencia fonológica que el modelo tiene que hacer al revés.
+                {kind === "pool" ? "Sólo se cortan los fonemas con pocos ejemplos. " : ""}Los cortes que escucha el juez de fonemas, en orden. Escuchá la palabra y después la serie: es el paso de la conciencia fonológica que el modelo tiene que hacer al revés.
               </p>
               <div className="flex flex-wrap items-center gap-1">
                 <button type="button" className="mr-2 rounded-md border px-3 py-1 text-sm" style={{ borderColor: "var(--line)" }} onClick={() => playAll(cuts)}>
@@ -160,7 +165,7 @@ function Dictionary() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const init = useMemo(() => ({ lang: params.get("lang") ?? undefined, id: params.get("id") ?? undefined, kind: params.get("kind") ?? undefined, ph: params.get("ph") ?? undefined }), []);
   const [lang, setLang] = useState(init.lang ?? "es");
-  const [kind, setKind] = useState(init.kind === "pseudowords" ? "pseudowords" : "words");
+  const [kind, setKind] = useState(init.kind === "pseudowords" || init.kind === "pool" ? init.kind : "words");
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [split, setSplit] = useState("");
@@ -199,6 +204,7 @@ function Dictionary() {
           {[
             ["words", "Palabras"],
             ["pseudowords", "Pseudopalabras"],
+            ["pool", "Pool (juez 1)"],
           ].map(([k, label]) => (
             <button
               key={k}

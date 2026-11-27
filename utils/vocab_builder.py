@@ -623,3 +623,45 @@ __all__ = ["Entry", "build_pool", "select_vocab", "split_words", "make_pseudowor
            "lexicon_phoneme_forms", "is_roman_ivx",
            "onset_rime", "p2g_table", "spell_from_phonemes", "grapheme_units", "HETEROPHONIC_HOMOGRAPHS",
            "EPS", "chunk_str", "phoneme_counts", "align_row"]
+
+
+# ---------------------------------------------------------------------------
+# Refuerzo de clases chicas para el juez de fonemas
+# ---------------------------------------------------------------------------
+
+
+def select_pool_extra(vocab_rows, pool_rows, min_tokens: int = 20) -> dict:
+    """Palabras del pool (fuera del vocabulario) para que cada fonema del vocabulario llegue a
+    ``min_tokens`` apariciones en palabras de entrenamiento. Sólo para el juez de fonemas: el
+    lector no las ve, así que la partición del vocabulario no cambia.
+
+    ``vocab_rows``: filas de vocab.tsv (word, phonemes, split). ``pool_rows``: filas de pool.tsv
+    (word, phonemes, zipf, status, in_vocab). Greedy por frecuencia (Zipf descendente): se toma una
+    palabra si tiene algún fonema que todavía no llega. Devuelve {words: [(fila, fonemas_objetivo)],
+    before, added, after, short (los que no llegan ni con todo el pool)}.
+    """
+    train = Counter(p for r in vocab_rows if r["split"] == "train" for p in r["phonemes"].split())
+    in_vocab = {p for r in vocab_rows for p in r["phonemes"].split()}
+    need = {p: min_tokens - train.get(p, 0) for p in in_vocab if train.get(p, 0) < min_tokens}
+    before = {p: train.get(p, 0) for p in need}
+    taken_forms = {r["word"] for r in vocab_rows} | {r["phonemes"] for r in vocab_rows}
+    cands = [r for r in pool_rows if r.get("status") == "ok" and str(r.get("in_vocab", "0")) in ("0", "")
+             and r["word"] not in taken_forms and r["phonemes"] not in taken_forms]
+    cands.sort(key=lambda r: (-float(r["zipf"]), r["word"]))
+    added: Counter = Counter()
+    words = []
+    for r in cands:
+        if all(v <= 0 for v in need.values()):
+            break
+        units = r["phonemes"].split()
+        targets = sorted({p for p in units if need.get(p, 0) > 0})
+        if not targets:
+            continue
+        for p in units:
+            if p in need:
+                need[p] -= 1
+                added[p] += 1
+        words.append((r, targets))
+    return {"words": words, "before": before, "added": dict(added),
+            "after": {p: before[p] + added.get(p, 0) for p in before},
+            "short": sorted(p for p, v in need.items() if v > 0)}

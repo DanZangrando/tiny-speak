@@ -228,3 +228,24 @@ def test_select_vocab_match_on_deja_letras_como_covariable():
     assert gap(sel["b"]) - gap(sel["a"]) > 0.8
     sel3, _ = select_vocab(pools, n=60, seed=0)
     assert gap(sel3["b"]) - gap(sel3["a"]) < gap(sel["b"]) - gap(sel["a"])
+
+
+def test_select_pool_extra_completa_las_clases_chicas():
+    from utils.vocab_builder import select_pool_extra
+
+    vocab = [{"word": "aa", "phonemes": "a a", "split": "train"}, {"word": "ab", "phonemes": "a b", "split": "train"},
+             {"word": "ac", "phonemes": "a c", "split": "test"}]
+    pool = [
+        {"word": "ab", "phonemes": "a b", "zipf": "9", "status": "ok", "in_vocab": "1"},   # está en el vocabulario
+        {"word": "bb", "phonemes": "b b", "zipf": "6", "status": "ok", "in_vocab": "0"},
+        {"word": "ba", "phonemes": "b a", "zipf": "5", "status": "ok", "in_vocab": "0"},
+        {"word": "bc", "phonemes": "b c", "zipf": "4", "status": "homofono", "in_vocab": "0"},  # descartada en F1
+        {"word": "cc", "phonemes": "c c", "zipf": "3", "status": "ok", "in_vocab": "0"},
+        {"word": "xa", "phonemes": "a c", "zipf": "8", "status": "ok", "in_vocab": "0"},  # misma IPA que «ac»
+    ]
+    r = select_pool_extra(vocab, pool, min_tokens=3)
+    # a tiene 3 en train; b tiene 1 y necesita 2; c (sólo en test) tiene 0 y necesita 3
+    assert r["before"] == {"b": 1, "c": 0}
+    assert [w["word"] for w, _ in r["words"]] == ["bb", "cc"]
+    assert r["after"] == {"b": 3, "c": 2} and r["short"] == ["c"]
+    assert r["words"][0][1] == ["b"]

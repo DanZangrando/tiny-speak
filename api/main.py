@@ -561,8 +561,8 @@ def data_voices() -> dict:
 # Diccionario y audio de Piper (F1 + F2)
 # ---------------------------------------------------------------------------
 
-LexKind = Literal["words", "pseudowords"]
-AudioKind = Literal["words", "pseudowords", "phonemes"]
+LexKind = Literal["words", "pseudowords", "pool"]
+AudioKind = Literal["words", "pseudowords", "phonemes", "pool_words", "phonemes_pool"]
 
 
 @app.get("/api/lexicon/{lang}")

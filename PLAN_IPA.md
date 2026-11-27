@@ -64,6 +64,7 @@ Qué cambia con este plan, dentro del mismo esquema:
 11. ¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).
 12. ~~¿Equiparar el vocabulario por número de fonemas y frecuencia, sin el número de letras?~~ **Decidido (2026-11-26): sí.** El número de letras queda como covariable. Igualarlo dejaba afuera los dígrafos del francés y del inglés y sobrerrepresentaba los del español (`FONEMAS.md` §4).
 13. ¿Muestrear el entrenamiento según la frecuencia de las palabras? Hace falta para probar la interacción frecuencia × consistencia que predice el conexionismo (`TESIS.md` §4, P2).
+14. ~~¿Qué hacer con las clases de fonema con menos de 20 ejemplos de entrenamiento?~~ **Decidido (2026-11-27):** se completan con palabras del pool fuera del vocabulario, sólo para el juez de fonemas (`FONEMAS.md` §5). Al adaptar `training/` (F3), el juez 1 tiene que leer también `data/audios/<lang>/phonemes_pool/`.
 
 <!-- section:comprobado -->
 ## 2. Lo que se comprobó en esta PC

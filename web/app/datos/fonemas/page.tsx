@@ -37,7 +37,7 @@ function PhonemeSamples({ lang, label, voices }: { lang: string; label: string; 
           ▶ Todos seguidos
         </button>
         <span className="text-xs text-muted">
-          {data.total.toLocaleString("es-AR")} cortes en total; acá, hasta 6 por voz, de palabras distintas. Cada botón dice de qué palabra sale.
+          {data.total.toLocaleString("es-AR")} cortes en total{data.total_pool ? `, ${data.total_pool} de palabras del pool (marcadas con *)` : ""}; acá, hasta 6 por voz, de palabras distintas. Cada botón dice de qué palabra sale.
         </span>
       </div>
       <table className="w-full text-sm">
@@ -50,7 +50,7 @@ function PhonemeSamples({ lang, label, voices }: { lang: string; label: string; 
               <td className="py-2">
                 <div className="flex flex-wrap gap-1">
                   {g.samples.map((s: Sample) => (
-                    <PlayButton key={s.sample_id} sample={s} label={s.word ?? s.word_id} />
+                    <PlayButton key={s.sample_id} sample={s} label={`${s.word ?? s.word_id}${(s as Json).pool ? "*" : ""}`} />
                   ))}
                 </div>
               </td>
@@ -107,6 +107,7 @@ function Inventory() {
               <tbody>
                 {phonemes.map((p) => {
                   const low = p.n_train_tokens < min;
+                  const withPool = p.n_train_tokens + (p.n_pool_extra_tokens ?? 0);
                   const on = p.ipa === sel;
                   return (
                     <tr
@@ -123,9 +124,15 @@ function Inventory() {
                       <td className="py-1.5 pr-2 text-muted">{p.class ?? "—"}</td>
                       <td className="py-1.5 pr-2 text-right tabular-nums" style={low ? { color: "var(--sound)", fontWeight: 600 } : undefined}>
                         {p.n_train_tokens}
+                        {p.n_pool_extra_tokens ? (
+                          <span className="block text-xs font-normal" style={{ color: withPool < min ? "var(--sound)" : "var(--lexicon)" }} title="Con las palabras del pool que se agregan sólo para el juez de fonemas">
+                            +{p.n_pool_extra_tokens} pool = {withPool}
+                          </span>
+                        ) : null}
                       </td>
                       <td className="py-1.5 pr-2 text-right text-muted tabular-nums">
                         {p.n_cuts_train_voices.toLocaleString("es-AR")} / {p.n_cuts_test_voices.toLocaleString("es-AR")}
+                        {p.n_cuts_pool ? <span className="block text-xs">+{p.n_cuts_pool} pool</span> : null}
                       </td>
                       <td className="py-1.5">
                         <span className="flex flex-wrap gap-x-2 gap-y-0.5">
@@ -144,6 +151,15 @@ function Inventory() {
             <p className="mt-2 text-xs text-muted">
               «Se escribe»: con qué grafema (las letras mudas van unidas a su vecina: ch, ou, th) aparece el fonema en el vocabulario, según la alineación automática de F1. Un fonema con muchas grafías (ɛ̃, k, s) es lo que hace opaca la escritura; una letra con muchos fonemas, la lectura.
             </p>
+            {data.pool_extra ? (
+              <p className="mt-1 text-xs text-muted">
+                «+ pool»: {data.pool_extra.n_words} palabras del pool, fuera del vocabulario, que se agregan sólo para el juez de fonemas hasta llegar a {min} ejemplos por clase (
+                <Link className="underline" href={`/datos/diccionario/${qs({ lang, kind: "pool" })}`}>
+                  verlas
+                </Link>
+                ).{data.pool_extra.no_llegan?.length ? ` No llegan ni con todo el pool: ${data.pool_extra.no_llegan.join(", ")}.` : ""}
+              </p>
+            ) : null}
           </div>
           <div className="xl:sticky xl:top-24 xl:self-start">
             <Card accent={langColor(lang)}>
