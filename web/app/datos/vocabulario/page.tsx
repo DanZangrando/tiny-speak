@@ -41,7 +41,7 @@ function Vocab() {
   return (
     <div className="space-y-5">
       <DocTable table={summary} />
-      <p className="text-xs text-muted">El control pide el mismo N y SMD &lt; 0,1 entre idiomas en letras, fonemas y Zipf (PLAN_IPA.md § 5). SMD calculado en la API.</p>
+      <p className="text-xs text-muted">Se equipara en fonemas y Zipf (SMD &lt; 0,1 entre idiomas); el número de letras queda como covariable, porque igualarlo sacaría los dígrafos del francés y del inglés (FONEMAS.md § 4). SMD calculado en la API.</p>
       <div className="flex flex-wrap items-center gap-2">
         <div role="radiogroup" aria-label="Idioma" className="flex flex-wrap gap-1 text-sm">
           {present.map((l) => (

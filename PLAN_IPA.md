@@ -62,7 +62,7 @@ Qué cambia con este plan, dentro del mismo esquema:
 9. ¿Criterio = 0,80 durante 3 épocas, máximo 200? ¿Dificultad por épocas hasta criterio, por exactitud en palabras retenidas y pseudopalabras, o ambas (recomendado, más área bajo la curva)?
 10. ¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?
 11. ¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).
-12. ¿Equiparar el vocabulario por número de fonemas y frecuencia, sin el número de letras? Igualar también las letras deja afuera las palabras con dígrafos del francés y del inglés y sobrerrepresenta las del español: achica la diferencia de opacidad y deja clases de fonema con pocos ejemplos (`FONEMAS.md` §4 y §5).
+12. ~~¿Equiparar el vocabulario por número de fonemas y frecuencia, sin el número de letras?~~ **Decidido (2026-11-26): sí.** El número de letras queda como covariable. Igualarlo dejaba afuera los dígrafos del francés y del inglés y sobrerrepresentaba los del español (`FONEMAS.md` §4).
 13. ¿Muestrear el entrenamiento según la frecuencia de las palabras? Hace falta para probar la interacción frecuencia × consistencia que predice el conexionismo (`TESIS.md` §4, P2).
 
 <!-- section:comprobado -->

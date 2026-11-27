@@ -308,30 +308,42 @@ def smd_table(selected: dict) -> dict:
     return out
 
 
-def _max_abs_smd(selected):
-    return max(abs(v) for d in smd_table(selected).values() for v in d.values())
+MATCH_FEATURES = ("n_letters", "n_phonemes", "zipf")
 
 
-def _cell(e, letter_bins, phon_bins):
-    lb = int(np.digitize(e.n_letters, letter_bins))
-    pb = int(np.digitize(e.n_phonemes, phon_bins))
-    return (lb, pb, zipf_band(e.zipf))
+def _max_abs_smd(selected, match_on=MATCH_FEATURES):
+    return max(abs(v) for d in smd_table(selected).values() for k, v in d.items() if k in match_on)
+
+
+def _cell(e, letter_bins, phon_bins, match_on=MATCH_FEATURES):
+    lb = int(np.digitize(e.n_letters, letter_bins)) if "n_letters" in match_on else 0
+    pb = int(np.digitize(e.n_phonemes, phon_bins)) if "n_phonemes" in match_on else 0
+    return (lb, pb, zipf_band(e.zipf) if "zipf" in match_on else 0)
 
 
 def select_vocab(pools: dict, n: int = 300, seed: int = 0, smd_max: float = 0.1,
                  letter_bins=(4, 5, 6, 7, 8, 9), phon_bins=(4, 5, 6, 7, 8, 9),
-                 min_letters: int = 2, max_letters: int = 12, max_swaps: int = 20000):
-    """Elige n palabras por idioma equiparadas en n_letras, n_fonemas y Zipf.
+                 min_letters: int = 2, max_letters: int = 12, max_swaps: int = 20000,
+                 match_on=MATCH_FEATURES):
+    """Elige n palabras por idioma equiparadas en las variables de ``match_on`` (de n_letters,
+    n_phonemes, zipf). Las demás no se igualan: el informe las da como covariables.
+
+    Igualar a la vez letras y fonemas iguala también la diferencia letras − fonemas, que es parte
+    de la opacidad (dígrafos, letras mudas): deja afuera los dígrafos del francés y del inglés y
+    sobrerrepresenta los del español (FONEMAS.md §4). Por eso build_lexicon iguala sólo
+    n_phonemes y zipf.
 
     ``pools[lang]``: entradas válidas (alineadas). Devuelve (seleccionadas por idioma, informe).
     """
+    match_on = tuple(match_on)
+    assert set(match_on) <= set(MATCH_FEATURES), match_on
     rng = np.random.default_rng(seed)
     langs = list(pools)
     by_cell = {lang: defaultdict(list) for lang in langs}
     for lang in langs:
         for e in pools[lang]:
             if min_letters <= e.n_letters <= max_letters:
-                by_cell[lang][_cell(e, letter_bins, phon_bins)].append(e)
+                by_cell[lang][_cell(e, letter_bins, phon_bins, match_on)].append(e)
     cells = sorted(set.intersection(*[set(by_cell[l]) for l in langs]))
     cap = {c: min(len(by_cell[l][c]) for l in langs) for c in cells}
     total = sum(cap.values())
@@ -358,20 +370,20 @@ def select_vocab(pools: dict, n: int = 300, seed: int = 0, smd_max: float = 0.1,
         selected[lang], unselected[lang] = sel, uns
     # intercambios dentro de la celda hasta que todos los |SMD| < smd_max
     swaps = 0
-    cur = _max_abs_smd(selected)
+    cur = _max_abs_smd(selected, match_on)
     while cur >= smd_max and swaps < max_swaps:
         improved = False
         for lang in langs:
             for _ in range(200):
                 k = int(rng.integers(len(selected[lang])))
                 e = selected[lang][k]
-                c = _cell(e, letter_bins, phon_bins)
+                c = _cell(e, letter_bins, phon_bins, match_on)
                 if not unselected[lang][c]:
                     continue
                 j = int(rng.integers(len(unselected[lang][c])))
                 cand = unselected[lang][c][j]
                 selected[lang][k] = cand
-                new = _max_abs_smd(selected)
+                new = _max_abs_smd(selected, match_on)
                 swaps += 1
                 if new < cur:
                     unselected[lang][c][j] = e
@@ -386,7 +398,8 @@ def select_vocab(pools: dict, n: int = 300, seed: int = 0, smd_max: float = 0.1,
         if not improved:
             break
     report = {
-        "n": n, "seed": seed, "smd_max": smd_max, "n_cells_common": len(cells),
+        "n": n, "seed": seed, "smd_max": smd_max, "match_on": list(match_on),
+        "covariates": [k for k in MATCH_FEATURES if k not in match_on], "n_cells_common": len(cells),
         "capacity_common": total, "swaps_tried": swaps, "max_abs_smd": cur,
         "smd": smd_table(selected), "smd_ok": cur < smd_max,
         "letter_bins": list(letter_bins), "phon_bins": list(phon_bins), "zipf_bands": list(ZIPF_BANDS),

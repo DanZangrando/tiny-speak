@@ -231,6 +231,8 @@ def main():
     ap.add_argument("--sizes", type=int, nargs=3, default=[800, 200, 200])
     ap.add_argument("--n-pseudo", type=int, default=50)
     ap.add_argument("--smd-max", type=float, default=0.1)
+    ap.add_argument("--match-on", nargs="+", default=["n_phonemes", "zipf"], choices=["n_letters", "n_phonemes", "zipf"],
+                    help="variables que se equiparan entre idiomas; las demás quedan como covariables (FONEMAS.md §4)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--em-iter", type=int, default=50)
     ap.add_argument("--em-restarts", type=int, default=5)
@@ -249,6 +251,7 @@ def main():
                     "n_restarts": args.em_restarts, "seed": args.seed}
     params = {"langs": args.langs, "voices": {l: voices[l] for l in args.langs}, "n_pool": args.n_pool,
               "n_vocab": args.n_vocab, "sizes": args.sizes, "n_pseudo": args.n_pseudo, "smd_max": args.smd_max,
+              "match_on": args.match_on,
               "seed": args.seed, "align": align_params, "bootstrap_B": args.B, "estimator": "miller_madow",
               "nivel_unidad": "letra", "normalization_version": ipa.NORMALIZATION_VERSION}
     prov = provenance(params)
@@ -275,7 +278,8 @@ def main():
               f"({align_info[lang]['pct_unaligned']:.2f} %), sd H entre reinicios {agr['sd_H']:.4f} bits, "
               f"descartes {align_info[lang]['status_counts']}")
 
-    selected, sel_report = select_vocab(pools, n=args.n_vocab, seed=args.seed, smd_max=args.smd_max)
+    selected, sel_report = select_vocab(pools, n=args.n_vocab, seed=args.seed, smd_max=args.smd_max,
+                                        match_on=args.match_on)
     print(f"Selección: max |SMD| = {sel_report['max_abs_smd']:.3f} ({'ok' if sel_report['smd_ok'] else 'NO llega'}), "
           f"capacidad común {sel_report['capacity_common']}")
 
@@ -541,20 +545,27 @@ def render_preregistro(opacity, validation, sel, align_info, langs, prov) -> str
     w("")
     w("## 1. Qué se midió")
     w("")
-    w("- Pool: hasta 3000 palabras frecuentes por idioma (wordfreq), una sola palabra, letras del idioma, transcriptas con espeak-ng y normalizadas a nivel fonémico (`utils/ipa.py`, tabla versionada). Se descartaron homógrafos heterófonos (lista explícita), préstamos (marca de cambio de idioma o fonema fuera del inventario) y palabras más frecuentes en otro idioma.")
+    prm = opacity["params"]
+    match_on = prm.get("match_on") or ["n_letters", "n_phonemes", "zipf"]
+    lab = {"n_letters": "n_letras", "n_phonemes": "n_fonemas", "zipf": "Zipf"}
+    matched = ", ".join(lab[k] for k in match_on)
+    covs = [lab[k] for k in lab if k not in match_on]
+    w(f"- Pool: hasta {prm['n_pool']} palabras frecuentes por idioma (wordfreq), una sola palabra, letras del idioma, transcriptas con espeak-ng y normalizadas a nivel fonémico (`utils/ipa.py`, tabla versionada). Se descartaron homógrafos heterófonos (lista explícita), préstamos (marca de cambio de idioma o fonema fuera del inventario) y palabras más frecuentes en otro idioma.")
     ff = {l: {k: len(v) for k, v in align_info[l]["form_filter"].items()} for l in langs}
     w("- Formas repetidas o no léxicas (`utils/vocab_builder.FormFilter`), ANTES de equiparar y partir, para que ninguna forma escrita ni hablada se comparta dentro del idioma (y por lo tanto entre train y test): "
       + "; ".join(f"{FF_LABELS.get(k, k)} ({', '.join(f'{l} {ff[l][k]}' for l in langs)})" for k in FORM_FILTER_CRITERIA)
       + ". Criterios en `opacity.json` → `form_filter_criteria`; en los homófonos y variantes con tilde se queda la palabra más frecuente.")
     w("- Alineación letra → {ε, 1, 2 fonemas} por EM con 5 reinicios (`utils/g2p_align.py`). " + EM_SCOPE)
     w("- H(P|G) en bits, Miller–Madow, sobre pares letra → trozo de fonemas. Por tipo (cada palabra una vez, la medida principal) y por token (frecuencia). " + CI_DEFINITION)
-    w("- Vocabulario del experimento: 300 palabras por idioma equiparadas en n_letras, n_fonemas y Zipf; partición por palabras 200/50/50. Formas compartidas entre train y test (grafía, grafía sin tildes, IPA): "
+    w(f"- Vocabulario del experimento: {prm['n_vocab']} palabras por idioma equiparadas en {matched}"
+      + (f" ({', '.join(covs)} queda como covariable: igualarlo también igualaría la diferencia letras − fonemas, que es parte de la opacidad)" if covs else "")
+      + f"; partición por palabras {'/'.join(str(x) for x in prm['sizes'])}. Formas compartidas entre train y test (grafía, grafía sin tildes, IPA): "
       + ", ".join(f"{l} {sum(len(v) for v in sel['split_shared_forms'][l]['train_test'].values())}" for l in langs) + ".")
     w("- Pseudopalabras: recombinación onset–rima de train; su forma fonológica no coincide con ninguna palabra del pool ni de todo el léxico de wordfreq transcripto (" + ", ".join(f"{l} {sel['stress'][l]['lexicon_forms_checked']} formas" for l in langs) + "), y su grafía derivada no está en wordfreq.")
     w("- Acento para la síntesis (F2): el de espeak sobre la grafía, ubicado en las unidades normalizadas; regla por idioma sólo de respaldo. Palabras con acento de espeak: " + ", ".join(f"{l} {_f(sel['stress'][l]['pct_espeak_vocab'], 1)} %" for l in langs) + "; pseudopalabras: " + ", ".join(f"{l} {_f(sel['stress'][l]['pct_espeak_pseudowords'], 1)} %" for l in langs) + " (el resto, regla).")
     w("- Referencia de transcripción: WikiPron, commit `" + WIKIPRON_SOURCE["commit"][:12] + "` de " + WIKIPRON_SOURCE["repo"] + " (sha256 de los TSV en `validation.json`).")
     w("")
-    for scope, title in (("vocab", "Vocabulario del experimento (300 palabras)"), ("pool", "Pool (caracteriza la ortografía)")):
+    for scope, title in (("vocab", f"Vocabulario del experimento ({prm['n_vocab']} palabras)"), ("pool", "Pool (caracteriza la ortografía)")):
         w(f"## 2{'a' if scope == 'vocab' else 'b'}. {title}")
         w("")
         w("| Idioma | H(P\\|G) tipo [IC 95 %] | H(P\\|G) token [IC 95 %] | H(G\\|P) tipo | H(P\\|G, ±1) | H(P\\|G, ±2) | Techo de Bayes S0 | Techo con ±1 |")
@@ -633,7 +644,10 @@ def render_preregistro(opacity, validation, sel, align_info, langs, prov) -> str
     w("| % palabras sin alineación (pool) | " + " | ".join(
         f"{_f(align_info[l]['pct_unaligned'], 2)} %" for l in langs) + " | ≤ 2 % |")
     smd_max = sel["max_abs_smd"]
-    w(f"| max \\|SMD\\| entre idiomas (n_letras, n_fonemas, Zipf) | {_f(smd_max, 3)} | | | < 0,1 |")
+    w(f"| max \\|SMD\\| entre idiomas ({matched}) | {_f(smd_max, 3)} | | | < 0,1 |")
+    if covs:
+        cov_smd = {k: max(abs(d[k]) for d in sel["smd"].values()) for k in lab if k not in match_on}
+        w("| max \\|SMD\\| de las covariables (" + ", ".join(f"{lab[k]} {_f(v, 2)}" for k, v in cov_smd.items()) + ") | se informa | | | — |")
     w("| Clases fonémicas con ≥ 20 tokens en train / clases en el vocabulario | " + " | ".join(
         f"{L[l]['train_classes']['n_classes_ge20_train']}/{L[l]['train_classes']['n_phoneme_classes_vocab']}" for l in langs) + " | todas |")
     w("| Acuerdo con 30 alineaciones a mano | pendiente | pendiente | pendiente | ≥ 95 % |")
@@ -651,7 +665,10 @@ def render_preregistro(opacity, validation, sel, align_info, langs, prov) -> str
       "difieren sólo en letras mudas (autre/autres, avait/avais/avaient): el pool y el vocabulario quedan con menos "
       "letras mudas de las que tiene el francés escrito, así que su H(P|G) es una cota baja de la opacidad francesa. "
       "Es necesario para el juez de palabras (dos clases con el mismo audio no se pueden distinguir).")
-    w("- La equiparación en n_letras y n_fonemas favorece, en inglés y francés, palabras con menos letras mudas: compará H del vocabulario con la del pool (tablas 2a y 2b).")
+    if "n_letters" in match_on:
+        w("- La equiparación en n_letras y n_fonemas favorece, en inglés y francés, palabras con menos letras mudas: compará H del vocabulario con la del pool (tablas 2a y 2b).")
+    else:
+        w("- El número de letras no se equipara: las palabras de francés e inglés tienen más letras por fonema, como en el pool. Es parte de la opacidad que se mide, no un desbalance a corregir.")
     w("- La opacidad medida es la de las reglas de espeak-ng normalizadas; el cruce con WikiPron acota ese sesgo pero no lo elimina.")
     w("- H con contexto ±1/±2 está sesgada hacia abajo por la escasez de contextos (Miller–Madow no alcanza); sirve para ordenar, no como valor absoluto.")
     w("")

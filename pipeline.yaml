@@ -77,7 +77,7 @@ graph:
         - {key: margen_ms, default: 20}
         - {key: duracion_min_ms, default: 60, help: "Valor del agente; a confirmar por el usuario"}
         - {key: incluir_silencio, default: true}
-      control: {status: parcial, detail: "Corrida completa 2026-11-26 (N = 1200, 4 voces por idioma, 5 variaciones): 24 000 palabras y 1000 pseudopalabras por idioma; cortes es 120 159, fr 115 588, en 107 171; 0 errores. Límites contra wav2vec2: error mediano es 18, fr 22, en 18 ms (piso del alineador 27 ms). Las clases con menos de 20 tokens de train son las de p_vocab. Falta MFA y la escucha."}
+      control: {status: parcial, detail: "Corrida completa 2026-11-26 (N = 1200 equiparado en fonemas y Zipf, 4 voces por idioma, 5 variaciones): 24 000 palabras y 1000 pseudopalabras por idioma; cortes es 114 990, fr 111 820, en 103 407; 0 errores. Límites contra wav2vec2: error mediano es 16, fr 21, en 19 ms (piso del alineador 27 ms). Las clases con menos de 20 tokens de train son las de p_vocab. Falta MFA y la escucha."}
     - {id: d_audio_piper_ph, type: dato, label: "data/audios/<lang>/phonemes/ con index.tsv (sólo de palabras de train)", track: cuantificacion}
     - id: p_tts_phon
       type: preproceso
@@ -258,7 +258,7 @@ graph:
         - {key: voz_fr, default: fr}
         - {key: voz_en, default: en-us}
         - {key: normalizacion, default: "1.0.0", help: "Tabla en utils/ipa.py; incluye j j → ʝ en es, n j → ɲ en fr, flap → t/d en en"}
-      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario de 1200: es 1,1 %, fr 3,0 %, en 3,7 % (criterio ≤ 5 %; experiments/opacity/validation.json, WikiPron d282e84). Falta la escucha de 20 palabras por idioma."}
+      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario de 1200: es 0,8 %, fr 3,1 %, en 3,5 % (criterio ≤ 5 %; experiments/opacity/validation.json, WikiPron d282e84). Falta la escucha de 20 palabras por idioma."}
     - {id: d_ipa, type: dato, label: "data/lexicon/<lang>/pool.tsv e inventario data/fonemas/phonemes_ipa.json", track: cuantificacion}
     - id: t_align
       type: herramienta
@@ -276,7 +276,7 @@ graph:
     - {id: d_align, type: dato, label: "Alineaciones por palabra (data/lexicon/<lang>/align.tsv)", track: cuantificacion}
     - id: p_vocab
       type: preproceso
-      label: "Vocabulario equiparado de 1200 palabras por idioma (pool de 10 000), partición por palabras 800/200/200 y 50 pseudopalabras en fonemas (utils/vocab_builder.py)"
+      label: "Vocabulario de 1200 palabras por idioma equiparado en fonemas y Zipf (pool de 10 000), partición por palabras 800/200/200 y 50 pseudopalabras en fonemas (utils/vocab_builder.py)"
       agent: model-trainer
       skills: [ipa-alignment]
       needs: []
@@ -285,8 +285,9 @@ graph:
         - {key: n_palabras, default: 1200, min: 60, max: 2700}
         - {key: n_pseudopalabras, default: 50, min: 0, max: 500}
         - {key: smd_max, default: 0.1}
+        - {key: equiparar_en, default: [n_fonemas, zipf]}
         - {key: seed, default: 0}
-      control: {status: parcial, detail: "N = 1200 por idioma (800/200/200) desde un pool de 10 000; capacidad común de las celdas 2772. SMD máximo < 0,1 entre idiomas en n_letras, n_fonemas y Zipf. Sin homófonos ni formas compartidas entre particiones. Clases con ≥ 20 tokens de train: es 23/24, fr 28/34, en 34/41 (antes 18/24, 19/31, 19/39). Quedan por debajo: es ɲ (11); fr ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16); en ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16). Subir N no las resuelve (a N = 2100 siguen 1/5/5). Causa principal: equiparar a la vez letras y fonemas lleva la diferencia letras − fonemas a valores parecidos (pool → vocabulario: es 0,10 → 0,36, fr 1,78 → 0,79, en 0,97 → 0,56) y deja afuera los dígrafos (fr ʃ, u, ɲ; en ð, θ). Decisión pendiente: equiparar sólo por fonemas y Zipf (PLAN_IPA §1, 12; FONEMAS.md §4)."}
+      control: {status: parcial, detail: "N = 1200 por idioma (800/200/200) desde un pool de 10 000, equiparado en n_fonemas y Zipf (|SMD| ≤ 0,10); n_letras queda como covariable (|SMD| hasta 0,72: fr 7,9, en 7,2, es 6,4 letras por palabra), así la diferencia letras − fonemas del vocabulario es la del pool (es 0,14, fr 1,71, en 0,96). Sin homófonos ni formas compartidas entre particiones. Clases con ≥ 20 tokens de train: es 22/24, fr 30/34, en 37/41. Quedan por debajo fonemas raros también en el pool: es ɲ (10), tʃ (15); fr œ̃ (1), ɲ (3), œ (14), ø (15); en ʒ (1), ð (5), ɔɪ (7), θ (19). Decisión pendiente: juntar con justificación fonológica, cortar del pool sólo para el juez 1 o declararlas (FONEMAS.md §5)."}
     - {id: d_vocab, type: dato, label: "data/lexicon/<lang>/vocab.tsv (split por palabra) y pseudowords.tsv", track: cuantificacion}
     - id: t_opacity
       type: herramienta
@@ -300,7 +301,7 @@ graph:
         - {key: estimador, default: miller_madow}
         - {key: bootstrap_B, default: 2000}
         - {key: contexto_k, default: [0, 1, 2]}
-      control: {status: parcial, detail: "Registrada antes de entrenar (PREREGISTRO.md, regenerado 2026-11-26 con N = 1200). H(P|G) por tipo en el vocabulario: es 0,40 [0,38; 0,42], fr 0,95 [0,92; 0,97], en 1,37 [1,34; 1,39] bits; en el pool de 10 000: es 0,29, fr 1,15, en 1,49. Orden es < fr < en con IC sin solapamiento, por tipo y por token. El filtro de homófonos saca 4744 formas francesas del pool (flexiones con letras mudas): la H del francés es una cota baja. Mide las reglas de espeak, acotadas por WikiPron."}
+      control: {status: parcial, detail: "Registrada antes de entrenar (PREREGISTRO.md, regenerado 2026-11-26 con N = 1200 equiparado en fonemas y Zipf). H(P|G) por tipo en el vocabulario: es 0,30 [0,28; 0,32], fr 1,12 [1,10; 1,15], en 1,47 [1,44; 1,49] bits, igual que en el pool de 10 000 (es 0,29, fr 1,15, en 1,49). Orden es < fr < en con IC sin solapamiento, por tipo y por token. El filtro de homófonos saca 4744 formas francesas del pool (flexiones con letras mudas): la H del francés es una cota baja. Mide las reglas de espeak, acotadas por WikiPron."}
     - {id: d_opacity, type: dato, label: "experiments/opacity/opacity.json: entropías por idioma y por letra, techo de Bayes y complejidad", track: cuantificacion}
     - id: t_transp
       type: herramienta

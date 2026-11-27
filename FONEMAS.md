@@ -27,7 +27,7 @@ La base antes de entrenar los modelos: qué cuenta como fonema en cada idioma, c
   - la h muda
   - r/rr → r o ɾ
   - la u muda de *gue*, *qui*
-- Casi todas se resuelven mirando la letra siguiente: con una letra de contexto, la entropía baja de 0,40 a 0,01 bits.
+- Casi todas se resuelven mirando la letra siguiente: con una letra de contexto, la entropía baja de 0,30 a 0,004 bits.
 
 ### Francés (35 fonemas en el pool)
 
@@ -53,7 +53,7 @@ La base antes de entrenar los modelos: qué cuenta como fonema en cada idioma, c
   - la e muda, que cambia la vocal anterior (*hat*/*hate*): un efecto de grano mayor que la letra
   - dígrafos (th, sh, ch, gh)
   - terminaciones como *-ough*
-- Con una letra de contexto la entropía baja de 1,37 a 0,31 bits, pero no desaparece.
+- Con una letra de contexto la entropía baja de 1,47 a 0,33 bits, pero no desaparece.
 
 <!-- section:variaciones -->
 ## 3. Variaciones del audio
@@ -70,37 +70,41 @@ La base antes de entrenar los modelos: qué cuenta como fonema en cada idioma, c
 No varía: la velocidad más allá de ±15 %, el ruido, la reverberación, las voces infantiles ni el habla continua.
 
 <!-- section:sesgo -->
-## 4. Lo que el vocabulario equiparado le hace al inventario
+## 4. Qué se equipara entre idiomas
 
-Al igualar entre idiomas a la vez el número de **letras** y el de **fonemas** de cada palabra, la selección empuja la diferencia letras − fonemas hacia el mismo valor en los tres idiomas. Esa diferencia es, justamente, una parte de la opacidad: los dígrafos y las letras mudas.
+Hasta el 2026-11-26 el vocabulario se equiparaba a la vez en número de **letras**, número de **fonemas** y frecuencia. Eso empujaba la diferencia letras − fonemas hacia el mismo valor en los tres idiomas. Esa diferencia es, justamente, una parte de la opacidad: los dígrafos y las letras mudas. Ahora se equipara **sólo por número de fonemas y frecuencia** (Zipf). El número de letras queda como covariable informada.
 
-| Idioma | Letras − fonemas, pool | Letras − fonemas, vocabulario | Fonemas que quedan subrepresentados (proporción en el vocabulario / en el pool) |
+| | Español | Francés | Inglés |
 |---|---|---|---|
-| Español | 0,10 | 0,36 | sobrerrepresenta tʃ (3,5), ʝ (2,9) y r (1,7): las palabras con ch, ll/y y rr |
-| Francés | 1,78 | 0,79 | ʃ (0,14), u (0,18), ɲ (0,19), ø (0,30), ɑ̃ (0,35), ɛ̃ (0,57): las de ch, ou, gn, eu, an/en, in |
-| Inglés | 0,97 | 0,56 | ð (0,21), ɝ (0,48), tʃ (0,55), aʊ (0,60), θ (0,61): las de th, ir/ur, ch, ou/ow |
+| Letras − fonemas en el pool | 0,10 | 1,78 | 0,97 |
+| … en el vocabulario equiparando letras y fonemas (antes) | 0,36 | 0,79 | 0,56 |
+| … en el vocabulario equiparando fonemas y Zipf (ahora) | 0,14 | 1,71 | 0,96 |
+| H(P\|G) por tipo en el vocabulario, antes | 0,40 | 0,95 | 1,37 |
+| H(P\|G) por tipo en el vocabulario, ahora [IC 95 %] | 0,30 [0,28; 0,32] | 1,12 [1,10; 1,15] | 1,47 [1,44; 1,49] |
+| H(P\|G) por tipo en el pool de 10 000 | 0,29 | 1,15 | 1,49 |
 
-Efectos:
-
-- **Achica la diferencia de opacidad entre idiomas.** En el pool, H(fonema|letra) es 0,29 en español, 1,15 en francés y 1,49 en inglés. En el vocabulario es 0,40, 0,95 y 1,37. El orden se mantiene, así que el diseño es conservador, pero el francés y el inglés que se estudian son más transparentes que los reales.
-- **Explica la mayoría de las clases con pocos ejemplos** (§5): son los fonemas que se escriben con dígrafos.
-
-**Propuesta (decisión pendiente):** equiparar por número de fonemas y frecuencia, y no por número de letras, que se informa como covariable. El lado auditivo (jueces y lector) trabaja en fonemas, y la diferencia letras − fonemas es parte de lo que se quiere estudiar.
+- **Antes:** la selección dejaba afuera las palabras francesas e inglesas con dígrafos (en el vocabulario, ʃ, u y ɲ del francés y ð del inglés eran entre 5 y 7 veces más raros que en el pool). También sobrerrepresentaba las españolas con ch, ll y rr. El francés y el inglés estudiados eran más transparentes que los reales.
+- **Ahora:** el vocabulario tiene la misma opacidad que el pool y la misma proporción de dígrafos.
+  - Los tres idiomas quedan igualados en fonemas (diferencia estandarizada ≤ 0,04) y en frecuencia (≤ 0,10).
+  - En letras difieren: 6,4 por palabra en español, 7,9 en francés y 7,2 en inglés. Es lo esperable, porque leer en francés o en inglés es, también, leer más letras por sonido.
+- **Al analizar:** el número de letras entra como covariable cuando se compare la dificultad de leer palabras entre idiomas. En el lado auditivo (los jueces y el lector) no hace falta: ahí las palabras ya están igualadas en fonemas.
 
 <!-- section:clases-chicas -->
 ## 5. Clases con pocos ejemplos
 
 Con N = 1200 tienen menos de 20 tokens de entrenamiento:
 
-- **español:** ɲ (11)
-- **francés:** ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16)
-- **inglés:** ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16)
+| Idioma | Equiparando letras y fonemas (antes) | Equiparando fonemas y Zipf (ahora) |
+|---|---|---|
+| Español | 23 de 24: ɲ (11) | 22 de 24: ɲ (10), tʃ (15) |
+| Francés | 28 de 34: ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16) | 30 de 34: œ̃ (1), ɲ (3), œ (14), ø (15) |
+| Inglés | 34 de 41: ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16) | 37 de 41: ʒ (1), ð (5), ɔɪ (7), θ (19) |
 
-Opciones, en orden de preferencia:
+Las que quedan son fonemas raros de verdad, no un efecto de la selección: también son raros en el pool. Subir N no las cierra: con N = 2100 el francés sigue con œ̃ (4) y ɲ (15), y el inglés con ð, ʒ (8) y ɔɪ (16). Opciones:
 
-1. **Cambiar la equiparación (§4).** Probablemente resuelve casi todas, porque devuelve las palabras con dígrafos.
-2. **Juntar sólo donde la fonología lo justifica.** Por ejemplo, œ̃ con ɛ̃, que en el francés actual se fusionan. No conviene juntar para llegar a un número.
-3. **Cortar fonemas de palabras del pool que no están en el vocabulario**, sólo para el juez 1. El juez no es el aprendiz de lectura, y esas palabras no tocan la partición del lector.
+1. **Juntar sólo donde la fonología lo justifica.** œ̃ con ɛ̃ es una fusión del francés actual. Otras no tienen justificación, como ʒ o ð en inglés.
+2. **Cortar fonemas de palabras del pool que no están en el vocabulario**, sólo para el juez 1. El juez no es el aprendiz de lectura, y esas palabras no tocan la partición del lector.
+3. **Aceptarlas y declararlas:** el juez 1 se evalúa por clase, y en las clases chicas su κ queda con un intervalo ancho.
 
 <!-- section:escuchar -->
 ## 6. Qué escuchar antes de entrenar

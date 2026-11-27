@@ -200,3 +200,31 @@ def test_opacity_ci_definition_matches_code():
     assert "percentil desplazado" in o["definitions"]["ci"]
     assert o["provenance"]["inputs"]["wikipron_source"]["commit"]
     assert "percentil desplazado" in (ROOT / "PREREGISTRO.md").read_text()
+
+
+def test_select_vocab_match_on_deja_letras_como_covariable():
+    """Con match_on = (n_fonemas, Zipf) un idioma con dígrafos conserva sus letras de más;
+    igualando también las letras, la selección se las saca."""
+    from types import SimpleNamespace as NS
+
+    import numpy as np
+
+    from utils.vocab_builder import select_vocab
+
+    rng = np.random.default_rng(0)
+
+    def pool(extra_letters_p, n=400):
+        out = []
+        for i in range(n):
+            nph = int(rng.integers(3, 8))
+            extra = int(rng.random() < extra_letters_p) * int(rng.integers(1, 3))
+            out.append(NS(word=f"w{i}", n_phonemes=nph, n_letters=nph + extra, zipf=float(rng.uniform(3, 6)), phonemes=["a"] * nph))
+        return out
+
+    pools = {"a": pool(0.05), "b": pool(0.8)}
+    gap = lambda rows: np.mean([e.n_letters - e.n_phonemes for e in rows])
+    sel, rep = select_vocab(pools, n=60, seed=0, match_on=("n_phonemes", "zipf"))
+    assert rep["covariates"] == ["n_letters"] and rep["smd_ok"]
+    assert gap(sel["b"]) - gap(sel["a"]) > 0.8
+    sel3, _ = select_vocab(pools, n=60, seed=0)
+    assert gap(sel3["b"]) - gap(sel3["a"]) < gap(sel["b"]) - gap(sel["a"])
