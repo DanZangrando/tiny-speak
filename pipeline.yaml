@@ -132,7 +132,7 @@ graph:
         - {key: num_conv_layers, default: 3, min: 1, max: 10}
         - {key: num_transformer_layers, default: 2, min: 1, max: 10}
         - {key: nhead, default: 4, min: 1, max: 16}
-      control: {status: parcial, detail: "Desde 2026-11-27 se entrena con el audio de Piper (training/piper_dataset.py, runner.train_judge): train = 2 voces, val = otra variación de esas voces, test = 2 voces no escuchadas; la compuerta se mide en test. Piloto es (15 épocas, 1 semilla): val 92 %, test 53 % (κ 0,49 < 0,8). Aprende las voces, no los fonemas: confunde vocales y nasales en voces nuevas. Falta resolver la generalización a voces nuevas (experiments/judges_pilot/README.md)."}
+      control: {status: parcial, detail: "Desde 2026-11-27 se entrena con el audio de Piper (training/piper_dataset.py, runner.train_judge): train = 2 voces, val = otra variación de esas voces, test = 2 voces no escuchadas; la compuerta se mide en test. Piloto es (1 semilla): sin normalizar, val 92 %, test 53 % (κ 0,49); con normalización por hablante (por defecto), κ 0,53; la CMVN por enunciado empeora (κ 0,39) y el aumento de datos no ayuda. No pasa κ ≥ 0,8: con 2 voces de train aprende las voces, no los fonemas. Decisión pendiente: más voces para los jueces, validación cruzada por voz o redefinir la compuerta (experiments/judges_pilot/README.md)."}
     - {id: d_ears_ph, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-fonemas", track: cuantificacion}
     - id: t_ears_w
       type: herramienta
@@ -146,7 +146,7 @@ graph:
         - {key: batch_size, default: 8, min: 1, max: 128}
         - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
         - {key: arquitectura, default: "a confirmar: no hay architectures.tiny_ears_words en la config; usa los valores por defecto del modelo"}
-      control: {status: parcial, detail: "Desde 2026-11-27 con el audio de Piper y las 1200 palabras como clases (8 ejemplos de train por palabra). Piloto es: con lr 1e-3 no aprende (azar 0,08 %); con lr 3e-4, val 22 % a las 15 épocas y subiendo, test (voces no escuchadas) 1,4 %. Lejos del 90 %: mismo problema de generalización a voces nuevas que el juez 1 (experiments/judges_pilot/README.md)."}
+      control: {status: parcial, detail: "Desde 2026-11-27 con el audio de Piper y las 1200 palabras como clases (8 ejemplos de train por palabra). Piloto es: con lr 1e-3 no aprende (azar 0,08 %); con lr 3e-4 y normalización por hablante, 30 épocas: val 97 %, test (voces no escuchadas) 20,9 % (sin normalizar, 1,4 %). Lejos del 90 %: mismo problema que el juez 1 (experiments/judges_pilot/README.md)."}
     - {id: d_ears_w, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-palabras", track: cuantificacion}
     - id: t_eyes
       type: herramienta

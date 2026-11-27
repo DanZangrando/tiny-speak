@@ -794,7 +794,7 @@ def _judge_predictions(model, loader) -> Dict[str, list]:
     y_true, y_pred, meta = [], [], []
     with torch.no_grad():
         for batch in loader:
-            logits = model([w.to(device) for w in batch["waveforms"]])
+            logits = model([w.to(device) for w in batch["waveforms"]], [m["voice_id"] for m in batch["metadata"]])
             y_pred += logits.argmax(dim=1).cpu().tolist()
             y_true += batch["label"].tolist()
             meta += batch["metadata"]
@@ -852,11 +852,17 @@ def train_judge(
     batch_size = int(config.get("batch_size", 32))
     classes, loaders, summary = build_judge_data(
         language, judge, batch_size=batch_size, num_workers=int(config.get("num_workers", 4)),
-        val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)), seed=seed)
+        val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)), seed=seed,
+        speed_perturb=tuple(config["speed_perturb"]) if config.get("speed_perturb") else None)
 
     arch_type = "tiny_ears_phonemes" if judge == "phonemes" else "tiny_ears_words"
     hparams = _hparams(config, load_master_dataset_config(), arch_type)
-    model = TinyEarsLightning(class_names=classes, learning_rate=lr, **hparams)
+    voice_norm = None
+    if config.get("voice_norm", True):  # normalización por hablante: ver experiments/judges_pilot
+        from training.piper_dataset import voice_norm_stats
+
+        voice_norm = voice_norm_stats(language, n_words=int(config.get("voice_norm_words", 200)))
+    model = TinyEarsLightning(class_names=classes, learning_rate=lr, voice_norm=voice_norm, **hparams)
 
     history_cb = TrainingHistoryCallback()
     sub_dir = arch_type
@@ -887,7 +893,9 @@ def train_judge(
     write_judge_gate(best, gate)
     g = git_info()
     report = {"judge": judge, "language": language, "seed": seed, "split": "test", "gate": gate, **rep,
-              "data": summary, "config": {"epochs": epochs, "lr": lr, "batch_size": batch_size, **hparams},
+              "data": summary, "config": {"epochs": epochs, "lr": lr, "batch_size": batch_size,
+                                          "speed_perturb": config.get("speed_perturb"),
+                                          "voice_norm": bool(voice_norm), **hparams},
               "commit": g["commit"], "dirty": g["dirty"], "created": datetime.now().isoformat(timespec="seconds")}
     (Path(best).parent / "test_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 

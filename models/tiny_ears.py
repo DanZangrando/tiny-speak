@@ -68,9 +68,17 @@ class TinyEars(nn.Module):
         nhead: int = 4,
         sample_rate: int = 16_000,
         n_mels: int = 80,
+        cmvn: bool = False,
+        spec_augment: dict | None = None,
     ) -> None:
+        """``cmvn``: normaliza cada log-mel por enunciado (media 0 y desvío 1 por banda, sobre los
+        cuadros reales): saca el volumen y el timbre medio de cada hablante. ``spec_augment``:
+        {"freq": F, "time": T, "n": n} tapa n bandas de hasta F y n tramos de hasta T cuadros al
+        entrenar (Park et al. 2019). Los dos apagados por defecto: los checkpoints viejos no los usan."""
         super().__init__()
         self.hidden_dim = hidden_dim
+        self.cmvn = cmvn
+        self.spec_augment = dict(spec_augment) if spec_augment else None
 
         # --- 0. Audio Transform (Waveform → MelSpectrogram) ---
         try:
@@ -132,20 +140,56 @@ class TinyEars(nn.Module):
     # Feature extraction helpers
     # ------------------------------------------------------------------
 
-    def extract_features(self, waveforms: torch.Tensor) -> torch.Tensor:
+    def log_mel(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None,
+                norm: tuple[torch.Tensor, torch.Tensor] | None = None) -> torch.Tensor:
+        """Waveforms (B, T) → log-mel (B, n_mels, T_spec), con CMVN y SpecAugment si están activos.
+        ``norm`` = (media, desvío), cada uno (B, n_mels): normalización por hablante, con las
+        estadísticas de todo el audio de esa voz (no del enunciado)."""
+        x = torch.log(self.mel_spectrogram(waveforms) + 1e-9)
+        if norm is not None:
+            x = (x - norm[0].to(x)[:, :, None]) / norm[1].to(x)[:, :, None]
+        B, F, T = x.shape
+        if lengths is None:
+            real = torch.ones(B, T, dtype=torch.bool, device=x.device)
+        else:
+            n = (lengths.to(x.device) // self.mel_spectrogram.hop_length + 1).clamp(1, T)
+            real = torch.arange(T, device=x.device)[None, :] < n[:, None]
+        if self.cmvn:
+            m = real[:, None, :].to(x.dtype)
+            cnt = m.sum(-1, keepdim=True)
+            mean = (x * m).sum(-1, keepdim=True) / cnt
+            var = (((x - mean) * m) ** 2).sum(-1, keepdim=True) / cnt
+            x = ((x - mean) / (var.sqrt() + 1e-5)) * m  # el relleno queda en 0 = la media
+        if self.training and self.spec_augment:
+            x = x.clone()
+            n_masks = int(self.spec_augment.get("n", 1))
+            fill = 0.0 if self.cmvn else float(x.mean())
+            for b in range(B):
+                t_real = int(real[b].sum())
+                for _ in range(n_masks):
+                    f = int(torch.randint(0, int(self.spec_augment.get("freq", 0)) + 1, ()))
+                    if f:
+                        f0 = int(torch.randint(0, F - f + 1, ()))
+                        x[b, f0:f0 + f, :] = fill
+                    t = min(int(torch.randint(0, int(self.spec_augment.get("time", 0)) + 1, ())), t_real // 4)
+                    if t:
+                        t0 = int(torch.randint(0, t_real - t + 1, ()))
+                        x[b, :, t0:t0 + t] = fill
+        return x
+
+    def extract_features(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None,
+                         norm: tuple[torch.Tensor, torch.Tensor] | None = None) -> torch.Tensor:
         """Waveforms (B, T) → CNN features (B, T', C)."""
-        x = self.mel_spectrogram(waveforms)       # (B, n_mels, T_spec)
-        x = torch.log(x + 1e-9)                   # Log-Mel
-        features = self.feature_extractor(x)       # (B, C, T')
+        features = self.feature_extractor(self.log_mel(waveforms, lengths, norm))  # (B, C, T')
         return features.transpose(1, 2)            # (B, T', C)
 
-    def extract_hidden_activations(self, waveforms: torch.Tensor) -> torch.Tensor:
+    def extract_hidden_activations(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None) -> torch.Tensor:
         """Interfaz requerida por TinyReader. Retorna hidden states del Transformer.
 
         Returns:
             Tensor (1, B, T', hidden_dim)  — fake-stack para compatibilidad con Reader.
         """
-        features = self.extract_features(waveforms)
+        features = self.extract_features(waveforms, lengths)
         features = self.post_extract_proj(features)
         features = self.pos_encoder(features)
         encoded = self.transformer(features)
@@ -182,7 +226,8 @@ class TinyEars(nn.Module):
                 n = (n + 2 * m.padding[0] - m.kernel_size[0]) // m.stride[0] + 1
         return n
 
-    def forward(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+    def forward(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None,
+                norm: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Args:
             waveforms: (B, T), rellenadas con ceros al final
@@ -194,7 +239,7 @@ class TinyEars(nn.Module):
             logits:  (B, num_classes)
             encoded: (B, T', hidden_dim)
         """
-        features = self.extract_features(waveforms)   # (B, T', C)
+        features = self.extract_features(waveforms, lengths, norm)   # (B, T', C)
         features = self.post_extract_proj(features)    # (B, T', D)
         features = self.pos_encoder(features)
         if lengths is None:
@@ -208,3 +253,11 @@ class TinyEars(nn.Module):
             pooled = (encoded * keep).sum(dim=1) / keep.sum(dim=1)
         logits = self.classifier(pooled)
         return logits, encoded
+
+
+def voice_log_mel_stats(model: "TinyEars", waveforms) -> tuple[list[float], list[float]]:
+    """Media y desvío por banda del log-mel de todo el audio de una voz (lista de waveforms (T,) a la
+    tasa del modelo). Sin etiquetas: sirve igual para una voz nueva (normalización por hablante)."""
+    with torch.no_grad():
+        frames = torch.cat([torch.log(model.mel_spectrogram(w[None]) + 1e-9)[0] for w in waveforms], dim=1)
+    return frames.mean(1).tolist(), (frames.std(1) + 1e-5).tolist()

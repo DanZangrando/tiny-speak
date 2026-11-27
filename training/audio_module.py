@@ -25,6 +25,9 @@ class TinyEarsLightning(pl.LightningModule):
         num_conv_layers: int = 3,
         num_transformer_layers: int = 2,
         nhead: int = 4,
+        cmvn: bool = False,
+        spec_augment: dict | None = None,
+        voice_norm: dict | None = None,
         topk: Iterable[int] | None = (1, 3, 5),
     ) -> None:
         super().__init__()
@@ -44,7 +47,9 @@ class TinyEarsLightning(pl.LightningModule):
             hidden_dim=hidden_dim,
             num_conv_layers=num_conv_layers,
             num_transformer_layers=num_transformer_layers,
-            nhead=nhead
+            nhead=nhead,
+            cmvn=cmvn,
+            spec_augment=spec_augment,
         )
 
         self._validation_buffer: List[Dict] = []
@@ -53,7 +58,19 @@ class TinyEarsLightning(pl.LightningModule):
     # ------------------------------------------------------------------
     # Forward helpers
     # ------------------------------------------------------------------
-    def forward(self, waveforms: List[torch.Tensor]) -> torch.Tensor:
+    def _norm_for(self, voice_ids: List[str] | None):
+        """(media, desvío) de cada voz del lote, de ``voice_norm`` {voz: [media, desvío]} (por hablante)."""
+        vn = self.hparams.get("voice_norm")
+        if not vn or voice_ids is None:
+            return None
+        missing = sorted(set(voice_ids) - set(vn))
+        if missing:
+            raise KeyError(f"sin estadísticas de normalización para las voces {missing}")
+        mean = torch.tensor([vn[v][0] for v in voice_ids], device=self.device)
+        std = torch.tensor([vn[v][1] for v in voice_ids], device=self.device)
+        return mean, std
+
+    def forward(self, waveforms: List[torch.Tensor], voice_ids: List[str] | None = None) -> torch.Tensor:
         # TinyEars espera (B, T)
         # Si viene lista de tensores, padear
         lengths = None
@@ -62,7 +79,7 @@ class TinyEarsLightning(pl.LightningModule):
             lengths = torch.tensor([w.shape[-1] for w in waveforms], device=self.device)
             waveforms = pad_sequence(waveforms, batch_first=True).to(self.device)
 
-        logits, _ = self.model(waveforms, lengths)
+        logits, _ = self.model(waveforms, lengths, self._norm_for(voice_ids))
         return logits
 
     # ------------------------------------------------------------------
@@ -72,7 +89,8 @@ class TinyEarsLightning(pl.LightningModule):
         waveforms = [w.to(self.device) for w in batch["waveforms"]]
         labels = batch["label"].to(self.device)
 
-        logits = self.forward(waveforms)
+        voice_ids = [m.get("voice_id") for m in batch["metadata"]] if batch.get("metadata") else None
+        logits = self.forward(waveforms, voice_ids)
         loss = F.cross_entropy(logits, labels)
 
         metrics = self._compute_topk(logits, labels)

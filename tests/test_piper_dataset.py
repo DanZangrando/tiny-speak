@@ -133,3 +133,59 @@ def test_tinyears_usa_el_largo_real():
         c, _ = m(x, torch.tensor([32000, 8000]))
     assert torch.allclose(a, b, atol=1e-5)  # sin relleno, igual que antes
     assert not torch.allclose(c[1], b[1], atol=1e-3)  # con largo, el promedio ignora el final
+
+
+def test_cmvn_saca_el_volumen_y_deja_el_relleno_en_cero():
+    from models import TinyEars
+
+    m = TinyEars(3, cmvn=True).eval()
+    x = torch.randn(2, 16000)
+    with torch.no_grad():
+        a, _ = m(x, torch.tensor([16000, 16000]))
+        b, _ = m(x * 0.1, torch.tensor([16000, 16000]))  # mismo audio, 20 dB más bajo
+        lm = m.log_mel(x, torch.tensor([16000, 8000]))
+    assert torch.allclose(a, b, atol=1e-3)
+    assert (lm[1, :, 51:] == 0).all()  # 8000 muestras = 51 cuadros reales
+    assert lm[0].mean(-1).abs().max() < 1e-4 and (lm[0].std(-1, unbiased=False) - 1).abs().max() < 1e-2
+
+
+def test_spec_augment_solo_al_entrenar():
+    from models import TinyEars
+
+    m = TinyEars(3, cmvn=True, spec_augment={"freq": 20, "time": 10, "n": 2})
+    x = torch.randn(1, 16000)
+    torch.manual_seed(0)
+    m.train()
+    tapado = (m.log_mel(x) == 0).float().mean()
+    m.eval()
+    assert tapado > 0 and (m.log_mel(x) == 0).float().mean() == 0
+
+
+def test_perturbacion_de_velocidad_solo_en_train(roots):
+    au, lx = roots
+    _, loaders, summary = build_judge_data("es", "words", batch_size=50, num_workers=0, root=au, lexicon_root=lx,
+                                           speed_perturb=(0.8, 1.2))
+    assert summary["speed_perturb"] == [0.8, 1.2]
+    assert loaders["val"].dataset.speed_perturb is None and loaders["test"].dataset.speed_perturb is None
+    torch.manual_seed(0)
+    lens = {len(loaders["train"].dataset[0]["waveform"]) for _ in range(8)}
+    assert len(lens) > 1  # el largo cambia con el factor
+    assert all(16000 * 0.3 / 1.25 < n < 16000 * 0.3 / 0.75 for n in lens)
+
+
+def test_normalizacion_por_hablante(roots):
+    from training.audio_module import TinyEarsLightning
+    from training.piper_dataset import voice_norm_stats
+
+    au, _ = roots
+    stats = voice_norm_stats("es", n_words=3, root=au)
+    assert sorted(stats) == ["A", "B", "C"]  # también la voz de test, sólo con su audio
+    assert len(stats["A"][0]) == 80 and min(stats["A"][1]) > 0
+    m = TinyEarsLightning(["a", "b"], voice_norm={"A": [[1.0] * 80, [2.0] * 80]}).eval()
+    w = [torch.randn(4000)]
+    mean, std = m._norm_for(["A"])
+    assert mean.shape == (1, 80) and float(std[0, 0]) == 2.0
+    with torch.no_grad():
+        assert not torch.allclose(m(w, ["A"]), m(w))
+    with pytest.raises(KeyError, match="Z"):
+        m._norm_for(["Z"])

@@ -111,11 +111,16 @@ def word_labels(lang: str, lexicon_root: Path | str = LEXICON_ROOT) -> Dict[str,
 class JudgeAudioDataset(Dataset):
     """Carga cada wav del disco al pedirlo y lo pasa a ``target_sr`` (mono, float32)."""
 
-    def __init__(self, items: Sequence[Item], class_names: Sequence[str], target_sr: int = AUDIO_SR) -> None:
+    def __init__(self, items: Sequence[Item], class_names: Sequence[str], target_sr: int = AUDIO_SR,
+                 speed_perturb: Optional[Tuple[float, float]] = None) -> None:
+        """``speed_perturb`` = (mín, máx): cada vez que se lee, el audio se acelera o se frena por un
+        factor al azar en ese rango, como si se grabara más rápido o más lento: cambia a la vez la
+        duración, el tono y los formantes (Ko et al. 2015). Sólo para train."""
         self.items = list(items)
         self.class_names = list(class_names)
         self.class_to_idx = {c: i for i, c in enumerate(self.class_names)}
         self.target_sr = target_sr
+        self.speed_perturb = speed_perturb
 
     def __len__(self) -> int:
         return len(self.items)
@@ -129,8 +134,13 @@ class JudgeAudioDataset(Dataset):
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
         wav = torch.from_numpy(np.ascontiguousarray(audio))
-        if sr != self.target_sr:
-            wav = AF.resample(wav, sr, self.target_sr)
+        src = sr
+        if self.speed_perturb:
+            lo, hi = self.speed_perturb
+            factor = lo + (hi - lo) * float(torch.rand(()))
+            src = int(round(sr * factor / 50)) * 50  # tasa redonda: el remuestreo racional queda chico
+        if src != self.target_sr:
+            wav = AF.resample(wav, src, self.target_sr)
         return {"waveform": wav, "label": self.class_to_idx[it.label], "word": it.label,
                 "metadata": {"voice_id": it.voice_id, "voice_role": it.voice_role, "unit_id": it.unit_id,
                              "source": it.source, "variation": it.variation}}
@@ -185,7 +195,8 @@ def index_fingerprint(lang: str, judge: str, root: Path | str = AUDIO_ROOT) -> D
 
 
 def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers: int = 4, val_variation: int = 4,
-                     include_pool: bool = True, seed: int = 0, root: Path | str = AUDIO_ROOT,
+                     include_pool: bool = True, seed: int = 0, speed_perturb: Optional[Tuple[float, float]] = None,
+                     root: Path | str = AUDIO_ROOT,
                      lexicon_root: Path | str = LEXICON_ROOT) -> Tuple[List[str], Dict[str, DataLoader], dict]:
     """Clases, DataLoaders (train/val/test) y un resumen de la partición para la procedencia."""
     items = judge_items(lang, judge, root, include_pool=include_pool)
@@ -201,7 +212,7 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
     for s in SPLITS:
         if not splits[s]:
             raise ValueError(f"la partición '{s}' quedó vacía para {lang}/{judge}")
-    loaders = {s: DataLoader(JudgeAudioDataset(splits[s], classes),
+    loaders = {s: DataLoader(JudgeAudioDataset(splits[s], classes, speed_perturb=speed_perturb if s == "train" else None),
                              batch_sampler=LengthBatchSampler([it.dur_ms for it in splits[s]], batch_size,
                                                               shuffle=(s == "train"), seed=seed),
                              num_workers=num_workers, collate_fn=judge_collate, pin_memory=torch.cuda.is_available(),
@@ -211,7 +222,28 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
     train_counts = Counter(it.label for it in splits["train"])
     summary = {"lang": lang, "judge": judge, "n_classes": len(classes), "n": {s: len(splits[s]) for s in SPLITS},
                "voices": voices, "val_variation": val_variation, "include_pool": include_pool,
+               "speed_perturb": list(speed_perturb) if speed_perturb else None,
                "n_pool": sum(1 for it in items if "phonemes_pool" in it.path),
                "smallest_classes_train": dict(sorted(((c, train_counts.get(c, 0)) for c in classes), key=lambda x: x[1])[:10]),
                "indexes_sha256": index_fingerprint(lang, judge, root)}
     return classes, loaders, summary
+
+
+def voice_norm_stats(lang: str, n_words: int = 200, root: Path | str = AUDIO_ROOT, seed: int = 0) -> Dict[str, list]:
+    """{voz: [media, desvío]} del log-mel de ``n_words`` palabras enteras de cada voz (variación v00),
+    elegidas al azar con semilla. Usa sólo audio, sin etiquetas: es la normalización por hablante que
+    también se puede hacer con una voz nueva. Las voces de test usan sus propias palabras."""
+    from models.tiny_ears import TinyEars, voice_log_mel_stats
+
+    items = [it for it in judge_items(lang, "words", root) if it.variation == 0]
+    by_voice: Dict[str, List[Item]] = {}
+    for it in items:
+        by_voice.setdefault(it.voice_id, []).append(it)
+    mel = TinyEars(1)  # sólo para el mismo MelSpectrogram que usa el juez
+    rng = np.random.default_rng(seed)
+    out = {}
+    for v, its in sorted(by_voice.items()):
+        pick = [its[i] for i in rng.choice(len(its), size=min(n_words, len(its)), replace=False)]
+        ds = JudgeAudioDataset(pick, sorted({it.label for it in pick}))
+        out[v] = list(voice_log_mel_stats(mel, [ds[i]["waveform"] for i in range(len(ds))]))
+    return out

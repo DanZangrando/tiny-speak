@@ -12,6 +12,11 @@ Primera corrida de `training.runner.train_judge` con el audio de Piper (`trainin
 | `es_phonemes`: juez 1, 25 clases | 15, 1e-3, 64 | 92,3 % | 52,7 % (κ = 0,49) | no pasa (κ ≥ 0,8) |
 | `es_words`: juez 2, 1200 clases | 30, 1e-3, 64 | 0,08 % (azar) | 0,08 % | no pasa (≥ 90 %) |
 | `es_words_lr0.0003` | 15, 3e-4, 32 | 21,6 % (subiendo) | 1,4 % | no pasa |
+| `es_phonemes_cmvn`: normalización por enunciado | 15, 1e-3, 64 | 85,4 % | 43,0 % (κ = 0,39) | no pasa |
+| `es_phonemes_cmvn_aug`: + SpecAugment + velocidad 0,85–1,15 | 15, 1e-3, 64 | 57,6 % | 40,4 % (κ = 0,36) | no pasa |
+| `es_phonemes_voicenorm`: normalización por hablante | 15, 1e-3, 64 | 91 % | **56,5 % (κ = 0,53)** | no pasa |
+| `es_phonemes_voicenorm_speed`: + velocidad 0,85–1,15 | 30, 1e-3, 64 | 89 % | 56,0 % (κ = 0,53) | no pasa |
+| `es_words_voicenorm`: normalización por hablante | 30, 3e-4, 32 | 97 % | **20,9 %** | no pasa |
 
 **Lectura:**
 - **Juez 1:** aprende bien los fonemas de las voces que escuchó (92 %), pero en voces nuevas cae a la mitad. Las confusiones son sobre todo de vocales (i → l, o → a, e → a) y de nasales (n → m): justo lo que más depende del timbre y del tracto vocal de cada hablante. Con 2 voces de entrenamiento el juez aprende las voces, no los fonemas.
@@ -21,3 +26,18 @@ Primera corrida de `training.runner.train_judge` con el audio de Piper (`trainin
   2. aumentar los datos al entrenar (perturbación de velocidad y de tono, SpecAugment);
   3. más voces por idioma (Piper no tiene más voces francesas que pasen el filtro);
   4. validación cruzada dejando una voz afuera, para usar las 4 voces en el entrenamiento.
+
+## Segunda ronda: normalización y aumento de datos
+
+- **Normalización por enunciado (CMVN):** empeora el juez de fonemas (κ 0,49 → 0,39). Un fonema dura unos 100 ms. Restarle su propia media espectral le borra justamente lo que lo identifica (los formantes de una vocal), y crecen las confusiones e → a y o → a. La CMVN se pensó para enunciados largos.
+- **SpecAugment y perturbación de velocidad:** no mejoran el test. Con 15 épocas el modelo ni siquiera aprende bien las voces de train.
+- **Normalización por hablante:** es lo que ayuda. Cada voz se normaliza con la media y el desvío del log-mel de 200 palabras suyas, sin etiquetas, así que también se puede hacer con una voz nueva. Juez 1: κ 0,49 → 0,53. Juez 2: 1,4 % → 20,9 % en voces nuevas. Queda por defecto en `train_judge` (`voice_norm`).
+- **Sigue lejos del umbral.** Con 2 voces de entrenamiento el juez memoriza a sus hablantes: 91–97 % con ellos, 21–57 % con voces nuevas. Lo que falta es variedad de hablantes, no un ajuste del modelo.
+
+Opciones que quedan:
+
+1. **Entrenar los jueces con más voces.** Los jueces representan el oído previo del niño, que escuchó a miles de personas. Hay dos caminos:
+   - usar más hablantes en los jueces que en el resto del experimento (en inglés, libritts tiene 904);
+   - igualar los tres idiomas con un corpus multihablante de habla real.
+2. **Validación cruzada dejando una voz afuera:** entrenar con 3 voces y probar con la cuarta, 4 veces.
+3. **Revisar qué tiene que garantizar la compuerta.** El juez juzga fonemas imaginados en su propio espacio oculto. El requisito podría ser que reconozca bien variaciones y palabras retenidas de las voces que conoce, y declarar aparte su generalización a voces nuevas. Cambia el criterio de PLAN_IPA §5: es una decisión de diseño.
