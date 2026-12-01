@@ -10,7 +10,8 @@ Layout (arregla el bug 8: los idiomas no se mezclan en disco):
 con `kind` ∈ {words, pseudowords, phonemes, pool_words, phonemes_pool} y `root` = data/audios
 por defecto. `pool_words` y `phonemes_pool` son palabras del pool que NO están en el vocabulario
 y sus cortes de las clases de fonema con pocos ejemplos: sólo para entrenar al juez de fonemas
-(scripts/augment_rare_phonemes.py); el lector no las ve.
+(scripts/augment_rare_phonemes.py); el lector no las ve. `mswc_words` son clips de habla real del
+Multilingual Spoken Words Corpus (scripts/fetch_mswc.py), sólo para el juez de palabras.
 `unit_id` es ASCII: el `word_id`/`pseudo_id` de F1 o el id de fonema (`phoneme_unit_id`,
 o el de `data/lexicon/<lang>/units.json` si F1 lo define).
 
@@ -41,7 +42,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_ROOT = ROOT / "data" / "audios"
-KINDS = ("words", "pseudowords", "phonemes", "pool_words", "phonemes_pool")
+KINDS = ("words", "pseudowords", "phonemes", "pool_words", "phonemes_pool", "mswc_words")
 LANGS = ("es", "fr", "en")
 COLUMNS = ["sample_id", "unit_id", "label", "voice", "speaker", "voice_id", "split", "voice_role", "params",
            "start_ms", "end_ms", "source_sample", "sr", "dur_ms", "file", "run_id"]

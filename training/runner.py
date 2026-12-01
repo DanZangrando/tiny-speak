@@ -808,12 +808,14 @@ def judge_report(pred: Dict[str, list], class_names: List[str], top_confusions: 
     from training.judge_gate import accuracy, cohen_kappa
 
     yt, yp = pred["y_true"], pred["y_pred"]
+    from training.piper_dataset import voice_group
+
     by_class, by_voice = defaultdict(lambda: [0, 0]), defaultdict(lambda: [0, 0])
     for t, p, m in zip(yt, yp, pred["meta"]):
         by_class[t][0] += t == p
         by_class[t][1] += 1
-        by_voice[m["voice_id"]][0] += t == p
-        by_voice[m["voice_id"]][1] += 1
+        by_voice[voice_group(m["voice_id"])][0] += t == p  # MSWC: todos sus hablantes juntos
+        by_voice[voice_group(m["voice_id"])][1] += 1
     conf = Counter((class_names[t], class_names[p]) for t, p in zip(yt, yp) if t != p)
     return {
         "n": len(yt), "kappa": cohen_kappa(yt, yp), "accuracy": accuracy(yt, yp),
@@ -852,7 +854,8 @@ def train_judge(
     batch_size = int(config.get("batch_size", 32))
     classes, loaders, summary = build_judge_data(
         language, judge, batch_size=batch_size, num_workers=int(config.get("num_workers", 4)),
-        val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)), seed=seed,
+        val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)),
+        include_mswc=bool(config.get("include_mswc", False)), seed=seed,
         speed_perturb=tuple(config["speed_perturb"]) if config.get("speed_perturb") else None)
 
     arch_type = "tiny_ears_phonemes" if judge == "phonemes" else "tiny_ears_words"
@@ -861,7 +864,8 @@ def train_judge(
     if config.get("voice_norm", True):  # normalización por hablante: ver experiments/judges_pilot
         from training.piper_dataset import voice_norm_stats
 
-        voice_norm = voice_norm_stats(language, n_words=int(config.get("voice_norm_words", 200)))
+        voice_norm = voice_norm_stats(language, n_words=int(config.get("voice_norm_words", 200)),
+                                      include_mswc=bool(config.get("include_mswc", False)))
     model = TinyEarsLightning(class_names=classes, learning_rate=lr, voice_norm=voice_norm, **hparams)
 
     history_cb = TrainingHistoryCallback()

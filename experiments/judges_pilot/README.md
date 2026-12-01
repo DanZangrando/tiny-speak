@@ -17,6 +17,7 @@ Primera corrida de `training.runner.train_judge` con el audio de Piper (`trainin
 | `es_phonemes_voicenorm`: normalización por hablante | 15, 1e-3, 64 | 91 % | **56,5 % (κ = 0,53)** | no pasa |
 | `es_phonemes_voicenorm_speed`: + velocidad 0,85–1,15 | 30, 1e-3, 64 | 89 % | 56,0 % (κ = 0,53) | no pasa |
 | `es_words_voicenorm`: normalización por hablante | 30, 3e-4, 32 | 97 % | **20,9 %** | no pasa |
+| `es_words_mswc`: + habla real de MSWC (6412 hablantes de train) | 10, 3e-4, 64 | 86 % | **71,7 %** (MSWC 84 %; daniela 41 %, sharvard 70 %) | no pasa |
 
 **Lectura:**
 - **Juez 1:** aprende bien los fonemas de las voces que escuchó (92 %), pero en voces nuevas cae a la mitad. Las confusiones son sobre todo de vocales (i → l, o → a, e → a) y de nasales (n → m): justo lo que más depende del timbre y del tracto vocal de cada hablante. Con 2 voces de entrenamiento el juez aprende las voces, no los fonemas.
@@ -41,3 +42,20 @@ Opciones que quedan:
    - igualar los tres idiomas con un corpus multihablante de habla real.
 2. **Validación cruzada dejando una voz afuera:** entrenar con 3 voces y probar con la cuarta, 4 veces.
 3. **Revisar qué tiene que garantizar la compuerta.** El juez juzga fonemas imaginados en su propio espacio oculto. El requisito podría ser que reconozca bien variaciones y palabras retenidas de las voces que conoce, y declarar aparte su generalización a voces nuevas. Cambia el criterio de PLAN_IPA §5: es una decisión de diseño.
+
+## Tercera ronda: voces reales de MSWC (2026-12-01)
+
+Se sumaron al juez de palabras los clips de MSWC de las palabras del vocabulario (`scripts/fetch_mswc.py`): 158 721 clips de 1062 palabras. Los hablantes se reparten por hash, sin que ninguno quede en dos particiones: train 6412, val 885, test 1225. Train = 2 voces de Piper + los hablantes de MSWC de train. Test = las 2 voces de Piper de test + los 1225 hablantes de MSWC de test.
+
+- **Exactitud en test:** sube de 20,9 % a **71,7 %** con 10 épocas, todavía mejorando (val 85,9 %). La variedad de hablantes era lo que faltaba.
+- **Por fuente:**
+  - hablantes nuevos de MSWC: 84 %;
+  - voces nuevas de Piper: sharvard 70 %, daniela 41 %.
+- **Por qué las voces de Piper quedan más bajas:** las 138 palabras que no están en MSWC sólo se aprendieron de 2 voces, y en test aciertan **30 %**, contra **74 %** las 1062 que sí están.
+  - MSWC deja afuera las palabras de 1 o 2 letras (*no*, *si*, *te*, *ya*: 13 del vocabulario) y las poco frecuentes en Common Voice.
+  - Sólo 5 aparecen escritas sin tilde, y no se juntan: *termino* no es *término*.
+  - Además, la voz de daniela (41 %) queda más lejos de lo escuchado que la de sharvard (70 %).
+- **Sigue sin pasar el 90 %.** Lo que falta:
+  - más épocas;
+  - el juez de fonemas con MSWC, cortando fonemas por alineación forzada;
+  - bajar francés e inglés, para que los tres idiomas tengan la misma fuente.

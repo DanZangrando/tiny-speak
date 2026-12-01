@@ -40,7 +40,16 @@ from utils.audio import AUDIO_SR
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_ROOT = ROOT / "data" / "audios"
 LEXICON_ROOT = ROOT / "data" / "lexicon"
-JUDGE_KINDS = {"phonemes": ("phonemes", "phonemes_pool"), "words": ("words",)}
+JUDGE_KINDS = {"phonemes": ("phonemes", "phonemes_pool"), "words": ("words", "mswc_words")}
+# Fuentes opcionales: se usan si se piden y el índice existe
+OPTIONAL_KINDS = {"phonemes_pool", "mswc_words"}
+MSWC_PREFIX = "mswc:"
+
+
+def voice_group(voice_id: str) -> str:
+    """Las voces de MSWC (miles de hablantes con pocos clips cada uno) se agrupan en «mswc» para
+    la normalización y para el informe; las de Piper van cada una por su lado."""
+    return "mswc" if voice_id.startswith(MSWC_PREFIX) else voice_id
 SPLITS = ("train", "val", "test")
 
 
@@ -68,17 +77,21 @@ def _variation(row: dict) -> int:
         return 0
 
 
-def judge_items(lang: str, judge: str, root: Path | str = AUDIO_ROOT, *, include_pool: bool = True) -> List[Item]:
-    """Todas las muestras de un juez en un idioma, con su voz, su rol y su variación."""
+def judge_items(lang: str, judge: str, root: Path | str = AUDIO_ROOT, *, include_pool: bool = True,
+                include_mswc: bool = False) -> List[Item]:
+    """Todas las muestras de un juez en un idioma, con su voz, su rol y su variación. ``include_mswc``
+    suma los clips de habla real de MSWC al juez de palabras (scripts/fetch_mswc.py)."""
     if judge not in JUDGE_KINDS:
         raise ValueError(f"juez desconocido: {judge} (phonemes | words)")
     items: List[Item] = []
     for kind in JUDGE_KINDS[judge]:
-        if kind == "phonemes_pool" and not include_pool:
+        if (kind == "phonemes_pool" and not include_pool) or (kind == "mswc_words" and not include_mswc):
             continue
         idx = Path(root) / lang / kind / "index.tsv"
         if not idx.exists():
-            if kind == "phonemes_pool":
+            if kind == "mswc_words":
+                raise FileNotFoundError(f"falta {idx}: correr scripts/fetch_mswc.py --lang {lang}")
+            if kind in OPTIONAL_KINDS:
                 continue
             raise FileNotFoundError(f"falta {idx}: correr scripts/generate_audio_piper.py --lang {lang}")
         for r in _read_index(idx):
@@ -90,11 +103,12 @@ def judge_items(lang: str, judge: str, root: Path | str = AUDIO_ROOT, *, include
 
 
 def split_items(items: Sequence[Item], val_variation: int = 4) -> Dict[str, List[Item]]:
-    """test = voces de test; val = la variación ``val_variation`` de las voces de train; train = el resto."""
+    """test = voces de test; val = la variación ``val_variation`` de las voces de train (Piper) o los
+    hablantes con rol val (MSWC); train = el resto."""
     out: Dict[str, List[Item]] = {s: [] for s in SPLITS}
     for it in items:
-        if it.voice_role == "test":
-            out["test"].append(it)
+        if it.voice_role in ("test", "val"):
+            out[it.voice_role].append(it)
         elif it.variation == val_variation:
             out["val"].append(it)
         else:
@@ -195,12 +209,15 @@ def index_fingerprint(lang: str, judge: str, root: Path | str = AUDIO_ROOT) -> D
 
 
 def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers: int = 4, val_variation: int = 4,
-                     include_pool: bool = True, seed: int = 0, speed_perturb: Optional[Tuple[float, float]] = None,
-                     root: Path | str = AUDIO_ROOT,
+                     include_pool: bool = True, include_mswc: bool = False, seed: int = 0,
+                     speed_perturb: Optional[Tuple[float, float]] = None, root: Path | str = AUDIO_ROOT,
                      lexicon_root: Path | str = LEXICON_ROOT) -> Tuple[List[str], Dict[str, DataLoader], dict]:
     """Clases, DataLoaders (train/val/test) y un resumen de la partición para la procedencia."""
-    items = judge_items(lang, judge, root, include_pool=include_pool)
+    items = judge_items(lang, judge, root, include_pool=include_pool, include_mswc=include_mswc)
     splits = split_items(items, val_variation)
+    shared = {it.voice_id for it in splits["train"]} & {it.voice_id for it in splits["test"]}
+    if shared:
+        raise ValueError(f"voces en train y en test a la vez: {sorted(shared)[:5]}")
     if judge == "words":
         # todas las palabras del vocabulario son clases, aunque alguna no tuviera audio
         classes = list(word_labels(lang, lexicon_root))
@@ -218,10 +235,16 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
                              num_workers=num_workers, collate_fn=judge_collate, pin_memory=torch.cuda.is_available(),
                              persistent_workers=num_workers > 0)
                for s in SPLITS}
-    voices = {s: sorted({it.voice_id for it in splits[s]}) for s in SPLITS}
+    # Piper: cada voz; MSWC: cuántos hablantes (son miles). train y test no comparten ninguno (chequeado arriba).
+    voices = {}
+    for sp in SPLITS:
+        vs = {it.voice_id for it in splits[sp]}
+        n_mswc = sum(v.startswith(MSWC_PREFIX) for v in vs)
+        voices[sp] = sorted(v for v in vs if not v.startswith(MSWC_PREFIX)) + ([f"mswc {sp} ({n_mswc} hablantes)"] if n_mswc else [])
     train_counts = Counter(it.label for it in splits["train"])
     summary = {"lang": lang, "judge": judge, "n_classes": len(classes), "n": {s: len(splits[s]) for s in SPLITS},
-               "voices": voices, "val_variation": val_variation, "include_pool": include_pool,
+               "voices": voices, "val_variation": val_variation, "include_pool": include_pool, "include_mswc": include_mswc,
+               "n_mswc": {sp: sum(it.voice_id.startswith(MSWC_PREFIX) for it in splits[sp]) for sp in SPLITS},
                "speed_perturb": list(speed_perturb) if speed_perturb else None,
                "n_pool": sum(1 for it in items if "phonemes_pool" in it.path),
                "smallest_classes_train": dict(sorted(((c, train_counts.get(c, 0)) for c in classes), key=lambda x: x[1])[:10]),
@@ -229,16 +252,20 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
     return classes, loaders, summary
 
 
-def voice_norm_stats(lang: str, n_words: int = 200, root: Path | str = AUDIO_ROOT, seed: int = 0) -> Dict[str, list]:
+def voice_norm_stats(lang: str, n_words: int = 200, root: Path | str = AUDIO_ROOT, seed: int = 0,
+                     include_mswc: bool = False) -> Dict[str, list]:
     """{voz: [media, desvío]} del log-mel de ``n_words`` palabras enteras de cada voz (variación v00),
     elegidas al azar con semilla. Usa sólo audio, sin etiquetas: es la normalización por hablante que
-    también se puede hacer con una voz nueva. Las voces de test usan sus propias palabras."""
+    también se puede hacer con una voz nueva. Las voces de test usan sus propias palabras. MSWC va como
+    un solo grupo («mswc», ver ``voice_group``), con clips de hablantes de train: normaliza el canal
+    (micrófonos de Common Voice), no cada hablante."""
     from models.tiny_ears import TinyEars, voice_log_mel_stats
 
-    items = [it for it in judge_items(lang, "words", root) if it.variation == 0]
+    items = [it for it in judge_items(lang, "words", root, include_mswc=include_mswc)
+             if it.variation == 0 and (not it.voice_id.startswith(MSWC_PREFIX) or it.voice_role == "train")]
     by_voice: Dict[str, List[Item]] = {}
     for it in items:
-        by_voice.setdefault(it.voice_id, []).append(it)
+        by_voice.setdefault(voice_group(it.voice_id), []).append(it)
     mel = TinyEars(1)  # sólo para el mismo MelSpectrogram que usa el juez
     rng = np.random.default_rng(seed)
     out = {}

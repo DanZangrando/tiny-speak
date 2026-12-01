@@ -189,3 +189,22 @@ def test_normalizacion_por_hablante(roots):
         assert not torch.allclose(m(w, ["A"]), m(w))
     with pytest.raises(KeyError, match="Z"):
         m._norm_for(["Z"])
+
+
+def test_mswc_suma_hablantes_reales_al_juez_de_palabras(roots):
+    from training.piper_dataset import voice_group
+
+    au, lx = roots
+    rows = []
+    for spk, role in (("s1", "train"), ("s2", "train"), ("s3", "val"), ("s4", "test")):
+        f = f"w_0003/mswc_{spk}.wav"
+        _wav(au / "es" / "mswc_words" / f, 250, sr=16000)
+        rows.append({"sample_id": f[:-4], "unit_id": "w_0003", "label": "mar", "voice_id": f"mswc:{spk}", "voice_role": role,
+                     "split": "val", "params": {"gender": "MALE"}, "dur_ms": 250, "file": f})
+    _index(au / "es" / "mswc_words", rows)
+    _, _, sin = build_judge_data("es", "words", num_workers=0, root=au, lexicon_root=lx)
+    _, loaders, con = build_judge_data("es", "words", num_workers=0, root=au, lexicon_root=lx, include_mswc=True)
+    assert sin["n_mswc"] == {"train": 0, "val": 0, "test": 0}
+    assert con["n_mswc"] == {"train": 2, "val": 1, "test": 1}
+    assert con["n"]["train"] == sin["n"]["train"] + 2 and con["voices"]["test"] == ["C", "mswc test (1 hablantes)"]
+    assert voice_group("mswc:s1") == "mswc" and voice_group("C") == "C"

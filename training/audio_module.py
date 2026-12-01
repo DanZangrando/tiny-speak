@@ -63,6 +63,9 @@ class TinyEarsLightning(pl.LightningModule):
         vn = self.hparams.get("voice_norm")
         if not vn or voice_ids is None:
             return None
+        from training.piper_dataset import voice_group
+
+        voice_ids = [v if v in vn else voice_group(v) for v in voice_ids]
         missing = sorted(set(voice_ids) - set(vn))
         if missing:
             raise KeyError(f"sin estadísticas de normalización para las voces {missing}")
