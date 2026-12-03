@@ -50,6 +50,7 @@ graph:
         - {key: fonema_p95_max_ms, default: 320}
         - {key: snr_min_db, default: 25}
         - {key: voces_por_idioma, default: "4 (2 F + 2 M, 2 de test): decidido 2026-11-26"}
+        - {key: test_en, default: "hfc_female + hfc_male, de otro modelo que train (scripts/swap_en_test_voices.py, 2026-12-03)"}
       control: {status: parcial, detail: "Pasan 70 de 80 voces medidas; descartadas por duración las MLS (fr y es), gilles y carlfm. 4 voces por idioma (2 F + 2 M; 1 F + 1 M de test), el máximo del francés; en es y en elegidas al azar con semilla entre las que pasan. Género por F0 (siwis por corpus). Con 2 voces de entrenamiento por idioma, la generalización a hablantes nuevos de los jueces es el riesgo a vigilar en F3."}
     - {id: d_voices, type: dato, label: "data/voices/registry.json y experiments/voices/quality.json", track: cuantificacion}
     - id: p_piper_words
@@ -146,7 +147,7 @@ graph:
         - {key: batch_size, default: 8, min: 1, max: 128}
         - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
         - {key: arquitectura, default: "a confirmar: no hay architectures.tiny_ears_words en la config; usa los valores por defecto del modelo"}
-      control: {status: parcial, detail: "Desde 2026-11-27 con el audio de Piper y las 1200 palabras como clases (8 ejemplos de train por palabra). Piloto es: con lr 1e-3 no aprende (azar 0,08 %); con lr 3e-4 y normalización por hablante, 30 épocas: val 97 %, test (voces no escuchadas) 20,9 % (sin normalizar, 1,4 %). Con habla real de MSWC (scripts/fetch_mswc.py; 6412 hablantes de train, 1225 de test, ninguno compartido), 10 épocas: test 71,7 % (MSWC 84 %, voces de Piper 41–70 %). Todavía < 90 %. Con MSWC, fr 86,4 % y en 89,7 % (2026-12-03), sin pasar; las diferencias siguen a la cantidad de hablantes de train (es 6412, fr 7700, en 32 990), igualada (equate_mswc: 6412 hablantes, 78 214 clips por idioma) los hablantes nuevos de MSWC dan 83 / 86 / 83 % (es/fr/en); lo que sigue distinto son las voces de Piper de test (las de en son del mismo modelo libritts que las de train) (experiments/judges_pilot/README.md)."}
+      control: {status: parcial, detail: "Desde 2026-11-27 con el audio de Piper y las 1200 palabras como clases (8 ejemplos de train por palabra). Piloto es: con lr 1e-3 no aprende (azar 0,08 %); con lr 3e-4 y normalización por hablante, 30 épocas: val 97 %, test (voces no escuchadas) 20,9 % (sin normalizar, 1,4 %). Con habla real de MSWC (scripts/fetch_mswc.py; 6412 hablantes de train, 1225 de test, ninguno compartido), 10 épocas: test 71,7 % (MSWC 84 %, voces de Piper 41–70 %). Todavía < 90 %. Con MSWC, fr 86,4 % y en 89,7 % (2026-12-03), sin pasar; las diferencias siguen a la cantidad de hablantes de train (es 6412, fr 7700, en 32 990), igualada (equate_mswc: 6412 hablantes, 78 214 clips por idioma) los hablantes nuevos de MSWC dan 83 / 86 / 83 % (es/fr/en); lo que sigue distinto son las voces de Piper de test. Desde 2026-12-03 las de test del inglés son hfc_female y hfc_male (antes, hablantes de libritts como las de train): en igualado 80,6 % (MSWC 82 %, Piper 51 / 85 %) (experiments/judges_pilot/README.md)."}
     - {id: d_ears_w, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-palabras", track: cuantificacion}
     - id: t_eyes
       type: herramienta

@@ -21,6 +21,7 @@ Primera corrida de `training.runner.train_judge` con el audio de Piper (`trainin
 | `fr_words_mswc`: francés, igual que el anterior (7700 hablantes de train) | 10, 3e-4, 64 | 88,5 % | **86,4 %** (MSWC 90 %; siwis 75 %, tom 77 %) | no pasa |
 | `en_words_mswc`: inglés, igual que el anterior (32 990 hablantes de train) | 10, 3e-4, 64 | 89,4 % | **89,7 %** (MSWC 89 %; libritts #373 97 %, #618 95 %) | no pasa (por 0,3 puntos) |
 | `{es,fr,en}_words_mswc_eq`: MSWC igualado entre idiomas (≈ 6400 hablantes, 78 214 clips) | 10, 3e-4, 64 | 85 / 86 / 84 % | es 69,9 %, fr 81,7 %, en 83,9 % (MSWC 83 / 86 / 83 %) | no pasa |
+| `en_words_mswc_eq_hfc`: igualado, con voces de test del inglés que no son de libritts | 10, 3e-4, 64 | 84 % | **80,6 %** (MSWC 82 %; hfc_female 51 %, hfc_male 85 %) | no pasa |
 
 **Lectura:**
 - **Juez 1:** aprende bien los fonemas de las voces que escuchó (92 %), pero en voces nuevas cae a la mitad. Las confusiones son sobre todo de vocales (i → l, o → a, e → a) y de nasales (n → m): justo lo que más depende del timbre y del tracto vocal de cada hablante. Con 2 voces de entrenamiento el juez aprende las voces, no los fonemas.
@@ -105,3 +106,23 @@ Resultado: los tres idiomas entrenan con 78 214 clips de 1062 palabras (138 sin 
   - en español, daniela (39 %) queda lejos de todo lo escuchado.
 - **Para comparar idiomas conviene medir al juez sobre los hablantes de test de MSWC**, que son reales, muchos y separados por hash en los tres idiomas. Las voces de Piper de test sirven como chequeo aparte, no como la cifra de la compuerta. Otra opción es reemplazar las voces de test del inglés por un modelo distinto de libritts.
 - **Ninguno pasa el 90 %.** Igualar baja los tres, porque el español pone el techo de datos.
+
+## Sexta ronda: voces de test del inglés de otro modelo (2026-12-03)
+
+Las 4 voces del inglés eran hablantes de `en_US-libritts_r-medium`, así que las de test no eran voces nuevas como en es y fr. `scripts/swap_en_test_voices.py`:
+- bajó 6 voces estadounidenses de un solo hablante (md5 del índice de rhasspy/piper-voices);
+- las midió con el filtro: pasan las 6, pero ryan queda sin género por F0;
+- sorteó con semilla 1 F + 1 M: **hfc_female** y **hfc_male**.
+
+Train sigue en libritts #29 y #78. El audio de #373 y #618 salió de los índices y se guardó en `data/audios/en/_retiradas_20261203/`. El registro de es y fr no cambia: volver a correr `build_voice_registry.py` lo habría cambiado, porque desde el 2026-11-26 cambiaron las medidas (carlfm ahora pasa el filtro).
+
+| Test (MSWC igualado) | es | fr | en (antes, libritts) | en (ahora) |
+|---|---|---|---|---|
+| Total | 69,9 % | 81,7 % | 83,9 % | **80,6 %** |
+| Hablantes nuevos de MSWC | 82,9 % | 86,4 % | 82,5 % | 82,1 % |
+| Voces de Piper de test | 39 % / 66 % | 67 % / 69 % | 96 % / 94 % | **51 % / 85 %** |
+
+- **Con voces nuevas de verdad, el inglés queda en el mismo rango que es y fr.** Las de Piper bajan de 94–97 % a 51–85 %. El 95 % de antes era por compartir modelo con train.
+- **Hablantes de MSWC:** no cambian (82,1 % frente a 82,5 %); es la diferencia entre dos corridas.
+- **Las voces de Piper de test varían mucho de una a otra** (39–85 %) y son solo 2 por idioma. Siguen siendo una medida ruidosa para comparar idiomas; la de MSWC es más estable.
+- **hfc_female empieza con ≈ 250 ms de silencio** y deja muchos más cortes `sil` (7926, contra 185–1826 de las otras voces). Solo afecta al juez de fonemas.

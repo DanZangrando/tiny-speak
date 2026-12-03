@@ -14,7 +14,7 @@
  "estado": {
   "es": "4 de 4. Pasan 6; carlfm (x_low) y las dos MLS no pasan el filtro.",
   "fr": "4 de 4: todas las voces francesas de Piper que pasan el filtro (gilles, mls_1840 y fr_FR-mls fallan por duración). Fija la meta de los tres idiomas.",
-  "en": "4 de 4 (libritts_r). Comparten vocoder: riesgo 2 de PLAN_DATOS."
+  "en": "4 de 4: train de libritts_r (#29 F, #78 M; comparten vocoder, riesgo 2 de PLAN_DATOS); test de modelos de un solo hablante (en_US-hfc_female-medium, en_US-hfc_male-medium) desde 2026-12-03, para que sean voces nuevas como en es y fr."
  },
  "voices": [
   {
@@ -248,8 +248,8 @@
    "gender_source": "f0_estimado",
    "f0_median_hz": 188.3,
    "role": "test",
-   "enabled": true,
-   "notes": ""
+   "enabled": false,
+   "notes": "test hasta 2026-12-03; reemplazada por un modelo distinto de libritts_r (scripts/swap_en_test_voices.py)"
   },
   {
    "voice_id": "en_US-libritts_r-medium#618",
@@ -261,8 +261,8 @@
    "gender_source": "f0_estimado",
    "f0_median_hz": 104.5,
    "role": "test",
-   "enabled": true,
-   "notes": ""
+   "enabled": false,
+   "notes": "test hasta 2026-12-03; reemplazada por un modelo distinto de libritts_r (scripts/swap_en_test_voices.py)"
   },
   {
    "voice_id": "fr_FR-mls-medium",
@@ -275,6 +275,84 @@
    "role": "train",
    "enabled": false,
    "notes": "descartada: fonemas de 185–325 ms de mediana en los 5 hablantes medidos y ruido de fondo audible (PLAN_DATOS §6)"
+  },
+  {
+   "voice_id": "en_US-lessac-medium",
+   "lang": "en",
+   "model": "en_US-lessac-medium",
+   "speaker_id": null,
+   "speaker_name": "lessac",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 171.2,
+   "role": "test",
+   "enabled": false,
+   "notes": "candidata a test no sorteada"
+  },
+  {
+   "voice_id": "en_US-amy-medium",
+   "lang": "en",
+   "model": "en_US-amy-medium",
+   "speaker_id": null,
+   "speaker_name": "amy",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 212.6,
+   "role": "test",
+   "enabled": false,
+   "notes": "candidata a test no sorteada"
+  },
+  {
+   "voice_id": "en_US-hfc_female-medium",
+   "lang": "en",
+   "model": "en_US-hfc_female-medium",
+   "speaker_id": null,
+   "speaker_name": "hfc_female",
+   "gender": "F",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 206.5,
+   "role": "test",
+   "enabled": true,
+   "notes": ""
+  },
+  {
+   "voice_id": "en_US-ryan-medium",
+   "lang": "en",
+   "model": "en_US-ryan-medium",
+   "speaker_id": null,
+   "speaker_name": "ryan",
+   "gender": null,
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 154.3,
+   "role": "test",
+   "enabled": false,
+   "notes": "descartada: F0 sin género asignado"
+  },
+  {
+   "voice_id": "en_US-joe-medium",
+   "lang": "en",
+   "model": "en_US-joe-medium",
+   "speaker_id": null,
+   "speaker_name": "joe",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 99.7,
+   "role": "test",
+   "enabled": false,
+   "notes": "candidata a test no sorteada"
+  },
+  {
+   "voice_id": "en_US-hfc_male-medium",
+   "lang": "en",
+   "model": "en_US-hfc_male-medium",
+   "speaker_id": null,
+   "speaker_name": "hfc_male",
+   "gender": "M",
+   "gender_source": "f0_estimado",
+   "f0_median_hz": 116.6,
+   "role": "test",
+   "enabled": true,
+   "notes": ""
   }
  ],
  "genero_por_idioma_f0": {
@@ -291,5 +369,22 @@
    "M": 2
   }
  },
- "licencias": "Atribuir cada voz según su MODEL_CARD (CC BY / CC BY-SA / Apache, PLAN_DATOS §2 y §5)."
+ "licencias": "Atribuir cada voz según su MODEL_CARD (CC BY / CC BY-SA / Apache, PLAN_DATOS §2 y §5).",
+ "cambios": [
+  {
+   "fecha": "2026-12-03T14:10:23",
+   "script": "scripts/swap_en_test_voices.py",
+   "commit": "1d2bc570f86909fe065d77cde000c90bd8216464",
+   "dirty": true,
+   "seed": 0,
+   "test_en_antes": [
+    "en_US-libritts_r-medium#373",
+    "en_US-libritts_r-medium#618"
+   ],
+   "test_en_ahora": [
+    "en_US-hfc_female-medium",
+    "en_US-hfc_male-medium"
+   ]
+  }
+ ]
 }
