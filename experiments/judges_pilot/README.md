@@ -20,6 +20,7 @@ Primera corrida de `training.runner.train_judge` con el audio de Piper (`trainin
 | `es_words_mswc`: + habla real de MSWC (6412 hablantes de train) | 10, 3e-4, 64 | 86 % | **71,7 %** (MSWC 84 %; daniela 41 %, sharvard 70 %) | no pasa |
 | `fr_words_mswc`: francés, igual que el anterior (7700 hablantes de train) | 10, 3e-4, 64 | 88,5 % | **86,4 %** (MSWC 90 %; siwis 75 %, tom 77 %) | no pasa |
 | `en_words_mswc`: inglés, igual que el anterior (32 990 hablantes de train) | 10, 3e-4, 64 | 89,4 % | **89,7 %** (MSWC 89 %; libritts #373 97 %, #618 95 %) | no pasa (por 0,3 puntos) |
+| `{es,fr,en}_words_mswc_eq`: MSWC igualado entre idiomas (≈ 6400 hablantes, 78 214 clips) | 10, 3e-4, 64 | 85 / 86 / 84 % | es 69,9 %, fr 81,7 %, en 83,9 % (MSWC 83 / 86 / 83 %) | no pasa |
 
 **Lectura:**
 - **Juez 1:** aprende bien los fonemas de las voces que escuchó (92 %), pero en voces nuevas cae a la mitad. Las confusiones son sobre todo de vocales (i → l, o → a, e → a) y de nasales (n → m): justo lo que más depende del timbre y del tracto vocal de cada hablante. Con 2 voces de entrenamiento el juez aprende las voces, no los fonemas.
@@ -83,3 +84,24 @@ Misma configuración que `es_words_mswc` (10 épocas, lr 3e-4, lote 64, normaliz
 - **Las confusiones más frecuentes son palabras funcionales cortas:** es *los*/*del*, *son*/*con*; fr *qui*/*que*, *deux*/*que*; en *out*/*how*, *was*/*who*. Los clips de MSWC duran ≈ 0,3 s, están recortados de habla continua y a veces traen un pedazo de la palabra vecina.
 
 **Consecuencia para el experimento:** el juez de palabras es el oído con el que se compara a TinyReader entre idiomas. Si el juez del inglés es mejor porque tuvo más datos, sesga la comparación transparente/opaca (P1) en contra de la hipótesis. Antes de F3 hay que igualar a los jueces en hablantes y clips por palabra, por ejemplo submuestreando fr y en al nivel del español, y ver si las diferencias se mantienen.
+
+## Quinta ronda: jueces igualados entre idiomas (2026-12-03)
+
+`train_judge(..., config={"mswc_equate": ["es", "fr", "en"]})` (`training/piper_dataset.equate_mswc`) iguala el MSWC de train en dos pasos:
+1. **Hablantes:** cada idioma se queda con una muestra al azar de 6412 hablantes de train, los que tiene el español.
+2. **Clips por palabra:** con esos hablantes, las palabras se ordenan por cuántos clips tienen, y en cada rango se toma el mínimo entre idiomas. Dentro de cada palabra va primero un clip por hablante.
+
+Resultado: los tres idiomas entrenan con 78 214 clips de 1062 palabras (138 sin clips) y 6287–6411 hablantes. Piper, val y test no cambian. Misma configuración que antes (10 épocas, lr 3e-4, lote 64, semilla 0).
+
+| Test | es | fr | en |
+|---|---|---|---|
+| Total | 69,9 % (antes 71,7) | 81,7 % (antes 86,4) | 83,9 % (antes 89,7) |
+| Hablantes nuevos de MSWC | **82,9 %** | **86,4 %** | **82,5 %** |
+| Voces de Piper de test | 39 % / 66 % | 67 % / 69 % | 96 % / 94 % |
+
+- **Con los datos igualados, en habla real los tres jueces quedan parecidos:** 83 / 86 / 83 %. La ventaja del inglés en la ronda anterior era la cantidad de datos.
+- **La diferencia que queda en el total viene de las voces de Piper de test**, y no se puede leer como efecto del idioma:
+  - en inglés no son voces nuevas de verdad: son del mismo modelo libritts que las de train;
+  - en español, daniela (39 %) queda lejos de todo lo escuchado.
+- **Para comparar idiomas conviene medir al juez sobre los hablantes de test de MSWC**, que son reales, muchos y separados por hash en los tres idiomas. Las voces de Piper de test sirven como chequeo aparte, no como la cifra de la compuerta. Otra opción es reemplazar las voces de test del inglés por un modelo distinto de libritts.
+- **Ninguno pasa el 90 %.** Igualar baja los tres, porque el español pone el techo de datos.

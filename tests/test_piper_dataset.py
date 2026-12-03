@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import wave
+from collections import Counter
 
 import numpy as np
 import pytest
@@ -208,3 +209,24 @@ def test_mswc_suma_hablantes_reales_al_juez_de_palabras(roots):
     assert con["n_mswc"] == {"train": 2, "val": 1, "test": 1}
     assert con["n"]["train"] == sin["n"]["train"] + 2 and con["voices"]["test"] == ["C", "mswc test (1 hablantes)"]
     assert voice_group("mswc:s1") == "mswc" and voice_group("C") == "C"
+
+
+def test_igualar_mswc_entre_idiomas():
+    from training.piper_dataset import Item, cap_mswc_train
+
+    def it(w, spk, role="train"):
+        return Item(path=f"{w}/{spk}", label=w, voice_id=f"mswc:{spk}", voice_role=role, variation=0, unit_id=w, source=w)
+
+    items = ([it("a", f"s{i % 3}") for i in range(9)] + [it("b", f"s{i}") for i in range(4)] + [it("c", "s0")]
+             + [it("a", "t1", "test")]
+             + [Item(path="p", label="c", voice_id="piperA", voice_role="train", variation=0, unit_id="c", source="c")])
+    out = cap_mswc_train(items, [3, 2, 0])
+    tr = [x for x in out if x.voice_id.startswith("mswc:") and x.voice_role == "train"]
+    # a (9 clips) → 3, b (4) → 2, c (1) → 0; test y Piper intactos
+    assert Counter(x.unit_id for x in tr) == {"a": 3, "b": 2}
+    assert len({x.voice_id for x in tr if x.unit_id == "a"}) == 3  # primero un clip por hablante
+    assert sum(x.voice_role == "test" for x in out) == 1 and any(x.voice_id == "piperA" for x in out)
+    # con hablantes elegidos, los clips de train de otros hablantes se descartan antes de recortar
+    out = cap_mswc_train(items, [3, 2, 0], speakers=["mswc:s0", "mswc:s1"])
+    tr = [x for x in out if x.voice_id.startswith("mswc:") and x.voice_role == "train"]
+    assert {x.voice_id for x in tr} == {"mswc:s0", "mswc:s1"} and Counter(x.unit_id for x in tr) == {"a": 3, "b": 2}

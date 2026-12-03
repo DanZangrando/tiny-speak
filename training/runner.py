@@ -852,11 +852,19 @@ def train_judge(
     epochs = int(config.get("epochs", 30))
     lr = float(config.get("lr", 1e-3))
     batch_size = int(config.get("batch_size", 32))
+    mswc_equated = None
+    if config.get("mswc_equate"):  # lista de idiomas: igualar el MSWC de train (hablantes y clips por palabra)
+        from training.piper_dataset import equate_mswc
+
+        mswc_equated = equate_mswc(list(config["mswc_equate"]))[language]
     classes, loaders, summary = build_judge_data(
         language, judge, batch_size=batch_size, num_workers=int(config.get("num_workers", 4)),
         val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)),
         include_mswc=bool(config.get("include_mswc", False)), seed=seed,
-        speed_perturb=tuple(config["speed_perturb"]) if config.get("speed_perturb") else None)
+        speed_perturb=tuple(config["speed_perturb"]) if config.get("speed_perturb") else None,
+        mswc_equated=mswc_equated)
+    if mswc_equated is not None:
+        summary["mswc_equate"] = list(config["mswc_equate"])
 
     arch_type = "tiny_ears_phonemes" if judge == "phonemes" else "tiny_ears_words"
     hparams = _hparams(config, load_master_dataset_config(), arch_type)
