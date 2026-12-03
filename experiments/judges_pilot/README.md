@@ -18,6 +18,8 @@ Primera corrida de `training.runner.train_judge` con el audio de Piper (`trainin
 | `es_phonemes_voicenorm_speed`: + velocidad 0,85–1,15 | 30, 1e-3, 64 | 89 % | 56,0 % (κ = 0,53) | no pasa |
 | `es_words_voicenorm`: normalización por hablante | 30, 3e-4, 32 | 97 % | **20,9 %** | no pasa |
 | `es_words_mswc`: + habla real de MSWC (6412 hablantes de train) | 10, 3e-4, 64 | 86 % | **71,7 %** (MSWC 84 %; daniela 41 %, sharvard 70 %) | no pasa |
+| `fr_words_mswc`: francés, igual que el anterior (7700 hablantes de train) | 10, 3e-4, 64 | 88,5 % | **86,4 %** (MSWC 90 %; siwis 75 %, tom 77 %) | no pasa |
+| `en_words_mswc`: inglés, igual que el anterior (32 990 hablantes de train) | 10, 3e-4, 64 | 89,4 % | **89,7 %** (MSWC 89 %; libritts #373 97 %, #618 95 %) | no pasa (por 0,3 puntos) |
 
 **Lectura:**
 - **Juez 1:** aprende bien los fonemas de las voces que escuchó (92 %), pero en voces nuevas cae a la mitad. Las confusiones son sobre todo de vocales (i → l, o → a, e → a) y de nasales (n → m): justo lo que más depende del timbre y del tracto vocal de cada hablante. Con 2 voces de entrenamiento el juez aprende las voces, no los fonemas.
@@ -59,3 +61,25 @@ Se sumaron al juez de palabras los clips de MSWC de las palabras del vocabulario
   - más épocas;
   - el juez de fonemas con MSWC, cortando fonemas por alineación forzada;
   - bajar francés e inglés, para que los tres idiomas tengan la misma fuente.
+
+## Cuarta ronda: francés e inglés con MSWC (2026-12-03)
+
+Misma configuración que `es_words_mswc` (10 épocas, lr 3e-4, lote 64, normalización por hablante, semilla 0). El título de la tabla dice "español", pero estas dos corridas son de fr y en.
+
+| | es | fr | en |
+|---|---|---|---|
+| Hablantes MSWC de train | 6412 | 7700 | 32 990 |
+| Muestras de train | ≈ 120 000 | 186 396 | 455 786 |
+| Test total | 71,7 % | 86,4 % | 89,7 % |
+| Hablantes MSWC de test | 84 % | 90 % | 89 % |
+| Voces de Piper de test | 41 % / 70 % | 75 % / 77 % | 97 % / 95 % |
+| Palabras sin MSWC (cuántas, acierto) | 138, 30 % | 66, 34 % | 17, 87 % |
+| Val por época | se aplana en la época 7 | en la 6 | en la 5 |
+
+- **Ninguno pasa el 90 %**; el inglés queda a 0,3 puntos.
+- **Más épocas no alcanzan:** en los tres idiomas la validación deja de subir antes de la época 10.
+- **El orden en > fr > es no se puede leer como un efecto del idioma.** Sigue a la cantidad de datos: el inglés tiene 5 veces más hablantes de entrenamiento que el español.
+- **Las voces de Piper de test del inglés no son voces nuevas de verdad.** Las cuatro son hablantes del mismo modelo multihablante (libritts), y las dos de train también, así que el juez escuchó el mismo modelo con otro hablante. En español y francés las voces de test son modelos distintos. Eso explica el 95–97 % y el 87 % de las palabras sin MSWC en inglés.
+- **Las confusiones más frecuentes son palabras funcionales cortas:** es *los*/*del*, *son*/*con*; fr *qui*/*que*, *deux*/*que*; en *out*/*how*, *was*/*who*. Los clips de MSWC duran ≈ 0,3 s, están recortados de habla continua y a veces traen un pedazo de la palabra vecina.
+
+**Consecuencia para el experimento:** el juez de palabras es el oído con el que se compara a TinyReader entre idiomas. Si el juez del inglés es mejor porque tuvo más datos, sesga la comparación transparente/opaca (P1) en contra de la hipótesis. Antes de F3 hay que igualar a los jueces en hablantes y clips por palabra, por ejemplo submuestreando fr y en al nivel del español, y ver si las diferencias se mantienen.
