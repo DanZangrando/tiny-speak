@@ -64,12 +64,12 @@ Se sumaron al juez de palabras los clips de MSWC de las palabras del vocabulario
 
 ## Cuarta ronda: francés e inglés con MSWC (2026-12-03)
 
-Misma configuración que `es_words_mswc` (10 épocas, lr 3e-4, lote 64, normalización por hablante, semilla 0). El título de la tabla dice "español", pero estas dos corridas son de fr y en.
+Misma configuración que `es_words_mswc` (10 épocas, lr 3e-4, lote 64, normalización por hablante, semilla 0). El título del archivo dice "español"; estas dos corridas son de fr y en.
 
 | | es | fr | en |
 |---|---|---|---|
 | Hablantes MSWC de train | 6412 | 7700 | 32 990 |
-| Muestras de train | ≈ 120 000 | 186 396 | 455 786 |
+| Muestras de train | 141 756 | 186 396 | 455 786 |
 | Test total | 71,7 % | 86,4 % | 89,7 % |
 | Hablantes MSWC de test | 84 % | 90 % | 89 % |
 | Voces de Piper de test | 41 % / 70 % | 75 % / 77 % | 97 % / 95 % |
