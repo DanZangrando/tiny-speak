@@ -145,7 +145,8 @@ def test_pipeline_desde_yaml(client):
     ids = {n["id"] for n in p["nodes"]}
     assert {"t_ears_ph", "t_gate", "t_centroids", "t_eyes", "t_reader", "t_transp"} <= ids
     planned = [n for n in p["nodes"] if n["planned"]]
-    assert planned and all(n["control_state"] is None or n["control_state"]["key"] == "planificado" for n in planned)
+    # los nodos PLANIFICADO (si quedan) muestran ese estado, no el de su control
+    assert all(n["control_state"] is None or n["control_state"]["key"] == "planificado" for n in planned)
 
 
 def test_meta_colores_de_idioma(client):
@@ -384,7 +385,8 @@ def test_transparencia_entre_semillas_sin_p_valores(client, base, tmp_path, monk
     assert lect["n_seeds"] == 2 and abs(lect["mean"] - 0.92) < 1e-9 and lect["sd"] is not None and lect["chance"] == 1 / 200
     assert next(r for r in t["rows"] if r["cfg"] == "oraculo")["langs"]["fr"]["sd"] is None
     assert "p_value" not in json.dumps(t) and "semilla" in t["replicate"]
-    assert t["comparison"]["planned"] is True
+    # t_transp está implementado desde 2026-12-04 (scripts/analyze_transparency.py)
+    assert t["comparison"]["planned"] is False and t["comparison"]["control"]["status_raw"] == "parcial"
     (tmp_path / "op.json").write_text(json.dumps({"langs": {"fr": {"H_PG": {"type": {"value": 1.0, "ci": [0.9, 1.1]}}}}}), encoding="utf-8")
     monkeypatch.setattr(project, "OPACITY_JSON", tmp_path / "op.json")
     assert results.transparency()["opacity"]["values"]["fr"]["value"] == 1.0
