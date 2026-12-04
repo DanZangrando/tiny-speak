@@ -85,6 +85,16 @@ class TinyEarsLightning(pl.LightningModule):
         logits, _ = self.model(waveforms, lengths, self._norm_for(voice_ids))
         return logits
 
+    def embed(self, waveforms: List[torch.Tensor], voice_ids: List[str] | None = None) -> torch.Tensor:
+        """Imagen auditiva (B, D): la entrada del clasificador, con la misma normalización por
+        hablante con la que se entrenó el juez."""
+        from torch.nn.utils.rnn import pad_sequence
+
+        lengths = torch.tensor([w.shape[-1] for w in waveforms], device=self.device)
+        x = pad_sequence([w.to(self.device) for w in waveforms], batch_first=True)
+        pooled, _ = self.model.embed(x, lengths, self._norm_for(voice_ids))
+        return pooled
+
     # ------------------------------------------------------------------
     # Training & evaluation steps
     # ------------------------------------------------------------------

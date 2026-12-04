@@ -239,6 +239,14 @@ class TinyEars(nn.Module):
             logits:  (B, num_classes)
             encoded: (B, T', hidden_dim)
         """
+        pooled, encoded = self.embed(waveforms, lengths, norm)
+        logits = self.classifier(pooled)
+        return logits, encoded
+
+    def embed(self, waveforms: torch.Tensor, lengths: torch.Tensor | None = None,
+              norm: tuple[torch.Tensor, torch.Tensor] | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+        """Imagen auditiva de cada enunciado: el promedio (enmascarado) de la salida del Transformer,
+        la entrada exacta del clasificador. Devuelve (pooled (B, D), encoded (B, T', D))."""
         features = self.extract_features(waveforms, lengths, norm)   # (B, T', C)
         features = self.post_extract_proj(features)    # (B, T', D)
         features = self.pos_encoder(features)
@@ -251,8 +259,7 @@ class TinyEars(nn.Module):
             encoded = self.transformer(features, src_key_padding_mask=pad)
             keep = (~pad).unsqueeze(-1).to(encoded.dtype)
             pooled = (encoded * keep).sum(dim=1) / keep.sum(dim=1)
-        logits = self.classifier(pooled)
-        return logits, encoded
+        return pooled, encoded
 
 
 def voice_log_mel_stats(model: "TinyEars", waveforms) -> tuple[list[float], list[float]]:
