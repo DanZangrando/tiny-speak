@@ -1,340 +1,269 @@
 project: tiny-speak
-title: "TinySpeak: conciencia fonológica y adquisición de la lectura (es/fr/en)"
-question: "El evento de conciencia fonológica que interesa es el paso de reconocer una serie de fonemas (decodificados de los grafemas) a la imagen auditiva de la palabra. Hipótesis (del usuario, 2026-11-23): ese paso es más simple y directo cuanto más transparente es la ortografía, es decir, cuanto menor es la variabilidad fonémica de cada grafema (de cuántas formas se pronuncia según la palabra). En español las palabras se dicen como se leen; en inglés lo escrito y lo pronunciado divergen mucho, y el aprendizaje debería ser más difícil. La opacidad se mide desde los datos, como la entropía condicional H(fonema | grafema) sobre el vocabulario transcripto en IPA, no se escribe a mano. Predicción: la dificultad de aprender el paso secuencia fonémica → imagen auditiva de la palabra (épocas hasta criterio y exactitud en palabras no vistas) crece con esa entropía (esperado es < fr < en). Lo refutaría que, con vocabulario y datos equiparados y varias semillas, la dificultad no siga a la entropía, o que el orden aparezca ya en las vías auditiva o visual aisladas (entonces no es efecto ortográfico)."
-sample: "Estímulos sintéticos. Plan decidido: audio de Piper multivoz desde la IPA normalizada (palabras, pseudopalabras y fonemas cortados de las palabras) e imágenes de letras de Google Fonts partidas por familia. Implementado hoy en la app: audio gTTS (una voz por idioma) e imágenes con fuentes del sistema. Sin datos humanos."
-replicates: "a confirmar. Hoy n = 1 entrenamiento por modelo e idioma, semilla de partición fija (42) y sin seed_everything: no hay réplica. La unidad de réplica tiene que ser la semilla de entrenamiento."
+title: "TinySpeak: opacidad ortográfica y síntesis fonémica (es/fr/en)"
+question: "¿La dificultad de aprender a pasar de una serie de fonemas imaginados a partir de letras a la imagen auditiva de la palabra crece con la opacidad grafema → fonema de la ortografía? Modelo de cuatro redes (paper/paper.html): dos jueces auditivos congelados (TinyEars-Fonemas y TinyEars-Palabras) hacen de lenguaje oral previo; TinyEyes aprende a imaginar el sonido por regla de cada letra suelta; TinyReader aprende a imaginar la palabra a partir de esa serie. La medida central es la lectura de las 200 palabras de test, que los jueces conocen de oído y TinyReader nunca leyó. Efecto ortográfico = diferencia entre idiomas en la condición de lectura − la misma diferencia con los fonemas reales (oráculo). Predicción: es < fr < en en dificultad, siguiendo H(P|G) = 0,30 / 1,12 / 1,47 bits. Lo refutaría que el orden no aparezca, o que aparezca igual en el oráculo (sería fonológico, no ortográfico)."
+sample: "Estímulos sintéticos y habla real: audio de Piper desde la IPA normalizada (4 voces por idioma, 2 de test) y clips de MSWC (miles de hablantes, separados por rol), igualados entre idiomas; imágenes de letras sueltas en minúscula con 12 diseños de fuente del sistema, 2 reservados para test."
+replicates: "Unidad de réplica: la semilla de entrenamiento (seed_everything). Plan: ≥ 5 semillas por idioma y condición en TinyReader; los jueces, 1 semilla por ahora (su varianza no se mide: pendiente). Cada corrida con scripts/run_judge.py o scripts/run_step.py, que registran commit, versiones, GPU y diff."
 conditions:
-  - {name: es, label: Español, orthography: transparente, opacity_index: "medida desde los datos (t_opacity, planificado); experiments/experiment_utils.py decía 0.1, sin fuente"}
-  - {name: fr, label: Francés, orthography: intermedia, opacity_index: "medida desde los datos (t_opacity, planificado); el índice viejo decía 0.7, sin fuente"}
-  - {name: en, label: Inglés, orthography: opaca, opacity_index: "medida desde los datos (t_opacity, planificado); el índice viejo decía 0.9, sin fuente"}
+  - {name: es, label: Español, orthography: transparente, opacity_index: "H(P|G) por tipo 0,30 [0,28; 0,32] bits (PREREGISTRO.md)"}
+  - {name: fr, label: Francés, orthography: opaca en lectura, opacity_index: "H(P|G) por tipo 1,12 [1,10; 1,15] bits; cota baja (se filtraron 4744 homófonos)"}
+  - {name: en, label: Inglés, orthography: opaca, opacity_index: "H(P|G) por tipo 1,47 [1,44; 1,49] bits"}
 channels:
-  - {name: auditivo, marker: gTTS + aumentación, target: "Palabras y unidades del inventario (hoy grafemas, no fonemas IPA)", laser_nm: no aplica, band_nm: no aplica}
-  - {name: visual, marker: Render PIL, target: "Grafemas (79, unión de alfabetos es/en/fr con dígrafos)", laser_nm: no aplica, band_nm: no aplica}
-channel_notes: "Los audios se guardan en data/audios/custom_dataset/<unidad>/ sin idioma en la ruta: 'a', 'ch' o una palabra compartida mezclan es/en/fr en la misma carpeta, y los bancos de centroides leen la carpeta entera."
+  - {name: auditivo, marker: "Piper + MSWC", target: "Fonemas IPA (cortes) y las 1200 palabras del vocabulario", laser_nm: no aplica, band_nm: no aplica}
+  - {name: visual, marker: "Render PIL de letras sueltas", target: "Letras del idioma en minúscula (es 33, fr 38, en 26), sin dígrafos", laser_nm: no aplica, band_nm: no aplica}
+channel_notes: "Todo el audio está separado por idioma (data/audios/<lang>/<tipo>/index.tsv). Los índices y el audio no se versionan; sí sus informes y la procedencia."
 metadata:
-  authority: a confirmar
-  source: "data/master_dataset_config.json (configuración, rangos y listado de muestras); data/checkpoints/<modelo>/<idioma>/*.ckpt.meta.json"
-  observed: "2026-11-23: 0 .wav, 0 .jpg y 0 .ckpt en disco; sólo quedan los .meta.json. Hay que regenerar todo antes de mostrar una corrida."
+  authority: "paper/paper.html (método) y experiments/ (cifras de cada corrida)"
+  source: "data/lexicon/<lang>/ (vocabulario, alineación, reglas por letra), data/audios/<lang>/, data/visual/letters/, runs/ y experiments/"
+  observed: "2026-12-04: léxico, audio, reglas y letras generados; jueces piloto sin pasar la compuerta; piloto de TinyEyes y TinyReader en es."
 graph:
   nodes:
-    - {id: in_dic, type: imagen, label: "Diccionarios por idioma (data/diccionarios, base basico_español, 50 palabras)"}
-    - {id: in_inv, type: imagen, label: "Inventario de unidades (data/fonemas/phonemes.json: es 30, en 41, fr 44; son grafemas)"}
-    - {id: in_fonts, type: imagen, label: "Fuentes tipográficas del sistema (utils/visual.SYSTEM_FONTS)"}
-    - {id: c_aud, type: canal, label: Vía auditiva}
-    - {id: c_vis, type: canal, label: Vía visual}
-    - id: p_tts_words
-      type: preproceso
-      label: "Rama de comparación (lo que usa hoy la app): síntesis gTTS y aumentación de palabras"
-      agent: model-trainer
-      skills: [tts-stimuli]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: base_dictionary, default: basico_español, help: "Mismo número de palabras en los 3 idiomas"}
-        - {key: num_variaciones, default: 15, min: 1, max: 15}
-        - {key: pitch, default: [0.7, 1.6], min: 0.5, max: 2.0}
-        - {key: speed, default: [0.6, 1.29], min: 0.5, max: 2.0}
-        - {key: volume, default: [0.5, 1.7], min: 0.5, max: 1.5, help: "El valor guardado (1.7) supera el máximo del slider de la página 00"}
-      control: {status: sin control, detail: "Tarea larga, red (gTTS). Sin semilla. Falta: comprobar que cada idioma usa su voz, escuchar una muestra por palabra, y guardar por idioma en la ruta. Decidido 2026-11-23, planificado: reemplazar gTTS por Piper multivoz desde la transcripción IPA normalizada, mismo número de voces y de género por idioma, voces filtradas por ruido (fr_FR-mls descartada), 2 voces retenidas para test (PLAN_DATOS.md §6, PLAN_IPA.md F2)."}
-    - {id: d_audio_w, type: dato, label: "Audio de palabras (generated_samples[idioma]) — 50 por idioma × 16 archivos", track: cuantificacion}
-    - {id: in_voices, type: imagen, label: "Modelos de voz de Piper (rhasspy/piper-voices, licencias por voz)"}
-    - id: t_voices
-      type: herramienta
-      label: "Registro y filtro de calidad de voces de Piper (scripts/build_voice_registry.py, data/voices/registry.json)"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: fonema_mediano_max_ms, default: 160}
-        - {key: fonema_p95_max_ms, default: 320}
-        - {key: snr_min_db, default: 25}
-        - {key: voces_por_idioma, default: "4 (2 F + 2 M, 2 de test): decidido 2026-11-26"}
-        - {key: test_en, default: "hfc_female + hfc_male, de otro modelo que train (scripts/swap_en_test_voices.py, 2026-12-03)"}
-      control: {status: parcial, detail: "Pasan 70 de 80 voces medidas; descartadas por duración las MLS (fr y es), gilles y carlfm. 4 voces por idioma (2 F + 2 M; 1 F + 1 M de test), el máximo del francés; en es y en elegidas al azar con semilla entre las que pasan. Género por F0 (siwis por corpus). Con 2 voces de entrenamiento por idioma, la generalización a hablantes nuevos de los jueces es el riesgo a vigilar en F3."}
-    - {id: d_voices, type: dato, label: "data/voices/registry.json y experiments/voices/quality.json", track: cuantificacion}
-    - id: p_piper_words
-      type: preproceso
-      label: "Síntesis con Piper de palabras y pseudopalabras desde la IPA normalizada, con acento (utils/piper_synth.py, scripts/generate_audio_piper.py)"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: variaciones_por_voz, default: "a confirmar"}
-        - {key: noise_scale, default: "×0,75–1,25 del valor de la voz"}
-        - {key: length_scale, default: [0.85, 1.15]}
-        - {key: seed, default: 0}
-      control: {status: parcial, detail: "Código probado en chico (10 palabras × 2 voces × 2 variaciones por idioma). Falta la corrida completa. Acento de espeak en el 100 % de las palabras de los tres idiomas. El entrenamiento todavía lee el formato viejo: no está conectado a TinyEars."}
-    - {id: d_audio_piper_w, type: dato, label: "data/audios/<lang>/{words,pseudowords}/ con index.tsv y procedencia", track: cuantificacion}
-    - id: p_piper_phon
-      type: preproceso
-      label: "Cortes de fonema desde las palabras de train de Piper con su alineación (oclusiva = cierre + explosión, margen ±20 ms, mínimo 60 ms)"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: margen_ms, default: 20}
-        - {key: duracion_min_ms, default: 60, help: "Valor del agente; a confirmar por el usuario"}
-        - {key: incluir_silencio, default: true}
-      control: {status: parcial, detail: "Corrida completa 2026-11-26 (N = 1200 equiparado en fonemas y Zipf, 4 voces por idioma, 5 variaciones): 24 000 palabras y 1000 pseudopalabras por idioma; cortes es 114 990, fr 111 820, en 103 407; 0 errores. Límites contra wav2vec2: error mediano es 16, fr 21, en 19 ms (piso del alineador 27 ms). Las clases con menos de 20 tokens de train son las de p_vocab. Falta MFA y la escucha."}
-    - {id: d_audio_piper_ph, type: dato, label: "data/audios/<lang>/phonemes/ con index.tsv (sólo de palabras de train)", track: cuantificacion}
-    - id: p_tts_phon
-      type: preproceso
-      label: "Rama de comparación (lo que usa hoy la app): síntesis gTTS de unidades aisladas"
-      agent: model-trainer
-      skills: [tts-stimuli]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: num_variaciones, default: 15, min: 1, max: 15}
-        - {key: phoneme_map, default: "r→rrr, s→sss, f→fff, m→mmm, n→nnn, l→lll, z→zzz", help: "utils/audio.py, igual para los tres idiomas"}
-      control: {status: sin control, detail: "gTTS lee una letra aislada: probablemente dice el nombre de la letra ('be', 'bee', 'bé'), no el fonema. A confirmar escuchando; si es así, el blanco de G2P es el nombre de la letra. Decidido 2026-11-23, planificado: cortar los fonemas de las palabras de Piper con su alineación (misma voz que las palabras); oclusiva = cierre + explosión, margen ±20 ms, duración mínima. Piloto: límites con error mediano de 12-22 ms contra wav2vec2, cuyo piso sobre límites exactos es 27 ms; falta revalidar con MFA a 10 ms."}
-    - {id: d_audio_ph, type: dato, label: "Audio de unidades (phoneme_samples[idioma])", track: cuantificacion}
-    - id: p_render
-      type: preproceso
-      label: "Render de grafemas con aumentación"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: variations_per_letter, default: 10, min: 1, max: 50}
-        - {key: fonts, default: [DejaVu Sans, Ubuntu]}
-        - {key: font_size, default: [24, 40], min: 10, max: 60}
-        - {key: rotation_range, default: 15, min: 0, max: 90, help: grados}
-        - {key: noise_level, default: 0.1, min: 0.0, max: 1.0}
-      control: {status: sin control, detail: "Sin semilla. Un dígrafo ('ch', 'eau') se renderiza como un solo glifo: la segmentación en grafemas viene dada, no se aprende. Falta revisar a ojo una grilla por grafema."}
-    - {id: d_img, type: dato, label: "Imágenes de grafemas 64×64 (data/visual/<grafema>/)", track: cuantificacion}
-    - id: p_split
-      type: preproceso
-      label: "Partición train/val/test dentro de cada clase"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: split_ratios, default: {train: 0.6, val: 0.2, test: 0.2}, help: "Tienen que sumar 1"}
-        - {key: seed, default: 42, help: "Fija en el código, no expuesta"}
-      control: {status: parcial, detail: "Estratificada por clase, pero val y test son variaciones aumentadas del mismo audio base que train: mide invariancia a la aumentación, no generalización. No hay palabras ni pseudopalabras retenidas. El test nunca se evalúa (runner.evaluate_and_save usa val)."}
-    - id: t_ears_ph
-      type: herramienta
-      label: "TinyEars-fonemas: estímulo auditivo → unidad"
-      agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: epochs, default: 20, min: 1, max: 1000}
-        - {key: batch_size, default: 8, min: 1, max: 128}
-        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
-        - {key: hidden_dim, default: 256, min: 32, max: 1024, step: 32}
-        - {key: num_conv_layers, default: 3, min: 1, max: 10}
-        - {key: num_transformer_layers, default: 2, min: 1, max: 10}
-        - {key: nhead, default: 4, min: 1, max: 16}
-      control: {status: parcial, detail: "Desde 2026-11-27 se entrena con el audio de Piper (training/piper_dataset.py, runner.train_judge): train = 2 voces, val = otra variación de esas voces, test = 2 voces no escuchadas; la compuerta se mide en test. Piloto es (1 semilla): sin normalizar, val 92 %, test 53 % (κ 0,49); con normalización por hablante (por defecto), κ 0,53; la CMVN por enunciado empeora (κ 0,39) y el aumento de datos no ayuda. No pasa κ ≥ 0,8: con 2 voces de train aprende las voces, no los fonemas. Decisión pendiente: más voces para los jueces, validación cruzada por voz o redefinir la compuerta. Desde 2026-12-04 puede sumar fonemas de MSWC cortados por alineación forzada (scripts/align_mswc_phonemes.py, wav2vec2-xlsr-53-espeak; pasan el filtro 45 / 36 / 40 % de los clips es/fr/en) e igualados con el juez de palabras: en las voces de Piper de test sube el español (κ total 0,53 → 0,62) y bajan el francés (0,66 sin MSWC) y el inglés (hfc_female 46 → 38 %); caen sil (MSWC no tiene silencios), ɛ̃ del francés y f del español. Ninguno pasa κ ≥ 0,8 (experiments/judges_pilot/README.md, séptima ronda)."}
-    - {id: d_ears_ph, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-fonemas", track: cuantificacion}
-    - id: t_ears_w
-      type: herramienta
-      label: "TinyEars-palabras: estímulo auditivo → palabra hablada (léxico auditivo)"
-      agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: epochs, default: 20, min: 1, max: 1000}
-        - {key: batch_size, default: 8, min: 1, max: 128}
-        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
-        - {key: arquitectura, default: "a confirmar: no hay architectures.tiny_ears_words en la config; usa los valores por defecto del modelo"}
-      control: {status: parcial, detail: "Desde 2026-11-27 con el audio de Piper y las 1200 palabras como clases (8 ejemplos de train por palabra). Piloto es: con lr 1e-3 no aprende (azar 0,08 %); con lr 3e-4 y normalización por hablante, 30 épocas: val 97 %, test (voces no escuchadas) 20,9 % (sin normalizar, 1,4 %). Con habla real de MSWC (scripts/fetch_mswc.py; 6412 hablantes de train, 1225 de test, ninguno compartido), 10 épocas: test 71,7 % (MSWC 84 %, voces de Piper 41–70 %). Todavía < 90 %. Con MSWC, fr 86,4 % y en 89,7 % (2026-12-03), sin pasar; las diferencias siguen a la cantidad de hablantes de train (es 6412, fr 7700, en 32 990), igualada (equate_mswc: 6412 hablantes, 78 214 clips por idioma) los hablantes nuevos de MSWC dan 83 / 86 / 83 % (es/fr/en); lo que sigue distinto son las voces de Piper de test. Desde 2026-12-03 las de test del inglés son hfc_female y hfc_male (antes, hablantes de libritts como las de train): en igualado 80,6 % (MSWC 82 %, Piper 51 / 85 %) (experiments/judges_pilot/README.md)."}
-    - {id: d_ears_w, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEars-palabras", track: cuantificacion}
-    - id: t_eyes
-      type: herramienta
-      label: "TinyEyes: grafema visual → identidad del grafema"
-      agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: epochs, default: 30, min: 1, max: 1000}
-        - {key: batch_size, default: 8, min: 1, max: 128}
-        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
-        - {key: hidden_dim, default: 512, min: 64, max: 2048, step: 64}
-      control: {status: parcial, detail: "Val top1 es 98.1%, en 100%, fr 93.5% (meta 2026-04-19 14:40, 50 épocas). Sin test, sin semillas, sin prueba con fuente no vista."}
-    - {id: d_eyes, type: dato, label: "Checkpoint, meta y eval_results.pkl de TinyEyes", track: cuantificacion}
-    - id: t_bank_ph
-      type: herramienta
-      label: "Banco de imágenes fonémicas: centroide del embedding de TinyEars-fonemas por unidad"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: n_muestras, default: 5, help: "Las primeras 5, sin azar (reader_module._init_phoneme_bank)"}
-      control: {status: sin control, detail: "Recorre phoneme_samples de todos los idiomas: el centroide de 'a' mezcla es/en/fr. Corre dentro de TinyReaderLightning, no se guarda aparte."}
-    - {id: d_bank_ph, type: dato, label: "Centroides fonémicos (en memoria, dentro del checkpoint)", track: cuantificacion}
-    - id: t_bank_w
-      type: herramienta
-      label: "Banco léxico auditivo: centroide del embedding de TinyEars-palabras por palabra"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: n_muestras, default: 5, help: "Primeros 5 .wav de data/audios/custom_dataset/<palabra>/"}
-      control: {status: sin control, detail: "La carpeta no tiene idioma: una palabra compartida mezcla idiomas. El orden de glob no es estable."}
-    - {id: d_bank_w, type: dato, label: "Centroides léxicos (en memoria, dentro del checkpoint)", track: cuantificacion}
-    - id: t_speller
-      type: herramienta
-      label: "TinySpeller (G2P): embedding de TinyEyes → imagen fonémica en el espacio de TinyEars-fonemas"
-      agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: epochs, default: 5, min: 1, max: 1000}
-        - {key: batch_size, default: 8, min: 1, max: 128}
-        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
-        - {key: w_mse, default: 1.5, min: 0.0, max: 2.0, help: "No llega al entrenamiento: pages/06 no lo pasa y runner usa 1.0"}
-        - {key: w_perceptual, default: 0.1, min: 0.0, max: 2.0}
-        - {key: hidden_dim, default: 256, min: 64, max: 2048}
-        - {key: output_dim, default: 256, min: 64, max: 2048, help: "Tiene que ser igual al hidden_dim de TinyEars-fonemas"}
-        - {key: num_layers, default: 2, min: 1, max: 10}
-        - {key: samples_per_class, default: 100, help: "Sobremuestreo en AtomicSpellerDataset"}
-      control: {status: parcial, detail: "val_phoneme_acc es 0.462 (meta 2026-04-20 16:49, 20 épocas, código actual); en 0.043 y fr 0.0 salen de una versión anterior del código (otras claves): no comparables. Mapeo uno a uno grafema→unidad: no puede expresar dependencia de contexto, que es lo que distingue a fr y en."}
-    - {id: d_speller, type: dato, label: "Checkpoint de TinySpeller e imágenes fonémicas generadas", track: cuantificacion}
-    - id: t_concat
-      type: herramienta
-      label: "Concatenación fonológica: palabra escrita → grafemas (greedy) → TinyEyes → TinySpeller por posición → secuencia de imágenes fonémicas"
-      agent: model-trainer
-      skills: []
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: tokenizacion, default: "greedy, dígrafo más largo primero (utils/graphemes.tokenize_graphemes)"}
-        - {key: imagen_por_grafema, default: "random.choice sobre todas las imágenes, de cualquier partición"}
-      control: {status: sin control, detail: "Corre dentro de TinyReaderLightning (p2w). Falta: comprobar que la segmentación coincide con la fonológica por idioma, y decodificar cada posición al fonema más cercano del banco."}
-    - {id: d_seq, type: dato, label: "Secuencia (L × 256) de imágenes fonémicas por palabra", track: cuantificacion}
-    - id: t_reader
-      type: herramienta
-      label: "TinyReader (P2W): secuencia fonémica → imagen auditiva de la palabra (BiLSTM)"
-      agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: epochs, default: 15, min: 1, max: 1000}
-        - {key: batch_size, default: 8, min: 1, max: 128}
-        - {key: lr, default: 0.0001, min: 0.00001, max: 0.1}
-        - {key: w_mse, default: 2.0, min: 0.0, max: 2.0, help: "Error de predicción contra el centroide léxico (la 'codificación predictiva' es esta MSE)"}
-        - {key: w_perceptual, default: 0.1, min: 0.0, max: 2.0}
-        - {key: hidden_dim, default: 256, min: 64, max: 2048}
-        - {key: output_dim, default: 256, min: 64, max: 2048}
-        - {key: num_layers, default: 2, min: 1, max: 10}
-      control: {status: parcial, detail: "val_word_acc es 0.053 (meta 2026-04-20 17:41, 10 épocas); en y fr 1.0 salen de otra versión del código. Val son las mismas palabras que train. El blanco (TinyEars-palabras) está en azar."}
-    - {id: d_reader, type: dato, label: "Checkpoint de TinyReader", track: cuantificacion}
-    - id: t_lex
-      type: herramienta
-      label: "Acceso léxico y evaluación: clasificador de TinyEars-palabras sobre la imagen generada, con máscara por idioma"
-      agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
-      track: cuantificacion
-      params:
-        - {key: split, default: val, help: "Tiene que pasar a test"}
-        - {key: top_k, default: 1}
-      control: {status: sin control, detail: "runner.evaluate_and_save (rama reader): el código que junta embeddings y matriz de confusión queda después de un continue y no corre; eval_results.pkl sale sin confusión. Falta: palabras retenidas, pseudopalabras y lector con pesos al azar."}
-    - {id: d_lex, type: dato, label: "Predicciones léxicas por palabra (eval_results.pkl)", track: cuantificacion}
-    - {id: in_freq, type: imagen, label: "Frecuencias léxicas por idioma (wordfreq 3.1.1, escala Zipf) y WikiPron como referencia de pronunciación"}
+    # --- Entradas -------------------------------------------------------------
+    - {id: in_freq, type: imagen, label: "Frecuencias de wordfreq (pool de 10 000 palabras por idioma)"}
+    - {id: in_voices, type: imagen, label: "Modelos de voz de Piper (rhasspy/piper-voices)"}
+    - {id: in_mswc, type: imagen, label: "Multilingual Spoken Words Corpus (CC BY 4.0)"}
+    - {id: in_fonts, type: imagen, label: "Fuentes tipográficas del sistema, agrupadas por diseño"}
+
+    # --- Paso 0 · Léxico -----------------------------------------------------
     - id: t_ipa
       type: herramienta
-      label: "Transcripción IPA del pool con espeak-ng 1.52 y normalización fonémica versionada (utils/ipa.py)"
+      label: "Transcripción IPA con espeak-ng y normalización fonémica"
       agent: model-trainer
       skills: [ipa-alignment]
-      needs: []
+      needs: [in_freq]
       track: cuantificacion
-      params:
-        - {key: voz_es, default: es-419, help: "Decisión pendiente del usuario: es-419 (seseo, ʝ) o es (θ, ʎ)"}
-        - {key: voz_fr, default: fr}
-        - {key: voz_en, default: en-us}
-        - {key: normalizacion, default: "1.0.0", help: "Tabla en utils/ipa.py; incluye j j → ʝ en es, n j → ɲ en fr, flap → t/d en en"}
-      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario de 1200: es 0,8 %, fr 3,1 %, en 3,5 % (criterio ≤ 5 %; experiments/opacity/validation.json, WikiPron d282e84). Falta la escucha de 20 palabras por idioma."}
-    - {id: d_ipa, type: dato, label: "data/lexicon/<lang>/pool.tsv e inventario data/fonemas/phonemes_ipa.json", track: cuantificacion}
+      params: []
+      control: {status: parcial, detail: "Error por fonema contra WikiPron en el vocabulario: es 0,8 %, fr 3,1 %, en 3,5 % (criterio ≤ 5 %; experiments/opacity/validation.json). Falta la escucha de 20 palabras por idioma."}
+    - {id: d_ipa, type: dato, label: "Pool transcripto (data/lexicon/<lang>/pool.tsv)", track: cuantificacion}
     - id: t_align
       type: herramienta
-      label: "Alineación letra → fonema por EM (letra → ε | 1 | 2 fonemas; utils/g2p_align.py)"
+      label: "Alineación letra → 0, 1 o 2 fonemas por EM"
       agent: model-trainer
       skills: [ipa-alignment]
-      needs: []
+      needs: [d_ipa]
       track: cuantificacion
       params:
-        - {key: nivel_unidad, default: letra}
-        - {key: max_fonemas_por_letra, default: 2, min: 1, max: 3}
-        - {key: em_reinicios, default: 5, min: 1, max: 20}
-        - {key: seed, default: 0}
-      control: {status: parcial, detail: "sd de H entre reinicios: es 0,0000, fr 0,007, en 0,007 bits (< 0,02); 0 % sin alineación. Falta el patrón oro: 30 palabras por idioma a corregir a mano en experiments/opacity/gold_template_<lang>.tsv."}
-    - {id: d_align, type: dato, label: "Alineaciones por palabra (data/lexicon/<lang>/align.tsv)", track: cuantificacion}
+        - {key: max_p, default: 2}
+        - {key: n_restarts, default: 5}
+      control: {status: parcial, detail: "sd de H entre reinicios < 0,02 bits; 0 % sin alineación. La EM de align.tsv vio todo el pool (incluidas val y test, PREREGISTRO §1); las reglas por letra se recalculan con una EM sin val ni test (t_rules). Falta el patrón oro: 30 palabras por idioma corregidas a mano."}
+    - {id: d_align, type: dato, label: "Alineaciones (data/lexicon/<lang>/align.tsv)", track: cuantificacion}
     - id: p_vocab
       type: preproceso
-      label: "Vocabulario de 1200 palabras por idioma equiparado en fonemas y Zipf (pool de 10 000), partición por palabras 800/200/200 y 50 pseudopalabras en fonemas (utils/vocab_builder.py)"
+      label: "Vocabulario equiparado: 1200 palabras por idioma, 800/200/200"
       agent: model-trainer
       skills: [ipa-alignment]
-      needs: []
+      needs: [d_align]
       track: cuantificacion
       params:
-        - {key: n_palabras, default: 1200, min: 60, max: 2700}
-        - {key: n_pseudopalabras, default: 50, min: 0, max: 500}
-        - {key: smd_max, default: 0.1}
-        - {key: equiparar_en, default: [n_fonemas, zipf]}
-        - {key: seed, default: 0}
-      control: {status: parcial, detail: "N = 1200 por idioma (800/200/200) desde un pool de 10 000, equiparado en n_fonemas y Zipf (|SMD| ≤ 0,10); n_letras queda como covariable (|SMD| hasta 0,72: fr 7,9, en 7,2, es 6,4 letras por palabra), así la diferencia letras − fonemas del vocabulario es la del pool (es 0,14, fr 1,71, en 0,96). Sin homófonos ni formas compartidas entre particiones. Clases con ≥ 20 tokens de train: es 22/24, fr 30/34, en 37/41. Quedan por debajo fonemas raros también en el pool: es ɲ (10), tʃ (15); fr œ̃ (1), ɲ (3), œ (14), ø (15); en ʒ (1), ð (5), ɔɪ (7), θ (19). Decidido 2026-11-27: se completan hasta 20 con palabras del pool fuera del vocabulario, sólo para el juez de fonemas (scripts/augment_rare_phonemes.py; es 15, fr 40, en 48 palabras; audio en pool_words/ y phonemes_pool/). Todas llegan salvo fr œ̃ (13): es rara en todo el pool (FONEMAS.md §5)."}
-    - {id: d_vocab, type: dato, label: "data/lexicon/<lang>/vocab.tsv (split por palabra) y pseudowords.tsv", track: cuantificacion}
+        - {key: n_vocab, default: 1200}
+        - {key: sizes, default: [800, 200, 200]}
+      control: {status: parcial, detail: "Equiparado en n_fonemas y Zipf (|SMD| < 0,10); n_letras queda como covariable (es 6,4, fr 7,9, en 7,2). Sin formas compartidas entre particiones. Clases de fonema raras completadas desde el pool sólo para el juez de fonemas (FONEMAS.md §5)."}
+    - {id: d_vocab, type: dato, label: "Vocabulario (data/lexicon/<lang>/vocab.tsv) y pseudopalabras", track: cuantificacion}
     - id: t_opacity
       type: herramienta
-      label: "Opacidad medida: H(fonema | letra) y H(letra | fonema), con contexto, techo de Bayes y complejidad (utils/opacity.py)"
+      label: "Opacidad: H(P|G), H(G|P), con contexto, techo de Bayes, IC por bootstrap"
       agent: model-trainer
       skills: [ipa-alignment]
-      needs: []
+      needs: [d_vocab, d_align]
+      track: cuantificacion
+      params: []
+      control: {status: validado, detail: "Prerregistrada antes de entrenar (PREREGISTRO.md, commit f01568c del 2026-11-26). H(P|G) por tipo: es 0,30, fr 1,12, en 1,47 bits, IC sin solapamiento. Mide H(fonema | letra), no por grafema: infla la del francés en secuencias consistentes como «eau»."}
+    - {id: d_opacity, type: dato, label: "experiments/opacity/opacity.json", track: cuantificacion}
+    - id: t_rules
+      type: herramienta
+      label: "Reglas por letra, distancia de reparación y techo de recuperabilidad"
+      agent: model-trainer
+      skills: [ipa-alignment]
+      needs: [d_ipa, d_vocab]
       track: cuantificacion
       params:
-        - {key: ponderacion, default: [tipo, token]}
-        - {key: estimador, default: miller_madow}
-        - {key: bootstrap_B, default: 2000}
-        - {key: contexto_k, default: [0, 1, 2]}
-      control: {status: parcial, detail: "Registrada antes de entrenar (PREREGISTRO.md, regenerado 2026-11-26 con N = 1200 equiparado en fonemas y Zipf). H(P|G) por tipo en el vocabulario: es 0,30 [0,28; 0,32], fr 1,12 [1,10; 1,15], en 1,47 [1,44; 1,49] bits, igual que en el pool de 10 000 (es 0,29, fr 1,15, en 1,49). Orden es < fr < en con IC sin solapamiento, por tipo y por token. El filtro de homófonos saca 4744 formas francesas del pool (flexiones con letras mudas): la H del francés es una cota baja. Mide las reglas de espeak, acotadas por WikiPron."}
-    - {id: d_opacity, type: dato, label: "experiments/opacity/opacity.json: entropías por idioma y por letra, techo de Bayes y complejidad", track: cuantificacion}
+        - {key: eps_threshold, default: 0.5, help: "Una letra es muda por regla si calla en más de esta fracción de sus apariciones en train"}
+      control: {status: parcial, detail: "scripts/build_letter_rules.py: EM sin val ni test; regla = trozo más frecuente en las 800 palabras de train; letras sin datos → letra base o pool. Mudas: es h; fr e, n, h, î; en h, g. Dos fonemas: x (y q en inglés). Exactas por regla: es 64,5 %, fr 7,8 %, en 4,2 % de las palabras; distancia de reparación media 0,49 / 2,34 / 2,83; techo de recuperabilidad 1,00 / 0,98 / 0,99. Reglas en el límite del umbral: fr n, en e (p de silencio 0,49)."}
+    - {id: d_rules, type: dato, label: "data/lexicon/<lang>/letter_rules.json", track: cuantificacion}
+
+    # --- Audio ---------------------------------------------------------------
+    - id: t_voices
+      type: herramienta
+      label: "Filtro y sorteo de voces de Piper (2 train + 2 test por idioma)"
+      agent: model-trainer
+      skills: [tts-stimuli]
+      needs: [in_voices]
+      track: cuantificacion
+      params: []
+      control: {status: parcial, detail: "4 voces por idioma (2 F + 2 M; 1 F + 1 M de test). Test del inglés desde 2026-12-03: hfc_female y hfc_male (scripts/swap_en_test_voices.py). En fr y en las 2 de train son hablantes de un mismo modelo multihablante; en es, de modelos distintos."}
+    - {id: d_voices, type: dato, label: "data/voices/registry.json", track: cuantificacion}
+    - id: p_piper_words
+      type: preproceso
+      label: "Palabras con Piper desde la IPA (5 variaciones por voz)"
+      agent: model-trainer
+      skills: [tts-stimuli]
+      needs: [d_voices, d_vocab]
+      track: cuantificacion
+      params: []
+      control: {status: parcial, detail: "Corrida completa 2026-11-26: 24 000 palabras y 1000 pseudopalabras por idioma, 0 errores. Falta la escucha."}
+    - {id: d_audio_piper_w, type: dato, label: "data/audios/<lang>/words", track: cuantificacion}
+    - id: p_piper_phon
+      type: preproceso
+      label: "Fonemas cortados de las palabras de Piper"
+      agent: model-trainer
+      skills: [tts-stimuli]
+      needs: [d_audio_piper_w, d_align]
+      track: cuantificacion
+      params: []
+      control: {status: parcial, detail: "Límites contra wav2vec2: error mediano es 16, fr 21, en 19 ms (piso del alineador 27 ms). Falta MFA y la escucha."}
+    - {id: d_audio_piper_ph, type: dato, label: "data/audios/<lang>/phonemes (+ phonemes_pool)", track: cuantificacion}
+    - id: p_mswc_fetch
+      type: preproceso
+      label: "Clips de MSWC de las palabras del vocabulario, con rol de hablante por hash"
+      agent: model-trainer
+      skills: []
+      needs: [in_mswc, d_vocab]
+      track: cuantificacion
+      params: []
+      control: {status: parcial, detail: "scripts/fetch_mswc.py. Hablantes train/val/test disjuntos (verificado). es 158 721, fr 235 488, en 602 528 clips. Al índice del inglés le falta la procedencia de la primera corrida (70 % de las filas; auditoría 2026-12-04)."}
+    - {id: d_mswc_w, type: dato, label: "data/audios/<lang>/mswc_words", track: cuantificacion}
+    - id: p_mswc_align
+      type: preproceso
+      label: "Fonemas de MSWC por alineación forzada (wav2vec2-xlsr-53-espeak)"
+      agent: model-trainer
+      skills: []
+      needs: [d_mswc_w, d_vocab]
+      track: cuantificacion
+      params:
+        - {key: max_per, default: 0.5, help: "Sin piloto en fr y en: el umbral no se validó por idioma"}
+      control: {status: parcial, detail: "scripts/align_mswc_phonemes.py. Pasan el filtro es 45 %, fr 36 %, en 40 % de los clips. Falta escuchar una muestra de las clases que caen (sil, ɛ̃, f) y validar el umbral."}
+    - {id: d_mswc_ph, type: dato, label: "data/audios/<lang>/mswc_phonemes (cortes con start_ms/end_ms)", track: cuantificacion}
+    - id: p_equate
+      type: preproceso
+      label: "Igualación de MSWC entre idiomas: hablantes, clips por palabra y cortes, en train, val y test"
+      agent: model-trainer
+      skills: []
+      needs: [d_mswc_w, d_mswc_ph]
+      track: cuantificacion
+      params:
+        - {key: mswc_equate_roles, default: [train, val, test]}
+        - {key: mswc_equate_cuts, default: true}
+      control: {status: parcial, detail: "training/piper_dataset.equate_mswc. Desde 2026-12-04 iguala también val y test y el total de cortes de fonema (configs/judges/*_eq3*.json). Las corridas anteriores sólo igualaban los clips de train."}
+    - {id: d_equate, type: dato, label: "Partición igualada (se recalcula al entrenar, semilla fija)", track: cuantificacion}
+
+    # --- Paso 1 · Jueces -----------------------------------------------------
+    - id: t_ears_ph
+      type: herramienta
+      label: "Paso 1 · TinyEars-Fonemas: juez de fonemas (CNN + Transformer sobre mel)"
+      agent: model-trainer
+      skills: []
+      needs: [d_audio_piper_ph, d_mswc_ph, d_equate]
+      track: cuantificacion
+      params:
+        - {key: config, default: phonemes_eq3, help: "configs/judges/*.json; phonemes_eq3_aug con aumento de tono y ruido"}
+      control: {status: parcial, detail: "Test con voces y hablantes no escuchados. Séptima ronda (experiments/judges_pilot/README.md): con MSWC sube es (sharvard 59 → 70 %) y bajan fr y en en las voces de Piper; ningún juez pasa κ ≥ 0,8. Cifras anteriores de árboles sin commitear: se repiten con scripts/run_judge.py."}
+    - {id: d_ears_ph, type: dato, label: "runs/judges/<cfg>/<lang>/s<seed>/ (checkpoint, test_report.json)", track: cuantificacion}
+    - id: t_ears_w
+      type: herramienta
+      label: "Paso 1 · TinyEars-Palabras: juez de palabras (1200 clases)"
+      agent: model-trainer
+      skills: []
+      needs: [d_audio_piper_w, d_mswc_w, d_equate]
+      track: cuantificacion
+      params:
+        - {key: config, default: words_eq3}
+      control: {status: parcial, detail: "Igualado (sólo train): hablantes nuevos de MSWC 82,9 / 86,4 / 82,1 %; total 69,9 / 81,7 / 80,6 %. Ninguno pasa el 90 %. Hay ~138 palabras por idioma sin clips de MSWC en train: hay que informar la exactitud del juez sobre las 200 de test de TinyReader."}
+    - {id: d_ears_w, type: dato, label: "runs/judges/<cfg>/<lang>/s<seed>/", track: cuantificacion}
+    - id: t_gate
+      type: herramienta
+      label: "Compuerta de los jueces: no se sigue al paso 2 sin pasarla"
+      agent: model-trainer
+      skills: []
+      needs: [d_ears_ph, d_ears_w]
+      track: cuantificacion
+      params:
+        - {key: kappa_fonemas, default: 0.8}
+        - {key: acc_palabras, default: 0.9}
+      control: {status: sin control, detail: "training/judge_gate.py escribe judge_gate.json, pero la API permite saltearla (judge_override) y el piloto de los pasos 2 y 3 usó jueces que no pasan. Decisión abierta: medir sobre hablantes de MSWC o sobre voces de Piper, umbrales absolutos o relativos al azar, y si sumar el criterio de centroides."}
+    - id: t_centroids
+      type: herramienta
+      label: "Imágenes auditivas de referencia: centroides de train de cada juez"
+      agent: model-trainer
+      skills: []
+      needs: [d_ears_ph, d_ears_w]
+      track: cuantificacion
+      params: []
+      control: {status: parcial, detail: "scripts/build_centroids.py: entrada del clasificador con la normalización del juez, por idioma. Controles: centroide bien clasificado (fonemas es 88 %, palabras es 99,8 % en el piloto), separación y centroide más cercano en test (coincide con el clasificador: 64,3 %). Falta un segundo juez de otra semilla para evaluar sin circularidad."}
+    - {id: d_banks, type: dato, label: "centroids.pt / centroids.json junto a cada juez", track: cuantificacion}
+
+    # --- Paso 2 · TinyEyes ---------------------------------------------------
+    - id: p_render
+      type: preproceso
+      label: "Letras sueltas en minúscula, 12 diseños de fuente (train 8, val 2, test 2)"
+      agent: model-trainer
+      skills: []
+      needs: [in_fonts, d_vocab]
+      track: cuantificacion
+      params:
+        - {key: per_letter_train, default: 24}
+        - {key: per_letter_eval, default: 12}
+      control: {status: parcial, detail: "scripts/render_letters.py: 44 letras, test = noto_sans + noto_serif, val = dejavu_serif + roboto (experiments/letters/manifest.json). Los clones métricos van al mismo grupo. Revisado a ojo en una grilla."}
+    - {id: d_img, type: dato, label: "data/visual/letters/<split>/<grupo>/", track: cuantificacion}
+    - id: t_eyes
+      type: herramienta
+      label: "Paso 2 · TinyEyes: imagen de una letra → sonido imaginado por regla"
+      agent: model-trainer
+      skills: []
+      needs: [d_img, d_rules, d_banks]
+      track: cuantificacion
+      params:
+        - {key: config, default: rule}
+      control: {status: parcial, detail: "training/step2_eyes.py. Piloto es (jueces piloto, 15 épocas): 99,9 % de las letras bien en fuentes nunca vistas. Se espera ~100 % en los tres idiomas porque el blanco por regla no es ambiguo; si no, el orden entre idiomas se contamina desde acá."}
+    - {id: d_eyes, type: dato, label: "runs/eyes/<cfg>/<lang>/s<seed>/ (checkpoint, imagined.pt)", track: cuantificacion}
+
+    # --- Paso 3 · TinyReader -------------------------------------------------
+    - id: t_reader
+      type: herramienta
+      label: "Paso 3 · TinyReader: serie de sonidos imaginados → palabra imaginada"
+      agent: model-trainer
+      skills: []
+      needs: [d_eyes, d_rules, d_banks, d_vocab]
+      track: cuantificacion
+      params:
+        - {key: input, default: lectura, help: "lectura (TinyEyes) | regla (centroides por regla) | oraculo (fonemas reales, mismo largo)"}
+        - {key: target, default: juez, help: "juez | azar (control nulo)"}
+        - {key: ce, default: juez, help: "juez (clasificador congelado restringido a train) | prototipo"}
+      control: {status: parcial, detail: "training/step3_reader.py: entropía cruzada sólo sobre las 800 de train; medida entre las 200 de test. Piloto es (40 épocas, 1 semilla): oráculo 93,5 %, regla 93,0 %, lectura 92,7 %; con blancos al azar 0–0,7 % (control nulo superado). Falta: fr y en, ≥ 5 semillas, más épocas (el mejor modelo cae al final) y jueces que pasen la compuerta."}
+    - {id: d_reader, type: dato, label: "runs/reader/<cfg>/<lang>/s<seed>/ (test_report.json con resultado por palabra)", track: cuantificacion}
     - id: t_transp
       type: herramienta
-      label: "PLANIFICADO — Comparación entre idiomas (transparencia ortográfica)"
+      label: "PLANIFICADO · Efecto ortográfico: (lectura − oráculo) entre idiomas, por semilla y por palabra"
       agent: model-trainer
-      skills: [cognitive-model-eval]
-      needs: []
+      skills: []
+      needs: [d_reader, d_opacity, d_rules]
       track: cuantificacion
-      params:
-        - {key: seeds, default: "a confirmar (propuesta: 5)"}
-        - {key: metricas, default: "exactitud G2P, exactitud de lectura en test, épocas hasta criterio"}
-      control: {status: sin control, detail: "Planificado, no está en el código. Página 08 sólo muestra cada modelo por idioma. Sin p-valores; media y dispersión entre semillas, con los controles de las vías aisladas al lado."}
-    - {id: d_transp, type: dato, label: "PLANIFICADO — Tabla idioma × etapa × semilla con procedencia", track: cuantificacion}
+      params: []
+      control: {status: sin control, detail: "Análisis a prerregistrar: modelo mixto acierto ~ idioma × condición + n_letras + distancia de reparación + acierto del juez en la palabra + (1|semilla) + (1|palabra); IC por bootstrap jerárquico; épocas hasta criterio con censura."}
+    - {id: d_transp, type: dato, label: "experiments/transparency/", track: cuantificacion}
+
+    # --- App -----------------------------------------------------------------
     - id: t_preview
       type: herramienta
-      label: "Vistas para mirar: espectrogramas, grillas de grafemas, PCA, inferencia de una muestra"
+      label: "Vistas de la app: escuchar audio, ver letras, informes de los jueces y de cada paso"
       agent: app
       skills: [nextjs-fastapi]
       needs: []
       track: visualizacion
       params: []
-      control: {status: sin control, detail: "Los laboratorios de las páginas 06 y 07 reproducen como audio un embedding (model(images)); no son válidos. Nada de esta ruta da cifras."}
+      control: {status: sin control, detail: "La app todavía muestra el diseño anterior (TinySpeller, gTTS); se migra a este grafo (revisión 2026-12-04). Nada de esta ruta da cifras."}
     - {id: d_preview, type: dato, label: "PNG, audio y JSON de vista", track: visualizacion}
   edges:
-    - {from: in_dic, to: c_aud}
-    - {from: in_inv, to: c_aud}
-    - {from: in_inv, to: c_vis}
-    - {from: in_fonts, to: c_vis}
-    - {from: c_aud, to: p_tts_words}
-    - {from: c_aud, to: p_tts_phon}
-    - {from: c_vis, to: p_render}
-    - {from: p_tts_words, to: d_audio_w}
+    - {from: in_freq, to: t_ipa}
+    - {from: t_ipa, to: d_ipa}
+    - {from: d_ipa, to: t_align}
+    - {from: t_align, to: d_align}
+    - {from: d_align, to: p_vocab}
+    - {from: p_vocab, to: d_vocab}
+    - {from: d_vocab, to: t_opacity}
+    - {from: d_align, to: t_opacity}
+    - {from: t_opacity, to: d_opacity}
+    - {from: d_ipa, to: t_rules}
+    - {from: d_vocab, to: t_rules}
+    - {from: t_rules, to: d_rules}
     - {from: in_voices, to: t_voices}
     - {from: t_voices, to: d_voices}
     - {from: d_voices, to: p_piper_words}
@@ -343,85 +272,64 @@ graph:
     - {from: d_audio_piper_w, to: p_piper_phon}
     - {from: d_align, to: p_piper_phon}
     - {from: p_piper_phon, to: d_audio_piper_ph}
-    - {from: p_tts_phon, to: d_audio_ph}
-    - {from: p_render, to: d_img}
-    - {from: d_audio_w, to: p_split}
-    - {from: d_audio_ph, to: p_split}
-    - {from: d_img, to: p_split}
-    - {from: p_split, to: t_ears_ph}
-    - {from: p_split, to: t_ears_w}
-    - {from: p_split, to: t_eyes}
+    - {from: in_mswc, to: p_mswc_fetch}
+    - {from: d_vocab, to: p_mswc_fetch}
+    - {from: p_mswc_fetch, to: d_mswc_w}
+    - {from: d_mswc_w, to: p_mswc_align}
+    - {from: p_mswc_align, to: d_mswc_ph}
+    - {from: d_mswc_w, to: p_equate}
+    - {from: d_mswc_ph, to: p_equate}
+    - {from: p_equate, to: d_equate}
+    - {from: d_audio_piper_ph, to: t_ears_ph}
+    - {from: d_equate, to: t_ears_ph}
+    - {from: d_audio_piper_w, to: t_ears_w}
+    - {from: d_equate, to: t_ears_w}
     - {from: t_ears_ph, to: d_ears_ph}
     - {from: t_ears_w, to: d_ears_w}
+    - {from: d_ears_ph, to: t_gate}
+    - {from: d_ears_w, to: t_gate}
+    - {from: t_gate, to: t_centroids}
+    - {from: t_centroids, to: d_banks}
+    - {from: in_fonts, to: p_render}
+    - {from: p_render, to: d_img}
+    - {from: d_img, to: t_eyes}
+    - {from: d_rules, to: t_eyes}
+    - {from: d_banks, to: t_eyes}
     - {from: t_eyes, to: d_eyes}
-    - {from: d_ears_ph, to: t_bank_ph}
-    - {from: d_audio_ph, to: t_bank_ph}
-    - {from: t_bank_ph, to: d_bank_ph}
-    - {from: d_ears_w, to: t_bank_w}
-    - {from: d_audio_w, to: t_bank_w}
-    - {from: t_bank_w, to: d_bank_w}
-    - {from: d_eyes, to: t_speller}
-    - {from: d_img, to: t_speller}
-    - {from: d_bank_ph, to: t_speller}
-    - {from: d_ears_ph, to: t_speller}
-    - {from: t_speller, to: d_speller}
-    - {from: in_dic, to: t_concat}
-    - {from: d_img, to: t_concat}
-    - {from: d_eyes, to: t_concat}
-    - {from: d_speller, to: t_concat}
-    - {from: t_concat, to: d_seq}
-    - {from: d_seq, to: t_reader}
-    - {from: d_bank_w, to: t_reader}
-    - {from: d_ears_w, to: t_reader}
+    - {from: d_eyes, to: t_reader}
+    - {from: d_rules, to: t_reader}
+    - {from: d_banks, to: t_reader}
+    - {from: d_vocab, to: t_reader}
     - {from: t_reader, to: d_reader}
-    - {from: d_reader, to: t_lex}
-    - {from: d_ears_w, to: t_lex}
-    - {from: t_lex, to: d_lex}
-    - {from: d_ears_ph, to: t_transp}
-    - {from: d_ears_w, to: t_transp}
-    - {from: d_eyes, to: t_transp}
-    - {from: d_speller, to: t_transp}
-    - {from: d_lex, to: t_transp}
-    - {from: t_transp, to: d_transp}
-    - {from: in_freq, to: t_ipa}
-    - {from: t_ipa, to: d_ipa}
-    - {from: d_ipa, to: t_align}
-    - {from: t_align, to: d_align}
-    - {from: d_align, to: p_vocab}
-    - {from: in_freq, to: p_vocab}
-    - {from: p_vocab, to: d_vocab}
-    - {from: d_vocab, to: t_opacity}
-    - {from: d_align, to: t_opacity}
-    - {from: t_opacity, to: d_opacity}
+    - {from: d_reader, to: t_transp}
     - {from: d_opacity, to: t_transp}
-    - {from: d_audio_w, to: t_preview}
+    - {from: d_rules, to: t_transp}
+    - {from: t_transp, to: d_transp}
+    - {from: d_audio_piper_w, to: t_preview}
     - {from: d_img, to: t_preview}
-    - {from: d_lex, to: t_preview}
+    - {from: d_reader, to: t_preview}
     - {from: t_preview, to: d_preview}
 measures:
-  - {name: Exactitud fonémica auditiva, from: [d_ears_ph], description: "Top-1 de TinyEars-fonemas en test, por idioma y semilla, contra el azar (1/clases)"}
-  - {name: Exactitud léxica auditiva, from: [d_ears_w], description: "Top-1 de TinyEars-palabras en test, por idioma y semilla, contra el azar"}
-  - {name: Exactitud de grafemas, from: [d_eyes], description: "Top-1 de TinyEyes en test, por idioma y semilla"}
-  - {name: Exactitud G2P, from: [d_speller], description: "Fracción de grafemas cuya imagen fonémica clasifica TinyEars-fonemas como su unidad; y MSE contra el centroide"}
-  - {name: Exactitud de lectura, from: [d_lex], description: "Fracción de palabras escritas cuyo acceso léxico acierta, en palabras retenidas (planificado) y en las de entrenamiento"}
-  - {name: Opacidad ortográfica, from: [d_opacity], description: "H(fonema | letra) en bits por idioma, por tipo y por token, con IC 95 % por bootstrap; también H(letra | fonema), H con contexto y techo de Bayes del speller puntual"}
-  - {name: Efecto de transparencia, from: [d_transp], description: "PLANIFICADO. Diferencia es−fr−en en exactitud de lectura y en épocas hasta criterio, media y dispersión entre semillas, junto a las vías aisladas"}
+  - {name: Juez de fonemas, from: [d_ears_ph], description: "κ y exactitud balanceada en test, por fuente (Piper / MSWC) e idioma, contra el azar (1/clases)"}
+  - {name: Juez de palabras, from: [d_ears_w], description: "Exactitud en test por fuente, y sobre las 200 palabras de test de TinyReader"}
+  - {name: Calidad de los centroides, from: [d_banks], description: "Centroide bien clasificado, separación, centroide más cercano en test"}
+  - {name: TinyEyes, from: [d_eyes], description: "Fracción de letras bien imaginadas en fuentes nunca vistas (el juez reconoce cada fonema y la cantidad)"}
+  - {name: Lectura de palabras nunca leídas, from: [d_reader], description: "Medida central: el juez de palabras, restringido a las 200 de test, elige la correcta; también por centroide más cercano. Azar 1/200"}
+  - {name: Curva de aprendizaje, from: [d_reader], description: "Épocas hasta criterio y área bajo la curva de validación"}
+  - {name: Opacidad ortográfica, from: [d_opacity], description: "H(fonema | letra) por tipo y token con IC 95 %; H(letra | fonema); con contexto; techo de Bayes"}
+  - {name: Distancia de reparación y techo, from: [d_rules], description: "Por palabra: distancia de edición entre lectura por regla y pronunciación real; fracción de palabras recuperables"}
+  - {name: Efecto ortográfico, from: [d_transp], description: "PLANIFICADO. (lectura − oráculo) entre idiomas, media y dispersión entre semillas; análisis por palabra"}
 oversight:
   - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
-  - {agent: methods-evidence-reviewer, when: antes de ejecutar y al cambiar un método, checks: "Unidades fonológicas, transparencia ortográfica y modelos de lectura de doble ruta según la literatura"}
-  - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Que se siga el pipeline, que la procedencia diga corrida, semilla y datos, y que los controles corran primero"}
-  - {agent: scientific-reviewer, when: antes de aceptar una conclusión, checks: "Si el orden es>fr>en se sostiene sobre semillas y palabras retenidas, y no viene de las vías aisladas"}
+  - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Procedencia (commit limpio, semilla, versiones), particiones y controles antes de los pasos que dependen de ellos"}
+  - {agent: scientific-reviewer, when: antes de aceptar una conclusión, checks: "Que el orden es < fr < en se sostenga sobre semillas y palabras nunca leídas, descontado el oráculo"}
 missing_controls:
-  - "Azar por modelo (1/clases) mostrado junto a cada exactitud"
-  - "Varias semillas de entrenamiento por idioma (unidad de réplica), con seed_everything"
-  - "Evaluación en test, no en val (val elige el checkpoint)"
-  - "Palabras retenidas y pseudopalabras para el lector: la predicción de transparencia es sobre decodificación de lo no visto"
-  - "Blanco de G2P dependiente de la palabra: el fonema que el grafema tiene en esa palabra (alineación IPA), no un fonema fijo por grafema; si no, el modelo nunca ve la variabilidad que define la hipótesis"
-  - "Unidades fonológicas reales (IPA, p. ej. con espeak) en vez de nombres de letras, y verificación de escucha"
-  - "Separar los audios por idioma en disco y en los bancos de centroides"
-  - "Lector con pesos al azar y TinySpeller con mapeo grafema→fonema barajado como nulos"
-  - "Vocabulario equiparado entre idiomas (largo, frecuencia, cantidad de grafemas), no sólo traducción"
-  - "Fuente no vista para TinyEyes"
-  - "Comprobar que las vías aisladas (TinyEars, TinyEyes) no ordenan ya es>fr>en"
-  - "Juez independiente: evaluar fonemas y palabras imaginados también con un segundo TinyEars entrenado con otra semilla y nunca usado en la pérdida, y por centroide más cercano; el juez de entrenamiento solo es en parte circular"
-  - "Jueces válidos antes de juzgar: TinyEars-fonemas y TinyEars-palabras sobre umbral en voces y variaciones no vistas (el cuaderno 02 anterior entrenaba y evaluaba sobre el 100 % de los datos)"
+  - "Jueces que pasen la compuerta antes de los pasos 2 y 3 (hoy ninguno la pasa)"
+  - "Segundo juez de otra semilla, nunca usado en la pérdida, para evaluar sin circularidad"
+  - "≥ 5 semillas de TinyReader por idioma y condición; varianza de los jueces"
+  - "Exactitud del juez de palabras sobre las 200 palabras de test de TinyReader, por idioma"
+  - "Cortes de silencio de MSWC (los bordes de los clips): la clase sil cae con MSWC"
+  - "Escucha de muestras: Piper, cortes de fonema, cortes de MSWC de las clases que caen"
+  - "Patrón oro de la alineación: 30 palabras por idioma corregidas a mano"
+  - "Condición contexto (TinyEyes con ±1 letra) para la predicción de tamaño de grano"
+  - "Lector con pesos al azar y con letras barajadas como nulos adicionales"
