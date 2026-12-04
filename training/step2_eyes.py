@@ -188,6 +188,10 @@ def train_eyes(lang: str, config: dict, output_dir: Path, seed: int = 0, history
 
     prov = run_provenance(output_dir)
     _setup_run(seed)
+    from training.judge_gate import require_gate_dir
+
+    allow = bool(config.get("allow_unvalidated_judge", False))
+    gates = [require_gate_dir(config["phoneme_judge"].format(lang=lang), allow)]
     bank = load_bank(config["phoneme_judge"].format(lang=lang))
     loaders, targets = build_loaders(lang, bank, int(config.get("batch_size", 128)), int(config.get("num_workers", 0)))
     module = EyesModule(bank, lr=float(config.get("lr", 1e-3)), w_mse=float(config.get("w_mse", 1.0)),
@@ -206,7 +210,7 @@ def train_eyes(lang: str, config: dict, output_dir: Path, seed: int = 0, history
     report = {"language": lang, "seed": seed, "config": config, "phoneme_judge_sha256": bank.get("judge_sha256"),
               "rules": {g: [bank["classes"][i] for i in t] for g, t in targets.items()},
               "val": evaluate(best, loaders["val"]), "test": evaluate(best, loaders["test"]),
-              "best_epoch_checkpoint": Path(ckpt.best_model_path).name, "provenance": prov}
+              "best_epoch_checkpoint": Path(ckpt.best_model_path).name, "judge_gates": gates, "provenance": prov}
     (Path(output_dir) / "test_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
     export_imagined(best, lang, Path(output_dir) / "imagined.pt")
     return report

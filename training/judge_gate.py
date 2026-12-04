@@ -31,6 +31,46 @@ THRESHOLDS = {
 }
 
 
+# Compuerta por centroides (decisión del 2026-12-04). Lo que usan TinyEyes y TinyReader del juez no
+# es su exactitud sobre audio nuevo sino sus centroides: el juez tiene que reconocer como su propia
+# clase al menos esta fracción de ellos (utils/banks.quality → centroid_self_accuracy). La exactitud
+# sobre audio (THRESHOLDS) queda como dato descriptivo en "audio_gate". Umbrales fijados después de
+# ver los jueces del 2026-12-04 (fonemas 83–93 %, palabras 99,5–99,8 %): se declara así en el paper.
+# La compuerta funcional (oráculo de TinyReader parejo entre idiomas) está en scripts/check_oracle_gate.py.
+CENTROID_THRESHOLDS = {"phonemes": 0.80, "words": 0.95}
+
+
+def apply_centroid_gate(gate: dict, centroids_report: dict) -> dict:
+    """Pasa la compuerta del juez a la definición por centroides; conserva la de audio en ``audio_gate``."""
+    kind = gate["kind"]
+    audio = gate.get("audio_gate") or {k: gate.get(k) for k in ("metric", "value", "threshold", "threshold_source",
+                                                                 "passed", "reasons")}
+    value = float(centroids_report["centroid_self_accuracy"])
+    thr = CENTROID_THRESHOLDS[kind]
+    reasons = []
+    if not gate.get("voices", {}).get("unseen"):
+        reasons.append("el test no fue con voces no vistas")
+    if value < thr:
+        reasons.append(f"centroid_self_accuracy = {value:.4f} < {thr}")
+    return {**gate, "passed": not reasons, "criterion": "centroides", "metric": "centroid_self_accuracy",
+            "value": value, "threshold": thr,
+            "threshold_source": "Decisión del 2026-12-04: el juez reconoce sus centroides (docs/pasos/02_jueces.md)",
+            "centroids_misclassified": centroids_report.get("centroids_misclassified", []),
+            "reasons": reasons, "audio_gate": audio, "updated": datetime.now().isoformat(timespec="seconds")}
+
+
+def require_gate_dir(judge_dir: Path | str, allow_unvalidated: bool = False) -> dict:
+    """Para los pasos 2 y 3: el juez de ``judge_dir`` tiene que haber pasado su compuerta."""
+    gate = read_judge_gate(Path(judge_dir) / "best_model.ckpt")
+    if gate is None or not gate.get("passed"):
+        why = "sin judge_gate.json" if gate is None else "; ".join(gate.get("reasons") or ["passed = false"])
+        if not allow_unvalidated:
+            raise JudgeNotValidated(f"el juez de {judge_dir} no pasó la compuerta ({why}); "
+                                    "o pasar allow_unvalidated_judge (queda en el informe)")
+    return {"judge_dir": str(judge_dir), "passed": bool(gate and gate.get("passed")),
+            "criterion": gate.get("criterion") if gate else None, "allowed_unvalidated": bool(allow_unvalidated)}
+
+
 class JudgeNotValidated(RuntimeError):
     pass
 

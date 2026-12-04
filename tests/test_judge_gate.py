@@ -92,3 +92,16 @@ def test_load_listener_has_no_silent_fallback(tmp_path):
     fake = types.SimpleNamespace(class_names=["casa", "perro"])
     with pytest.raises(RuntimeError, match="no se usan las clases del lector"):
         TinyReaderLightning._load_listener(fake, str(tmp_path / "no_existe.ckpt"))
+
+
+def test_compuerta_por_centroides():
+    from training.judge_gate import apply_centroid_gate
+
+    base = {"kind": "phonemes", "passed": False, "metric": "kappa", "value": 0.6, "threshold": 0.8,
+            "voices": {"unseen": True}, "reasons": ["kappa = 0.6 < 0.8"]}
+    g = apply_centroid_gate(base, {"centroid_self_accuracy": 0.83, "centroids_misclassified": [{"class": "u", "as": "o"}]})
+    assert g["passed"] and g["criterion"] == "centroides" and g["audio_gate"]["value"] == 0.6
+    assert not apply_centroid_gate(base, {"centroid_self_accuracy": 0.79})["passed"]
+    assert not apply_centroid_gate({**base, "voices": {"unseen": False}}, {"centroid_self_accuracy": 0.99})["passed"]
+    w = apply_centroid_gate({**base, "kind": "words"}, {"centroid_self_accuracy": 0.94})
+    assert not w["passed"] and apply_centroid_gate(g, {"centroid_self_accuracy": 0.9})["audio_gate"]["value"] == 0.6

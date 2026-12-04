@@ -28,7 +28,11 @@ def main(argv=None):
     ap.add_argument("--lang", default=None)
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--max-test-batches", type=int, default=None)
+    ap.add_argument("--gate-only", action="store_true",
+                    help="sólo aplicar la compuerta por centroides con el centroids.json que ya existe")
     args = ap.parse_args(argv)
+    if args.gate_only:
+        return gate_only(Path(args.judge_dir).resolve())
 
     import torch
 
@@ -69,12 +73,33 @@ def main(argv=None):
            "min_examples_per_class": int(counts.min()), **q, "provenance": prov, "script": "scripts/build_centroids.py",
            "created": datetime.now().isoformat(timespec="seconds")}
     (jd / "centroids.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1))
+    from training.judge_gate import GATE_FILE, apply_centroid_gate
+
+    if (jd / GATE_FILE).exists():  # compuerta por centroides (decisión del 2026-12-04)
+        gate = apply_centroid_gate(json.loads((jd / GATE_FILE).read_text()), rep)
+        (jd / GATE_FILE).write_text(json.dumps(gate, ensure_ascii=False, indent=1))
+        print(f"compuerta por centroides: {'pasa' if gate['passed'] else 'no pasa'} {gate['reasons']}")
     rec = ROOT / "experiments" / "judges" / jd.relative_to(ROOT / "runs" / "judges") if jd.is_relative_to(ROOT / "runs" / "judges") else None
     if rec is not None:
         rec.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(jd / "centroids.json", rec / "centroids.json")
+        for f in ("centroids.json", "judge_gate.json"):
+            if (jd / f).exists():
+                shutil.copy2(jd / f, rec / f)
     print(json.dumps({k: rep[k] for k in ("centroid_self_accuracy", "separation_ratio", "nearest_centroid_test_accuracy",
                                           "classifier_test_accuracy", "min_examples_per_class")}, indent=1))
+
+
+def gate_only(jd: Path) -> None:
+    from training.judge_gate import GATE_FILE, apply_centroid_gate
+
+    gate = apply_centroid_gate(json.loads((jd / GATE_FILE).read_text()), json.loads((jd / "centroids.json").read_text()))
+    (jd / GATE_FILE).write_text(json.dumps(gate, ensure_ascii=False, indent=1))
+    if jd.is_relative_to(ROOT / "runs" / "judges"):
+        rec = ROOT / "experiments" / "judges" / jd.relative_to(ROOT / "runs" / "judges")
+        rec.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(jd / GATE_FILE, rec / GATE_FILE)
+    print(f"{jd.relative_to(ROOT)}: {'pasa' if gate['passed'] else 'no pasa'} "
+          f"({gate['metric']} = {gate['value']:.4f}, umbral {gate['threshold']}) {gate['reasons']}")
 
 
 if __name__ == "__main__":

@@ -190,6 +190,10 @@ def train_reader(lang: str, config: dict, output_dir: Path, seed: int = 0, histo
         raise ValueError("con blancos al azar el clasificador del juez no tiene sentido: ce = prototipo")
     prov = run_provenance(output_dir)
     _setup_run(seed)
+    from training.judge_gate import require_gate_dir
+
+    allow = bool(config.get("allow_unvalidated_judge", False))
+    gates = [require_gate_dir(config[k].format(lang=lang), allow) for k in ("phoneme_judge", "word_judge")]
     phon = load_bank(config["phoneme_judge"].format(lang=lang))
     wbank = load_bank(config["word_judge"].format(lang=lang))
     words, rules = vocab(lang)
@@ -234,7 +238,7 @@ def train_reader(lang: str, config: dict, output_dir: Path, seed: int = 0, histo
     report = {"language": lang, "seed": seed, "config": config, "input": cond, "target": target, "ce": ce,
               "select": select, "best_epoch": int(state["epoch"]), "best_val": float(ckpt.best_model_score),
               "eval_draws": draws, "phoneme_judge_sha256": phon.get("judge_sha256"),
-              "word_judge_sha256": wbank.get("judge_sha256"), "provenance": prov}
+              "word_judge_sha256": wbank.get("judge_sha256"), "judge_gates": gates, "provenance": prov}
     for split in ("val", "test"):
         ys, labs, wis = [], [], []
         with torch.no_grad():
