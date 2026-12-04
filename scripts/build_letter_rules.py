@@ -37,7 +37,7 @@ def read_tsv(path):
         return list(csv.DictReader(fh, delimiter="\t"))
 
 
-def build(lang: str, eps_threshold: float) -> dict:
+def build(lang: str, eps_threshold: float, g: dict) -> dict:
     lex = ROOT / "data" / "lexicon" / lang
     arows = read_tsv(lex / "align.tsv")
     vocab = read_tsv(lex / "vocab.tsv")
@@ -66,7 +66,6 @@ def build(lang: str, eps_threshold: float) -> dict:
 
     entries = [(v["word_id"], v["word"], v["phonemes"].split(), v["split"]) for v in vocab]
     rows = word_table(entries, rules)
-    g = git_info(ROOT)
     return {
         "lang": lang, "created": datetime.now().isoformat(timespec="seconds"),
         "script": "scripts/build_letter_rules.py", "commit": g["commit"], "dirty": g["dirty"],
@@ -87,9 +86,10 @@ def main(argv=None):
     ap.add_argument("--langs", nargs="+", default=["es", "fr", "en"])
     ap.add_argument("--eps-threshold", type=float, default=0.5)
     args = ap.parse_args(argv)
+    g = git_info(ROOT)  # antes de escribir nada: las salidas propias no cuentan como cambios
     summary = {}
     for lang in args.langs:
-        out = build(lang, args.eps_threshold)
+        out = build(lang, args.eps_threshold, g)
         (ROOT / "data" / "lexicon" / lang / "letter_rules.json").write_text(
             json.dumps(out, ensure_ascii=False, indent=1), encoding="utf8")
         summary[lang] = {k: out[k] for k in ("created", "commit", "dirty", "inputs", "params", "em_refit_vs_original",
