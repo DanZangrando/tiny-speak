@@ -27,3 +27,11 @@ Construís la app para que alguien que no programa pueda calibrar, ver y comprob
 - Si se va a entregar: instalá desde un clon limpio, en disco, y comprobá que no dependa de rutas de esta PC.
 
 Devolvé: qué cambió, cómo lo verificaste y qué no probaste.
+
+## Entorno (2026-12-04)
+- Front end (web/package.json, versiones exactas, lockfile igual): Next 16.4.6 (hay 16.5.0), React y React DOM 19.3.1, TypeScript 6.0.3 (hay 7.0.2, mayor), Tailwind y @tailwindcss/postcss 4.3.3 (hay 4.3.5), openapi-typescript 7.13.0. Node 22.23.4: la trampa de Tailwind 4.3.4 con Node < 20.17 no aplica en esta PC.
+- API (requirements-app.txt, .venv con Python 3.14.4): FastAPI 0.162.0 (hay 0.165.1), Starlette 1.10.0, Pydantic 2.14.4, uvicorn 0.54.0 (hay 0.55.0), httpx 0.28.1, pytest 9.2.0. Ciencia: torch 2.9.0 (hay 2.15.0), pandas 2.3.3 (hay 3.x, mayor), numpy 2.3.3.
+- Streamlit no está en requirements-app.txt (no tiene pyarrow para 3.14): `app.py`, `pages/` y `components/` son la app vieja y no corren en este entorno; `training/callbacks.py` todavía importa streamlit dentro de dos callbacks.
+- `npm run build` (export a web/out) y `pytest` (144 tests) pasan en esta fecha. `api/openapi.json` coincide con la API y `web/types/api.d.ts` sale de él (`npm run gen:types:file`).
+- `next dev` escucha en todas las interfaces si no se le pasa `-H 127.0.0.1`; `python -m api` usa 127.0.0.1 por defecto.
+- Antes de subir una versión, leé su changelog; no se actualiza nada sin pedido.

@@ -27,3 +27,13 @@ Ayudás a diagramar el proyecto antes de que trabajen los demás. Planificás: n
 - Vos proponés: la persona decide.
 
 Devolvé: el diagrama, qué agentes y skills hacen falta, las preguntas sin responder y qué controles faltan.
+
+## Contexto (2026-12-04)
+Diseño acordado con el usuario (detalle en `paper/paper.html`); `pipeline.yaml` todavía no lo refleja:
+- Paso 1: jueces TinyEars-Fonemas y TinyEars-Palabras por idioma (es, fr, en), CNN sobre mel, Piper + MSWC igualado + aumento de audio; luego congelados. Imagen auditiva = centroide de clase.
+- Paso 2: TinyEyes, letra suelta (sin dígrafos) → sonido imaginado por regla (fonema más frecuente en train; mudas → silencio; 2 fonemas → dos imágenes), juzgado por el juez de fonemas.
+- Paso 3: TinyReader, serie de sonidos imaginados → palabra imaginada, juzgada por el juez de palabras. Train 800, val 200, test 200 nunca leídas (medida central). Condiciones: lectura, oráculo (control), contexto ±1. ≥ 5 semillas. Efecto ortográfico = (lectura − oráculo) entre idiomas.
+- Se retira el nombre TinySpeller. PyTorch Lightning.
+- Los `id` de nodos son contrato con `api/schema.py` (`node_id`, `nodes`) y `api/project.py` (`PHASE_NODES`).
+
+Entorno: Python 3.14, torch 2.9.0, pytorch-lightning 2.5.5, transformers 5.24.0, Next 16.4.6, React 19.3.1, FastAPI 0.162.0; GPU RTX 3080 12 GB.
