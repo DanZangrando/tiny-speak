@@ -40,20 +40,20 @@ Con las 200 palabras de test como candidatas (azar = 0,5 %):
 - Pérdidas comparables: `lectura_proto` y `oraculo_proto` usan la misma pérdida que los controles al azar.
 - Pendiente: ≥ 5 semillas; TinyReader con pesos al azar y con letras barajadas; condición contexto (±1 letra).
 
-## Estado (piloto: jueces piloto que no pasan la compuerta, 80 épocas, 1 semilla)
-`judge_acc` en las 200 palabras de test (azar 0,5 %):
+## Estado: corridas definitivas (2026-12-04)
+Jueces `words_eq3` y `phonemes_eq3` (pasan la compuerta por centroides), TinyEyes `rule`, 150 épocas, 5 semillas por idioma y condición, todo desde commits limpios. `judge_acc` en las 200 palabras de test (azar 0,5 %), media ± desvío entre semillas:
 
 | Condición | es | fr | en |
 |---|---|---|---|
-| oráculo (fonemas reales) | 94,5 % | 94,5 % | 94,5 % |
-| regla (centroides por regla) | 93,0 % | 82,0 % | 78,5 % |
-| lectura (TinyEyes) | 94,0 % | 85,2 % | 79,2 % |
-| lectura, blancos al azar (`nearest_acc`) | 0,7 % | 0,5 % | 0,0 % |
-| **lectura − oráculo** | **−0,5** | **−9,3** | **−15,3** |
+| oráculo (fonemas reales) | 95,2 ± 0,8 % | 95,9 ± 0,7 % | 95,3 ± 1,4 % |
+| regla (centroides por regla) | 94,7 ± 0,7 % | 85,4 ± 1,6 % | 80,2 ± 2,4 % |
+| lectura (TinyEyes) | 95,0 ± 1,3 % | 87,3 ± 0,6 % | 81,5 ± 1,1 % |
+| lectura, blancos al azar (`nearest_acc`) | 0,8 % | 0,3 % | 0,2 % |
+| oráculo, blancos al azar (`nearest_acc`) | 1,1 % | 0,6 % | 0,5 % |
 
-- El control nulo se supera en los tres idiomas: la generalización viene de la estructura fonológica del juez.
-- Con los fonemas reales los tres idiomas quedan iguales (94,5 %): la dificultad fonológica y léxica está equiparada.
-- Con la lectura por regla aparece el orden es < fr < en que predice la hipótesis, del tamaño que anticipa la tabla de reglas (el francés más cerca del inglés que del español).
-- Es un piloto: una semilla, jueces sin compuerta, y en fr y en el mejor modelo cae en las últimas épocas (sin converger). Configuraciones definitivas: 150 épocas y ≥ 5 semillas.
+- **Compuerta funcional:** el oráculo pasa (≥ 85 % en cada idioma, 0,7 puntos entre idiomas; `experiments/reader/oraculo/oracle_gate.json`).
+- **Control nulo:** con blancos al azar no hay generalización en ningún idioma.
+- **TinyEyes** (`experiments/eyes/rule`): 99,9 / 99,8 / 99,5 % de las letras bien en fuentes nunca vistas.
+- El efecto ortográfico y el análisis por palabra están en [05_comparacion.md](05_comparacion.md).
 
-Fuente: corridas de desarrollo en el directorio temporal de la sesión (no reproducibles desde el repo); se repiten con `scripts/run_step.py` cuando los jueces pasen la compuerta.
+Fuente: `experiments/reader/<condición>/<lang>/s<seed>/` y `runs/final_20261204.log`. El piloto anterior está en `experiments/pilot_steps/`.

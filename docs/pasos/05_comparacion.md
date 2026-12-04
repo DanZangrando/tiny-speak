@@ -11,7 +11,7 @@ La respuesta a la pregunta: ¿aprender a pasar de la serie de sonidos imaginados
 - Curva de aprendizaje: épocas hasta un criterio fijo en validación (relativo a la asíntota del oráculo, con máximo y censura declarados) y área bajo la curva.
 - Por palabra: acierto frente a la distancia de reparación, el n.º de letras y el acierto del juez en esa palabra.
 
-## Análisis a prerregistrar (antes de las corridas definitivas)
+## Análisis previsto (escrito antes de las corridas definitivas; no se registró formalmente con fecha y commit propios)
 - Medida principal única: `judge_acc` en test.
 - Modelo mixto: acierto ~ idioma × condición + n_letras + distancia de reparación + acierto del juez en la palabra + (1 | semilla) + (1 | palabra), con la palabra anidada en el idioma.
 - IC por bootstrap jerárquico (semillas y palabras).
@@ -19,8 +19,30 @@ La respuesta a la pregunta: ¿aprender a pasar de la serie de sonidos imaginados
 - Las predicciones secundarias (gradualidad, tamaño de grano, frecuencia × consistencia) se marcan como exploratorias.
 - Con tres ortografías un orden monótono tiene probabilidad 1/6 bajo el nulo: la evidencia fuerte está en el análisis por palabra.
 
+## Resultados (2026-12-04, 5 semillas; `scripts/analyze_transparency.py` → `experiments/transparency/`)
+
+**Efecto ortográfico** (lectura − oráculo en las 200 palabras de test; IC 95 % por bootstrap jerárquico sobre semillas y palabras):
+
+| | es | fr | en |
+|---|---|---|---|
+| Lectura − oráculo | −0,2 [−1,6; +1,3] | −8,6 [−10,7; −6,6] | −13,8 [−16,4; −11,3] |
+
+| Contraste | Diferencia [IC 95 %] |
+|---|---|
+| fr − es | −8,4 [−10,9; −5,9] puntos |
+| en − es | −13,6 [−16,6; −10,7] puntos |
+| en − fr | −5,2 [−8,6; −1,8] puntos |
+
+- **Se cumple la predicción principal:** con los fonemas reales los tres idiomas leen igual (95–96 %); leyendo por regla, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos. El orden es < fr < en y los tres contrastes tienen IC lejos de 0.
+- **Curvas de aprendizaje** (`curvas.png`): las tres condiciones aprenden rápido (meseta hacia la época 20). La diferencia está en la **asíntota**, no en la velocidad: en fr y en la lectura nunca llega al criterio (90 % del máximo del oráculo en val; 5 de 5 semillas censuradas en 150 épocas), en es llega en 9 épocas como el oráculo.
+- **TinyEyes casi no agrega error:** la lectura queda igual o por encima de la regla con centroides exactos (fr 87,3 vs 85,4; en 81,5 vs 80,2): la pérdida viene de la ortografía, no de la decodificación visual.
+
+**Por palabra (exploratorio, `por_palabra.png`):** dentro de cada idioma, la distancia de reparación de la palabra predice poco su error (Spearman es −0,11, fr −0,14, en −0,02). La curva no es monótona: las palabras largas y con mucha distancia se leen bien (son más distintivas). En una regresión logística con el n.º de letras y el idioma, la distancia sí resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo: en inglés, **las palabras que se leen exactas por regla también salen peor** (78 %, frente a 96 % en español). El efecto parece del sistema completo, no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general.
+
+**Pendiente:** el modelo mixto prerregistrable (necesita `statsmodels`, no instalado); un segundo juez de otra semilla para evaluar sin circularidad; la varianza de los jueces; la condición contexto (±1 letra).
+
 ## Interpretación permitida
 Si se cumple, la estadística del mapeo ortográfico alcanza para producir en este aprendiz diferencias en la síntesis y reparación que van en la misma dirección que en niños. No se puede afirmar un mecanismo de la conciencia fonológica humana, ni que la diferencia entre idiomas reales sea sólo ortográfica si el oráculo también difiere.
 
 ## Estado
-Planificado. Faltan jueces que pasen la compuerta y las corridas con varias semillas en los tres idiomas.
+Corridas definitivas hechas el 2026-12-04 (5 semillas). Pendiente: modelo mixto, segundo juez independiente, condición contexto y nulos adicionales.

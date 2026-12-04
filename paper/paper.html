@@ -38,7 +38,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 
 <h1>La opacidad ortográfica en la síntesis fonémica: un modelo computacional del paso de los fonemas a la palabra en español, francés e inglés</h1>
 <div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Versión preliminar del 4 de diciembre de 2026 (revisada)</div>
-<div class="draft"><b>Borrador con la forma final del trabajo.</b> Las secciones de resultados y discusión están esquematizadas: indican qué figura o tabla irá y cómo se interpretará, sin datos del modelo de lectura, que todavía no se entrenó. Las únicas cifras son las de los instrumentos: vocabulario, opacidad y jueces auditivos. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
+<div class="draft"><b>Borrador.</b> Los resultados (§7) son los de las corridas definitivas del 4 de diciembre de 2026: 5 semillas por idioma y condición. La discusión y las conclusiones siguen esquematizadas. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
 
 <div class="abstract">
 <p><b>Resumen.</b> Antes de aprender a leer, el niño ya reconoce las palabras de oído. Leer por mediación fonológica consiste en pasar cada letra a un sonido y unir esa serie en una palabra conocida. En una ortografía transparente, la serie que sale de leer letra por letra se parece mucho a la palabra hablada; en una opaca puede estar lejos y hay que repararla. Proponemos un modelo computacional de cuatro redes para medir cuánto cuesta aprender ese paso según la ortografía.</p>
@@ -220,7 +220,8 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <li><b>Frecuencia × consistencia.</b> Con muestreo por frecuencia, la inconsistencia debería costar más en las palabras poco frecuentes.</li>
 </ul>
 
-<h3>6.4 Análisis (a prerregistrar antes de las corridas definitivas)</h3>
+<h3>6.4 Análisis previsto</h3>
+<p class="small">Escrito antes de las corridas definitivas, pero sin un registro formal fechado como el de la opacidad.</p>
 <ul>
 <li>Medida principal única: la exactitud de lectura en prueba. Las predicciones secundarias son exploratorias.</li>
 <li>Modelo mixto por palabra: acierto ~ idioma × condición + número de letras + distancia de reparación + acierto del juez en esa palabra + (1 | semilla) + (1 | palabra), con la palabra anidada en el idioma.</li>
@@ -255,12 +256,35 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 </table>
 <p>Tres observaciones, todas preliminares. Con blancos al azar TinyReader no generaliza, así que su lectura de palabras nuevas se apoya en la estructura fonológica del juez. Con los fonemas reales los tres idiomas quedan iguales, de modo que la dificultad fonológica y léxica está bien equiparada. Con la lectura por regla aparece el orden español &lt; francés &lt; inglés que predice la hipótesis. Falta repetirlo con jueces que pasen su compuerta, con más épocas (en francés e inglés el mejor modelo apareció al final) y con varias semillas.</p>
 <h3>7.3 TinyReader: resultados definitivos</h3>
-<div class="ph">Figura 4 · Curvas de aprendizaje de TinyReader (exactitud en validación por época), por idioma, en las condiciones de lectura y oráculo. Media ± desvío entre 5 semillas.</div>
-<div class="ph" style="margin-top:8pt">Tabla 6 · Exactitud en las 200 palabras de prueba y épocas hasta el criterio, por idioma y condición, y el efecto ortográfico (lectura − oráculo) con su dispersión.</div>
-<h3>7.4 Análisis por palabra</h3>
-<div class="ph">Figura 5 · Error por palabra frente a la distancia de reparación, por idioma: ¿curva continua o escalón? Modelo mixto con la semilla y la palabra como efectos aleatorios y el número de letras como covariable.</div>
+<p>Con los jueces que pasan la compuerta por centroides, TinyEyes entrenado (99,9, 99,8 y 99,5 % de letras bien en fuentes nunca vistas), 150 épocas y 5 semillas por idioma y condición. El oráculo pasa la compuerta funcional: 95–96 % en los tres idiomas, con 0,7 puntos de diferencia entre ellos.</p>
+<table>
+<caption>Tabla 6. Exactitud de TinyReader en las 200 palabras de prueba nunca leídas (media ± desvío entre 5 semillas; azar 0,5 %).</caption>
+<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
+<tr><td>Oráculo (fonemas reales)</td><td>95,2 ± 0,8 %</td><td>95,9 ± 0,7 %</td><td>95,3 ± 1,4 %</td></tr>
+<tr><td>Regla (centroides por regla)</td><td>94,7 ± 0,7 %</td><td>85,4 ± 1,6 %</td><td>80,2 ± 2,4 %</td></tr>
+<tr><td>Lectura (TinyEyes)</td><td>95,0 ± 1,3 %</td><td>87,3 ± 0,6 %</td><td>81,5 ± 1,1 %</td></tr>
+<tr><td>Lectura, blancos al azar</td><td>0,8 %</td><td>0,3 %</td><td>0,2 %</td></tr>
+<tr><td>Oráculo, blancos al azar</td><td>1,1 %</td><td>0,6 %</td><td>0,5 %</td></tr>
+</table>
+<table>
+<caption>Tabla 7. Efecto ortográfico (lectura − oráculo, en puntos) con IC 95 % por <i>bootstrap</i> jerárquico sobre semillas y palabras.</caption>
+<tr><th></th><th>Valor [IC 95 %]</th></tr>
+<tr><td>Español</td><td>−0,2 [−1,6; +1,3]</td></tr>
+<tr><td>Francés</td><td>−8,6 [−10,7; −6,6]</td></tr>
+<tr><td>Inglés</td><td>−13,8 [−16,4; −11,3]</td></tr>
+<tr><td>Francés − español</td><td>−8,4 [−10,9; −5,9]</td></tr>
+<tr><td>Inglés − español</td><td>−13,6 [−16,6; −10,7]</td></tr>
+<tr><td>Inglés − francés</td><td>−5,2 [−8,6; −1,8]</td></tr>
+</table>
+<p>Con los fonemas reales los tres idiomas leen igual. Leyendo por regla, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos, en el orden de su opacidad y con intervalos lejos de cero. Con blancos al azar no hay generalización: lo que TinyReader aprende se apoya en la estructura fonológica del espacio del juez. La lectura queda igual o por encima de la regla con centroides exactos, así que el error visual de TinyEyes no explica la pérdida.</p>
+<figure><img src="../experiments/transparency/curvas.png" style="width:100%">
+<figcaption><b>Figura 4.</b> Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad.</figcaption></figure>
+<h3>7.4 Análisis por palabra (exploratorio)</h3>
+<figure><img src="../experiments/transparency/por_palabra.png" style="width:62%;display:block;margin:0 auto">
+<figcaption><b>Figura 5.</b> Acierto en prueba (lectura, promedio de 5 semillas) según la distancia de reparación de la palabra.</figcaption></figure>
+<p>Dentro de cada idioma, la distancia de reparación predice poco el error de cada palabra (Spearman: español −0,11, francés −0,14, inglés −0,02), y la relación no es monótona: las palabras largas con mucha distancia se leen bien, probablemente porque son más distintivas. En una regresión logística con el número de letras y el idioma, la distancia resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo es que en inglés también salen peor las palabras que se leen exactas por regla (78 %, frente a 96 % en español). El efecto parece del sistema completo y no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general. El modelo mixto previsto (§6.4) queda pendiente.</p>
 <h3>7.5 Tamaño de grano</h3>
-<div class="ph">Figura 6 · Ganancia de la condición contexto sobre la de lectura, por idioma.</div>
+<div class="ph">Figura 6 · Ganancia de la condición contexto sobre la de lectura, por idioma (pendiente).</div>
 
 <h2>8. Discusión (esquema)</h2>
 <ul>

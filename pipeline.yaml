@@ -227,17 +227,17 @@ graph:
         - {key: input, default: lectura, help: "lectura (TinyEyes) | regla (centroides por regla) | oraculo (fonemas reales, mismo largo)"}
         - {key: target, default: juez, help: "juez | azar (control nulo)"}
         - {key: ce, default: juez, help: "juez (clasificador congelado restringido a train) | prototipo"}
-      control: {status: parcial, detail: "training/step3_reader.py: entropía cruzada sólo sobre las 800 de train; medida entre las 200 de test. Piloto (jueces piloto, 80 épocas, 1 semilla), judge_acc en test es/fr/en: oráculo 94,5 / 94,5 / 94,5 %; lectura 94,0 / 85,2 / 79,2 %; lectura − oráculo −0,5 / −9,3 / −15,3 puntos; blancos al azar ≤ 0,7 % (control nulo superado). Falta: ≥ 5 semillas, 150 épocas (fr y en no convergieron) y jueces que pasen la compuerta."}
+      control: {status: parcial, detail: "Corridas definitivas (2026-12-04, 5 semillas, 150 épocas, commits limpios): judge_acc en test es/fr/en, oráculo 95,2 / 95,9 / 95,3 %; regla 94,7 / 85,4 / 80,2 %; lectura 95,0 / 87,3 / 81,5 %; blancos al azar ≤ 1,1 %. Compuerta funcional del oráculo pasada. Falta: segundo juez independiente, condición contexto, nulos con pesos al azar y letras barajadas."}
     - {id: d_reader, type: dato, label: "runs/reader/<cfg>/<lang>/s<seed>/ (test_report.json con resultado por palabra)", track: cuantificacion}
     - id: t_transp
       type: herramienta
-      label: "PLANIFICADO · Efecto ortográfico: (lectura − oráculo) entre idiomas, por semilla y por palabra"
+      label: "Efecto ortográfico: (lectura − oráculo) entre idiomas, por semilla y por palabra"
       agent: model-trainer
       skills: []
       needs: [d_reader, d_opacity, d_rules]
       track: cuantificacion
       params: []
-      control: {status: sin control, detail: "Análisis a prerregistrar: modelo mixto acierto ~ idioma × condición + n_letras + distancia de reparación + acierto del juez en la palabra + (1|semilla) + (1|palabra); IC por bootstrap jerárquico; épocas hasta criterio con censura."}
+      control: {status: parcial, detail: "scripts/analyze_transparency.py (experiments/transparency/summary.json): lectura − oráculo es −0,2 [−1,6; 1,3], fr −8,6 [−10,7; −6,6], en −13,8 [−16,4; −11,3] puntos (IC por bootstrap jerárquico); en − fr −5,2 [−8,6; −1,8]. La diferencia está en la asíntota, no en la velocidad. Por palabra, la distancia de reparación predice poco dentro de cada idioma. Falta el modelo mixto (statsmodels) y prerregistrar el análisis antes de nuevas corridas."}
     - {id: d_transp, type: dato, label: "experiments/transparency/", track: cuantificacion}
 
     # --- App -----------------------------------------------------------------
@@ -320,7 +320,7 @@ measures:
   - {name: Curva de aprendizaje, from: [d_reader], description: "Épocas hasta criterio y área bajo la curva de validación"}
   - {name: Opacidad ortográfica, from: [d_opacity], description: "H(fonema | letra) por tipo y token con IC 95 %; H(letra | fonema); con contexto; techo de Bayes"}
   - {name: Distancia de reparación y techo, from: [d_rules], description: "Por palabra: distancia de edición entre lectura por regla y pronunciación real; fracción de palabras recuperables"}
-  - {name: Efecto ortográfico, from: [d_transp], description: "PLANIFICADO. (lectura − oráculo) entre idiomas, media y dispersión entre semillas; análisis por palabra"}
+  - {name: Efecto ortográfico, from: [d_transp], description: "(lectura − oráculo) entre idiomas, media y dispersión entre semillas; análisis por palabra"}
 oversight:
   - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
   - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Procedencia (commit limpio, semilla, versiones), particiones y controles antes de los pasos que dependen de ellos"}

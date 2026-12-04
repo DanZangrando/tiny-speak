@@ -1,0 +1,43 @@
+{
+ "step": "reader",
+ "name": "lectura",
+ "lang": "fr",
+ "seed": 4,
+ "config_file": "configs/reader/lectura.json",
+ "config": {
+  "_doc": "Paso 3 (TinyReader): Condición principal: la serie que imagina TinyEyes, letra por letra; blanco = imagen auditiva de la palabra en el juez.",
+  "input": "lectura",
+  "target": "juez",
+  "phoneme_judge": "runs/judges/phonemes_eq3/{lang}/s0",
+  "word_judge": "runs/judges/words_eq3/{lang}/s0",
+  "eyes": "runs/eyes/rule/{lang}/s0",
+  "epochs": 150,
+  "lr": 0.001,
+  "batch_size": 64,
+  "num_workers": 0,
+  "w_mse": 1.0,
+  "w_ce": 1.0,
+  "hidden_dim": 256,
+  "num_layers": 2,
+  "dropout": 0.1
+ },
+ "argv": [
+  "reader",
+  "lectura",
+  "regla",
+  "lectura_azar",
+  "oraculo_azar",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0",
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "seconds": 19,
+ "finished": "2026-12-04T18:44:09"
+}
