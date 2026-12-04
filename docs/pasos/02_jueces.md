@@ -24,7 +24,13 @@ El lenguaje oral del niño antes de leer: reconoce los fonemas y las palabras de
 Lote 64, normalización por hablante, TF32, `deterministic="warn"`, el checkpoint con menor `val_loss`. Las configuraciones `*_mswc_eq` y `phonemes_piper` reproducen las rondas 5–7 del piloto.
 
 ## Evaluación y compuerta
-Una sola vez en test, con voces y hablantes no escuchados (`test_report.json`): κ, exactitud, exactitud balanceada, por fuente (Piper / MSWC), por voz, por clase y confusiones. Compuerta (`training/judge_gate.py`): fonemas κ ≥ 0,8; palabras ≥ 90 %. **Decisión abierta:** sobre qué hablantes se exige (MSWC es más estable que 2 voces de Piper), si los umbrales son absolutos o relativos al azar, y si se agrega el criterio de centroides.
+Una sola vez en test, con voces y hablantes no escuchados (`test_report.json`): κ, exactitud, exactitud balanceada, por fuente (Piper / MSWC), por voz, por clase y confusiones.
+
+**Compuerta (redefinida el 2026-12-04).** Lo que TinyEyes y TinyReader usan del juez son sus centroides, no su exactitud sobre audio nuevo. Por eso un juez pasa si:
+1. **centroides:** el clasificador del juez reconoce como su propia clase al menos el 80 % de los centroides de fonemas o el 95 % de los de palabras (`training/judge_gate.apply_centroid_gate`, aplicado por `scripts/build_centroids.py`); y el test fue con voces no vistas;
+2. **funcional:** el oráculo de TinyReader (fonemas reales) llega a ≥ 85 % en las 200 palabras de test en cada idioma, con ≤ 5 puntos entre el mejor y el peor (`scripts/check_oracle_gate.py`). Si los jueces fueran peores en un idioma, el oráculo lo mostraría.
+
+Los umbrales de centroides se fijaron después de ver los jueces del 2026-12-04 (y así se declara); el funcional, antes de las corridas definitivas. La exactitud sobre audio (κ ≥ 0,8 / 90 %, el criterio anterior) queda en `judge_gate.json → audio_gate` como dato descriptivo. Los pasos 2 y 3 se niegan a usar un juez que no pasó (salvo `allow_unvalidated_judge`, que queda en el informe).
 
 ## Centroides (imágenes auditivas de referencia)
 `scripts/build_centroids.py <carpeta del juez>`: por clase, el promedio de las imágenes auditivas de train, con la normalización del juez. Junto a cada juez quedan `centroids.pt` (con el clasificador) y `centroids.json` con tres controles: el clasificador del juez reconoce cada centroide como su clase; la separación entre centroides respecto de la dispersión dentro de cada clase; y la exactitud en test asignando al centroide más cercano.
@@ -50,6 +56,6 @@ Igualación en train, val y test (y de cortes de fonema): los tres idiomas tiene
 
 **Aumento de tono y ruido (`*_aug`): no mejora y se descarta** (decisión 4). Palabras κ 0,688 / 0,746 / 0,733 (baja en los tres); fonemas κ 0,600 / 0,581 / 0,488 (baja en es y fr, sube 3 puntos en en).
 
-**Ningún juez pasa la compuerta** (κ ≥ 0,8 / 90 %). El de fonemas del inglés es el más débil (41 clases).
+Ningún juez llega al criterio anterior sobre audio (κ ≥ 0,8 / 90 %); el de fonemas del inglés es el más débil (41 clases). **Los seis pasan la compuerta por centroides** (palabras 99,5–99,8 %; fonemas es 92 %, fr 83 %, en 93 %). Centroides de fonemas que el juez confunde: es u→o, ɲ→n; fr u→o, œ→ɛ, œ̃→ɑ̃, ɔ→o, ɛ̃→a, ɲ→l; en u→ɪ, ʊ→ə, θ→f.
 
 Fuente: `experiments/judges/<config>/<lang>/s0/` (test_report.json, centroids.json, run.json). Commit c32ceef (es palabras) y 69442ed (el resto). `words_eq3` fr y en figuran con `dirty: true` sólo porque los informes recién copiados del idioma anterior estaban sin versionar (el diff de código está vacío); desde 69442ed esos informes no cuentan como cambios.

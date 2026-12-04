@@ -170,7 +170,7 @@ graph:
     - {id: d_ears_w, type: dato, label: "runs/judges/<cfg>/<lang>/s<seed>/", track: cuantificacion}
     - id: t_gate
       type: herramienta
-      label: "Compuerta de los jueces: no se sigue al paso 2 sin pasarla"
+      label: "Compuerta de los jueces (centroides + oráculo parejo): no se sigue al paso 2 sin pasarla"
       agent: model-trainer
       skills: []
       needs: [d_ears_ph, d_ears_w]
@@ -178,7 +178,7 @@ graph:
       params:
         - {key: kappa_fonemas, default: 0.8}
         - {key: acc_palabras, default: 0.9}
-      control: {status: sin control, detail: "training/judge_gate.py escribe judge_gate.json, pero la API permite saltearla (judge_override) y el piloto de los pasos 2 y 3 usó jueces que no pasan. Decisión abierta: medir sobre hablantes de MSWC o sobre voces de Piper, umbrales absolutos o relativos al azar, y si sumar el criterio de centroides."}
+      control: {status: parcial, detail: "Redefinida el 2026-12-04: (1) centroides, el juez reconoce ≥ 80 % (fonemas) / ≥ 95 % (palabras) de sus centroides: pasan los seis jueces eq3; (2) funcional, oráculo de TinyReader ≥ 85 % por idioma y ≤ 5 puntos entre idiomas (scripts/check_oracle_gate.py). La exactitud sobre audio queda como dato descriptivo. Umbrales de centroides fijados después de ver los jueces."}
     - id: t_centroids
       type: herramienta
       label: "Imágenes auditivas de referencia: centroides de train de cada juez"

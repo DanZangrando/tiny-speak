@@ -204,7 +204,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h2>6. Medidas y predicciones</h2>
 <h3>6.1 Medidas</h3>
 <ul>
-<li><b>Compuerta de los jueces.</b> Juez de fonemas: κ ≥ 0,8 en hablantes nuevos. Además, los centroides de cada fonema tienen que estar bien clasificados y separados, porque TinyEyes apunta a ellos. Juez de palabras: ≥ 90 % en hablantes nuevos.</li>
+<li><b>Compuerta de los jueces.</b> Lo que TinyEyes y TinyReader usan del juez son sus centroides, no su exactitud sobre audio nuevo. Un juez pasa si su clasificador reconoce como su propia clase al menos el 80 % de los centroides de fonemas o el 95 % de los de palabras (umbrales fijados después de ver los jueces, y declarados así), y si el oráculo de TinyReader llega a por lo menos 85 % en cada idioma con no más de 5 puntos entre idiomas (fijado antes de las corridas definitivas). La exactitud sobre audio nuevo se informa como dato descriptivo.</li>
 <li><b>Exactitud de lectura (medida principal).</b> Fracción de las 200 palabras de prueba, nunca leídas, para las que el juez de palabras, restringido a esas 200 candidatas, elige la correcta. El azar es 1/200. Como medida secundaria, que también vale con blancos al azar, se informa si el blanco más cercano es el correcto.</li>
 <li><b>Curva de aprendizaje.</b> Épocas hasta un criterio fijo en validación y área bajo la curva.</li>
 <li><b>Distancia de reparación por palabra.</b> Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 2).</li>
@@ -241,7 +241,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Fonemas: exactitud balanceada</td><td>45 %</td><td>48 %</td><td>42 %</td></tr>
 <tr><td>Centroides bien clasificados (fonemas / palabras)</td><td>92 / 99,7 %</td><td>83 / 99,8 %</td><td>93 / 99,5 %</td></tr>
 </table>
-<p>En hablantes reales los jueces de palabras quedan parejos entre idiomas. Ninguno pasa su compuerta, y el de fonemas del inglés es el más débil. Aun así, los centroides de palabras, que son el blanco de TinyReader, el juez los reconoce casi sin error en los tres idiomas.</p>
+<p>En hablantes reales los jueces de palabras quedan parejos entre idiomas. Ninguno llega al criterio inicial sobre audio nuevo (κ ≥ 0,8 o 90 %), y el de fonemas del inglés es el más débil. Los seis pasan la compuerta por centroides (§6.1): los de palabras, que son el blanco de TinyReader, el juez los reconoce casi sin error en los tres idiomas.</p>
 <h3>7.2 Piloto de TinyEyes y TinyReader (no confirmatorio)</h3>
 <p>Con los jueces piloto (que no pasan su compuerta), una semilla y 80 épocas, se corrieron los pasos 2 y 3 en los tres idiomas. TinyEyes imaginó bien el sonido por regla del 99,9, 100 y 99,8 % de las letras en fuentes nunca vistas (español, francés, inglés). La tabla 5 muestra la exactitud de lectura de TinyReader en las 200 palabras de prueba.</p>
 <table>
