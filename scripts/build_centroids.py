@@ -60,7 +60,9 @@ def main(argv=None):
     t_embs, t_labels = embed_loader(model, loaders["test"], args.max_test_batches)
     q = quality(model, mu, spread, classes, t_embs, t_labels)
     sha = sha256_file(ckpt)
+    clf = model.model.classifier
     torch.save({"classes": classes, "centroids": mu, "counts": counts, "spread": spread,
+                "classifier_weight": clf.weight.detach().cpu(), "classifier_bias": clf.bias.detach().cpu(),
                 "judge_checkpoint": str(ckpt.relative_to(ROOT)) if ckpt.is_relative_to(ROOT) else str(ckpt),
                 "judge_sha256": sha, "language": lang, "judge": judge}, jd / "centroids.pt")
     rep = {"language": lang, "judge": judge, "seed": seed, "judge_sha256": sha, "n_train_examples": int(labels.numel()),

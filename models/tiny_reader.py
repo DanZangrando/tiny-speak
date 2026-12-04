@@ -89,3 +89,26 @@ class TinyReaderP2W(TinyReader):
         num_layers: int = 2,
     ) -> None:
         super().__init__(input_dim, hidden_dim, output_dim, num_layers)
+
+
+class TinyReaderSynthesis(nn.Module):
+    """Paso 3 (paper §3.3): serie de imágenes auditivas de fonemas → imagen auditiva de la palabra.
+
+    BiLSTM sobre la serie (una o dos imágenes por letra, en orden) con secuencias empaquetadas: el
+    relleno no entra al estado final. La salida vive en el espacio del juez de palabras.
+    """
+
+    def __init__(self, in_dim: int, out_dim: int, hidden_dim: int = 256, num_layers: int = 2,
+                 dropout: float = 0.1) -> None:
+        super().__init__()
+        self.proj = nn.Sequential(nn.Linear(in_dim, hidden_dim), nn.ReLU(inplace=True))
+        self.lstm = nn.LSTM(hidden_dim, hidden_dim, num_layers=num_layers, batch_first=True, bidirectional=True,
+                            dropout=dropout if num_layers > 1 else 0.0)
+        self.out = nn.Sequential(nn.Dropout(dropout), nn.Linear(2 * hidden_dim, out_dim))
+
+    def forward(self, x: torch.Tensor, lengths: torch.Tensor) -> torch.Tensor:
+        from torch.nn.utils.rnn import pack_padded_sequence
+
+        packed = pack_padded_sequence(self.proj(x), lengths.cpu(), batch_first=True, enforce_sorted=False)
+        _, (h, _) = self.lstm(packed)
+        return self.out(torch.cat([h[-2], h[-1]], dim=-1))

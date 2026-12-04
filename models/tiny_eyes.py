@@ -65,3 +65,31 @@ class TinyEyes(nn.Module):
         embedding = torch.flatten(x, 1)  # (B, hidden_dim)
         logits = self.classifier(embedding)
         return logits, embedding
+
+
+class TinyEyesImaginer(nn.Module):
+    """Paso 2 (paper §3.2): imagen de UNA letra suelta → imagen auditiva de su sonido por regla.
+
+    La regla de una letra tiene 1 o 2 fonemas (``x`` → /k s/); el silencio es un fonema más (la clase
+    ``sil`` del juez). La red produce ``max_slots`` imágenes auditivas y una cabeza que decide cuántas
+    usar. Las imágenes viven en el espacio del juez de fonemas (la entrada de su clasificador).
+
+    Entrada (B, 1, 64, 64) en gris; salida (slots (B, max_slots, out_dim), count_logits (B, max_slots)).
+    """
+
+    def __init__(self, out_dim: int, hidden_dim: int = 256, max_slots: int = 2, dropout: float = 0.1) -> None:
+        super().__init__()
+        self.out_dim, self.max_slots = out_dim, max_slots
+
+        def block(i: int, o: int) -> nn.Sequential:
+            return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(inplace=True), nn.MaxPool2d(2))
+
+        self.features = nn.Sequential(block(1, 32), block(32, 64), block(64, 128), block(128, hidden_dim))
+        self.pool = nn.AdaptiveAvgPool2d((1, 1))
+        self.head = nn.Sequential(nn.Linear(hidden_dim, 512), nn.ReLU(inplace=True), nn.Dropout(dropout),
+                                  nn.Linear(512, out_dim * max_slots))
+        self.count = nn.Linear(hidden_dim, max_slots)
+
+    def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        h = torch.flatten(self.pool(self.features(x)), 1)
+        return self.head(h).view(-1, self.max_slots, self.out_dim), self.count(h)
