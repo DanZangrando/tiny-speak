@@ -126,3 +126,44 @@ Train sigue en libritts #29 y #78. El audio de #373 y #618 salió de los índice
 - **Hablantes de MSWC:** no cambian (82,1 % frente a 82,5 %); es la diferencia entre dos corridas.
 - **Las voces de Piper de test varían mucho de una a otra** (39–85 %) y son solo 2 por idioma. Siguen siendo una medida ruidosa para comparar idiomas; la de MSWC es más estable.
 - **hfc_female empieza con ≈ 250 ms de silencio** y deja muchos más cortes `sil` (7926, contra 185–1826 de las otras voces). Solo afecta al juez de fonemas.
+
+## Séptima ronda: juez de fonemas con fonemas de MSWC (2026-12-04)
+
+`scripts/align_mswc_phonemes.py` corta en fonemas los clips de MSWC de las palabras de train, por alineación forzada:
+- **Alineador:** wav2vec2-xlsr-53-espeak-cv-ft con `torchaudio forced_align`, el mismo que valida los límites de Piper. Cuadros de 20 ms; ɝ se alinea como ɜː.
+- **Límites:** cada fonema termina donde empieza el siguiente; el último, en su tramo + 80 ms.
+- **Filtro por clip:** se descarta si la distancia de edición entre el reconocimiento libre y la transcripción, dividida por los fonemas, pasa de 0,5.
+- **Recorte:** no se escriben wavs. El índice apunta al clip con `start_ms`/`end_ms` y `piper_dataset` recorta al cargar (±20 ms, mínimo 60 ms).
+
+| Alineación | es | fr | en |
+|---|---|---|---|
+| Clips alineados | 93 941 | 150 646 | 423 105 |
+| Pasan el filtro | 41 807 (45 %) | 54 337 (36 %) | 167 910 (40 %) |
+| Cortes de fonema | 222 514 | 270 475 | 878 528 |
+
+Las palabras cortas (2–3 fonemas) pasan peor (≈ 24 %): el reconocedor libre se equivoca más en ellas.
+
+**Juez.** Con `mswc_equate`, el juez de fonemas usa solo los cortes de los clips que el juez de palabras igualado conserva. Como el filtro no pasa igual en todos los idiomas, la igualación no es exacta: es 23 713 clips de train, fr 17 966, en 22 239. Configuración: 15 épocas, lr 1e-3, lote 64, normalización por hablante, semilla 0. La referencia es la misma configuración sin MSWC.
+
+| Test | es | fr | en |
+|---|---|---|---|
+| κ solo Piper | 0,533 | **0,657** | 0,474 |
+| κ con MSWC (test incluye MSWC) | **0,615** | 0,626 | 0,504 |
+| Voces Piper de test, solo Piper | 55 % / 59 % | 65 % / 70 % | 46 % / 55 % |
+| Voces Piper de test, con MSWC | **57 % / 70 %** | 62 % / 69 % | 38 % / 52 % |
+| Hablantes nuevos de MSWC | 68 % | 63 % | 56 % |
+
+- **Los κ de las dos filas no son comparables:** el test con MSWC suma los hablantes de MSWC. La comparación justa son las mismas voces de Piper.
+- **MSWC ayuda en español y no en francés ni inglés.** En las voces de Piper de test, el español sube (sharvard 59 → 70 %) y el francés y el inglés bajan entre 1 y 8 puntos. En el juez de palabras, en cambio, MSWC ayudó en los tres idiomas.
+- **Clases que caen con MSWC:**
+  - `sil`: MSWC no aporta cortes de silencio. Pesa sobre todo en inglés, porque hfc_female deja muchos cortes `sil` (sexta ronda): `sil` cae de 0,56 a 0,19.
+  - Las vocales nasales y abiertas del francés: ɛ̃ de 0,60 a 0,02, ɔ y ɛ.
+  - En inglés, h, æ, ð y tʃ.
+  - En español, f (0,46 a 0,03).
+  Son clases donde el alineador entrenado con espeak/Common Voice puede poner mal los límites, o donde el habla real de MSWC difiere de la pronunciación de espeak.
+- **Mejoran** n, k, ɾ, i (es), ə, p, n, ø (fr) y t, ə, ɪ, aʊ (en).
+- **Ninguno pasa κ ≥ 0,8.**
+- **Pendiente:**
+  - sumar cortes `sil` de los bordes de los clips de MSWC;
+  - escuchar una muestra de los cortes de las clases que caen;
+  - decidir si el juez de fonemas usa MSWC solo en español, lo que rompería la igualdad entre idiomas, o en ninguno.

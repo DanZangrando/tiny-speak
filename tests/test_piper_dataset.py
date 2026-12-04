@@ -230,3 +230,32 @@ def test_igualar_mswc_entre_idiomas():
     out = cap_mswc_train(items, [3, 2, 0], speakers=["mswc:s0", "mswc:s1"])
     tr = [x for x in out if x.voice_id.startswith("mswc:") and x.voice_role == "train"]
     assert {x.voice_id for x in tr} == {"mswc:s0", "mswc:s1"} and Counter(x.unit_id for x in tr) == {"a": 3, "b": 2}
+
+
+def test_fonemas_de_mswc_se_recortan_del_clip(roots):
+    from training.piper_dataset import JudgeAudioDataset, equate_mswc_phonemes, slice_cut
+
+    au, lx = roots
+    words, cuts = [], []
+    for spk, role in (("s1", "train"), ("s2", "train"), ("s3", "test")):
+        f = f"w_0001/mswc_{spk}.wav"
+        _wav(au / "es" / "mswc_words" / f, 400, sr=16000)
+        words.append({"sample_id": f[:-4], "unit_id": "w_0001", "label": "paz", "voice_id": f"mswc:{spk}", "voice_role": role,
+                      "split": "train", "params": {}, "dur_ms": 400, "file": f})
+        for pos, (lab, s, e) in enumerate((("p", 0, 100), ("a", 100, 180))):
+            cuts.append({"sample_id": f"ph_{pos}/{spk}__{pos:02d}", "unit_id": f"ph_{pos}", "label": lab,
+                         "voice_id": f"mswc:{spk}", "voice_role": role, "split": "train", "params": {},
+                         "start_ms": s, "end_ms": e, "source_sample": f[:-4], "dur_ms": e - s, "file": "../mswc_words/" + f})
+    _index(au / "es" / "mswc_words", words)
+    _index(au / "es" / "mswc_phonemes", cuts)
+    items = [it for it in judge_items("es", "phonemes", au, include_mswc=True) if it.voice_id.startswith("mswc:")]
+    assert len(items) == 6 and all(it.path.endswith(".wav") and "mswc_phonemes" not in it.path for it in items)
+    a = next(it for it in items if it.label == "p" and it.voice_id == "mswc:s1")
+    ds = JudgeAudioDataset([a], ["a", "p"])
+    assert len(ds[0]["waveform"]) == 16000 * 120 // 1000  # 0–100 ms + 20 ms de margen (el inicio no baja de 0)
+    assert len(slice_cut(np.zeros(16000, np.float32), 16000, 500, 510)) == 16000 * 60 // 1000  # mínimo 60 ms
+    # igualado: sólo los cortes de los clips de train que se queda el juez de palabras
+    eq = {"speakers": ["mswc:s1"], "profile": [1, 0, 0]}
+    kept = equate_mswc_phonemes(judge_items("es", "phonemes", au, include_mswc=True), "es", eq, au)
+    ms = [it for it in kept if it.voice_id.startswith("mswc:")]
+    assert {(it.voice_id, it.voice_role) for it in ms} == {("mswc:s1", "train"), ("mswc:s3", "test")}

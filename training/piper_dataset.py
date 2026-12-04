@@ -26,6 +26,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,9 +41,15 @@ from utils.audio import AUDIO_SR
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_ROOT = ROOT / "data" / "audios"
 LEXICON_ROOT = ROOT / "data" / "lexicon"
-JUDGE_KINDS = {"phonemes": ("phonemes", "phonemes_pool"), "words": ("words", "mswc_words")}
+JUDGE_KINDS = {"phonemes": ("phonemes", "phonemes_pool", "mswc_phonemes"), "words": ("words", "mswc_words")}
 # Fuentes opcionales: se usan si se piden y el índice existe
-OPTIONAL_KINDS = {"phonemes_pool", "mswc_words"}
+OPTIONAL_KINDS = {"phonemes_pool", "mswc_words", "mswc_phonemes"}
+MSWC_KINDS = {"mswc_words", "mswc_phonemes"}
+# Índices cuyas filas no tienen wav propio: apuntan al clip y se recortan al cargar
+# (scripts/align_mswc_phonemes.py), con el mismo margen y largo mínimo que los cortes de Piper.
+SLICE_KINDS = {"mswc_phonemes"}
+CUT_MARGIN_MS = 20.0
+CUT_MIN_MS = 60.0
 MSWC_PREFIX = "mswc:"
 
 
@@ -63,6 +70,8 @@ class Item:
     unit_id: str
     source: str  # palabra de la que sale (cortes) o la palabra misma
     dur_ms: float = 0.0
+    start_ms: Optional[float] = None  # sólo SLICE_KINDS: tramo del clip de ``path``
+    end_ms: Optional[float] = None
 
 
 def _read_index(path: Path) -> List[dict]:
@@ -80,25 +89,33 @@ def _variation(row: dict) -> int:
 def judge_items(lang: str, judge: str, root: Path | str = AUDIO_ROOT, *, include_pool: bool = True,
                 include_mswc: bool = False) -> List[Item]:
     """Todas las muestras de un juez en un idioma, con su voz, su rol y su variación. ``include_mswc``
-    suma los clips de habla real de MSWC al juez de palabras (scripts/fetch_mswc.py)."""
+    suma el habla real de MSWC: clips al juez de palabras (scripts/fetch_mswc.py) y fonemas por
+    alineación forzada al de fonemas (scripts/align_mswc_phonemes.py)."""
     if judge not in JUDGE_KINDS:
         raise ValueError(f"juez desconocido: {judge} (phonemes | words)")
     items: List[Item] = []
     for kind in JUDGE_KINDS[judge]:
-        if (kind == "phonemes_pool" and not include_pool) or (kind == "mswc_words" and not include_mswc):
+        if (kind == "phonemes_pool" and not include_pool) or (kind in MSWC_KINDS and not include_mswc):
             continue
         idx = Path(root) / lang / kind / "index.tsv"
         if not idx.exists():
             if kind == "mswc_words":
                 raise FileNotFoundError(f"falta {idx}: correr scripts/fetch_mswc.py --lang {lang}")
+            if kind == "mswc_phonemes":
+                raise FileNotFoundError(f"falta {idx}: correr scripts/align_mswc_phonemes.py --lang {lang}")
             if kind in OPTIONAL_KINDS:
                 continue
             raise FileNotFoundError(f"falta {idx}: correr scripts/generate_audio_piper.py --lang {lang}")
         for r in _read_index(idx):
-            items.append(Item(path=str(idx.parent / r["file"]), label=r["label"] if judge == "phonemes" else r["unit_id"],
+            sl = {}
+            if kind in SLICE_KINDS:
+                s, e = float(r["start_ms"]), float(r["end_ms"])
+                sl = {"start_ms": s, "end_ms": e, "dur_ms": max(CUT_MIN_MS, e - s + 2 * CUT_MARGIN_MS)}
+            items.append(Item(path=os.path.normpath(idx.parent / r["file"]),
+                              label=r["label"] if judge == "phonemes" else r["unit_id"],
                               voice_id=r["voice_id"], voice_role=r["voice_role"], variation=_variation(r),
                               unit_id=r["unit_id"], source=(r.get("source_sample") or r["sample_id"]).split("/", 1)[0],
-                              dur_ms=float(r.get("dur_ms") or 0)))
+                              **{"dur_ms": float(r.get("dur_ms") or 0), **sl}))
     return items
 
 
@@ -193,10 +210,35 @@ def cap_mswc_train(items: Sequence[Item], profile: Sequence[int], seed: int = 0,
     return rest + kept
 
 
+def equate_mswc_phonemes(items: Sequence[Item], lang: str, mswc_equated: dict,
+                         root: Path | str = AUDIO_ROOT) -> List[Item]:
+    """Juez de fonemas igualado: de MSWC de train quedan sólo los cortes de los clips que el juez
+    de palabras igualado usa (``cap_mswc_train`` con los mismos hablantes y perfil). Los idiomas
+    parten así de los mismos hablantes y clips por palabra; lo que cambia es cuántos fonemas
+    tiene cada palabra y cuántos clips pasan el filtro de la alineación."""
+    words = judge_items(lang, "words", root, include_mswc=True)
+    kept = {it.path for it in cap_mswc_train(words, mswc_equated["profile"], seed=0, speakers=mswc_equated["speakers"])
+            if it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == "train"}
+    return [it for it in items
+            if not (it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == "train") or it.path in kept]
+
+
 def word_labels(lang: str, lexicon_root: Path | str = LEXICON_ROOT) -> Dict[str, str]:
     """word_id → grafía, del vocabulario (para mostrar las clases del juez 2)."""
     with (Path(lexicon_root) / lang / "vocab.tsv").open(encoding="utf-8", newline="") as fh:
         return {r["word_id"]: r["word"] for r in csv.DictReader(fh, delimiter="\t")}
+
+
+def slice_cut(audio: np.ndarray, sr: int, start_ms: float, end_ms: float) -> np.ndarray:
+    """Tramo [inicio − margen, fin + margen] del clip, como los cortes de Piper: si queda más corto
+    que ``CUT_MIN_MS`` se completa con ceros mitad y mitad."""
+    m = CUT_MARGIN_MS / 1000 * sr
+    a, b = max(0, int(round(start_ms / 1000 * sr - m))), min(len(audio), int(round(end_ms / 1000 * sr + m)))
+    seg = audio[a:b]
+    short = int(round(CUT_MIN_MS / 1000 * sr)) - len(seg)
+    if short > 0:
+        seg = np.pad(seg, (short // 2, short - short // 2))
+    return seg
 
 
 class JudgeAudioDataset(Dataset):
@@ -224,6 +266,8 @@ class JudgeAudioDataset(Dataset):
         audio, sr = sf.read(it.path, dtype="float32", always_2d=False)
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
+        if it.start_ms is not None:
+            audio = slice_cut(audio, sr, it.start_ms, it.end_ms)
         wav = torch.from_numpy(np.ascontiguousarray(audio))
         src = sr
         if self.speed_perturb:
@@ -295,7 +339,10 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
     igualar idiomas."""
     items = judge_items(lang, judge, root, include_pool=include_pool, include_mswc=include_mswc)
     if mswc_equated is not None:  # semilla fija: misma partición en cada réplica
-        items = cap_mswc_train(items, mswc_equated["profile"], seed=0, speakers=mswc_equated["speakers"])
+        if judge == "words":
+            items = cap_mswc_train(items, mswc_equated["profile"], seed=0, speakers=mswc_equated["speakers"])
+        else:
+            items = equate_mswc_phonemes(items, lang, mswc_equated, root)
     splits = split_items(items, val_variation)
     shared = {it.voice_id for it in splits["train"]} & {it.voice_id for it in splits["test"]}
     if shared:
@@ -330,6 +377,7 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
                "mswc_equated": mswc_equated is not None,
                "speed_perturb": list(speed_perturb) if speed_perturb else None,
                "n_pool": sum(1 for it in items if "phonemes_pool" in it.path),
+               "n_mswc_clips_train": len({it.path for it in splits["train"] if it.voice_id.startswith(MSWC_PREFIX)}),
                "smallest_classes_train": dict(sorted(((c, train_counts.get(c, 0)) for c in classes), key=lambda x: x[1])[:10]),
                "indexes_sha256": index_fingerprint(lang, judge, root)}
     return classes, loaders, summary
