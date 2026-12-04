@@ -1,0 +1,413 @@
+{
+ "judge": "phonemes",
+ "language": "es",
+ "seed": 0,
+ "split": "test",
+ "gate": {
+  "passed": false,
+  "kind": "phonemes",
+  "metric": "kappa",
+  "value": 0.6002046394366457,
+  "threshold": 0.8,
+  "threshold_source": "PLAN_IPA §5: TinyEars-fonemas κ ≥ 0,8 en test por idioma",
+  "split": "test",
+  "language": "es",
+  "voices": {
+   "train": [
+    "es_ES-davefx-medium",
+    "es_MX-claude-high",
+    "mswc train (3582 hablantes)"
+   ],
+   "test": [
+    "es_AR-daniela-high",
+    "es_ES-sharvard-medium#0",
+    "mswc test (685 hablantes)"
+   ],
+   "unseen": true
+  },
+  "reasons": [
+   "kappa = 0.6002 < 0.8"
+  ],
+  "created": "2026-12-04T15:37:12",
+  "checkpoint": "best_model.ckpt",
+  "checkpoint_sha256": "c5c82d243bf40d70dad53b03feceb26072e4276ebf5d1a85fd8d3ded8de7cf03"
+ },
+ "n": 68804,
+ "kappa": 0.6002046394366457,
+ "accuracy": 0.6295418870995872,
+ "balanced_accuracy": 0.42967115441015025,
+ "per_source": {
+  "mswc": {
+   "n": 14390,
+   "kappa": 0.605061827533916,
+   "accuracy": 0.636275191104934,
+   "balanced_accuracy": 0.4459049820402599
+  },
+  "piper": {
+   "n": 54414,
+   "kappa": 0.5981996813330358,
+   "accuracy": 0.6277612379167126,
+   "balanced_accuracy": 0.42082898308058986
+  }
+ },
+ "chance": 0.04,
+ "per_class": {
+  "a": {
+   "accuracy": 0.8816299413132543,
+   "n": 9031
+  },
+  "b": {
+   "accuracy": 0.2393397524071527,
+   "n": 2181
+  },
+  "d": {
+   "accuracy": 0.15746054519368724,
+   "n": 2788
+  },
+  "e": {
+   "accuracy": 0.7776671408250355,
+   "n": 7030
+  },
+  "f": {
+   "accuracy": 0.05,
+   "n": 540
+  },
+  "i": {
+   "accuracy": 0.7668161434977578,
+   "n": 3791
+  },
+  "j": {
+   "accuracy": 0.5356176735798016,
+   "n": 1109
+  },
+  "k": {
+   "accuracy": 0.4756415024172555,
+   "n": 2689
+  },
+  "l": {
+   "accuracy": 0.4571778140293638,
+   "n": 2452
+  },
+  "m": {
+   "accuracy": 0.5935659265971908,
+   "n": 2207
+  },
+  "n": {
+   "accuracy": 0.6155810983397191,
+   "n": 3915
+  },
+  "o": {
+   "accuracy": 0.6716947648624667,
+   "n": 6762
+  },
+  "p": {
+   "accuracy": 0.2907488986784141,
+   "n": 1816
+  },
+  "r": {
+   "accuracy": 0.046242774566473986,
+   "n": 692
+  },
+  "s": {
+   "accuracy": 0.893344709897611,
+   "n": 5860
+  },
+  "sil": {
+   "accuracy": 0.8069779116465864,
+   "n": 3984
+  },
+  "t": {
+   "accuracy": 0.5301650540694366,
+   "n": 3514
+  },
+  "tʃ": {
+   "accuracy": 0.0860655737704918,
+   "n": 244
+  },
+  "u": {
+   "accuracy": 0.283921568627451,
+   "n": 1275
+  },
+  "w": {
+   "accuracy": 0.4484304932735426,
+   "n": 446
+  },
+  "x": {
+   "accuracy": 0.33611111111111114,
+   "n": 720
+  },
+  "ɡ": {
+   "accuracy": 0.030232558139534883,
+   "n": 860
+  },
+  "ɲ": {
+   "accuracy": 0.0,
+   "n": 233
+  },
+  "ɾ": {
+   "accuracy": 0.6970334034104181,
+   "n": 4281
+  },
+  "ʝ": {
+   "accuracy": 0.0703125,
+   "n": 384
+  }
+ },
+ "per_voice": {
+  "es_AR-daniela-high": {
+   "accuracy": 0.5981581388955706,
+   "n": 29101
+  },
+  "es_ES-sharvard-medium#0": {
+   "accuracy": 0.6617943349267175,
+   "n": 25313
+  },
+  "mswc": {
+   "accuracy": 0.636275191104934,
+   "n": 14390
+  }
+ },
+ "top_confusions": [
+  {
+   "true": "o",
+   "pred": "a",
+   "n": 1507
+  },
+  {
+   "true": "d",
+   "pred": "ɾ",
+   "n": 1001
+  },
+  {
+   "true": "m",
+   "pred": "n",
+   "n": 538
+  },
+  {
+   "true": "u",
+   "pred": "o",
+   "n": 533
+  },
+  {
+   "true": "i",
+   "pred": "e",
+   "n": 486
+  },
+  {
+   "true": "n",
+   "pred": "m",
+   "n": 483
+  },
+  {
+   "true": "sil",
+   "pred": "s",
+   "n": 399
+  },
+  {
+   "true": "b",
+   "pred": "ɾ",
+   "n": 384
+  },
+  {
+   "true": "e",
+   "pred": "a",
+   "n": 382
+  },
+  {
+   "true": "p",
+   "pred": "t",
+   "n": 376
+  },
+  {
+   "true": "b",
+   "pred": "d",
+   "n": 336
+  },
+  {
+   "true": "ɾ",
+   "pred": "l",
+   "n": 331
+  },
+  {
+   "true": "l",
+   "pred": "ɾ",
+   "n": 301
+  },
+  {
+   "true": "e",
+   "pred": "i",
+   "n": 299
+  },
+  {
+   "true": "a",
+   "pred": "e",
+   "n": 286
+  },
+  {
+   "true": "t",
+   "pred": "p",
+   "n": 283
+  },
+  {
+   "true": "f",
+   "pred": "s",
+   "n": 279
+  },
+  {
+   "true": "d",
+   "pred": "t",
+   "n": 278
+  },
+  {
+   "true": "d",
+   "pred": "l",
+   "n": 267
+  },
+  {
+   "true": "k",
+   "pred": "t",
+   "n": 265
+  }
+ ],
+ "data": {
+  "lang": "es",
+  "judge": "phonemes",
+  "n_classes": 25,
+  "n": {
+   "train": 142593,
+   "val": 21725,
+   "test": 68804
+  },
+  "voices": {
+   "train": [
+    "es_ES-davefx-medium",
+    "es_MX-claude-high",
+    "mswc train (3582 hablantes)"
+   ],
+   "val": [
+    "es_ES-davefx-medium",
+    "es_MX-claude-high",
+    "mswc val (507 hablantes)"
+   ],
+   "test": [
+    "es_AR-daniela-high",
+    "es_ES-sharvard-medium#0",
+    "mswc test (685 hablantes)"
+   ]
+  },
+  "val_variation": 4,
+  "include_pool": true,
+  "include_mswc": true,
+  "n_mswc": {
+   "train": 93880,
+   "val": 9562,
+   "test": 14390
+  },
+  "mswc_equated": true,
+  "mswc_equated_roles": [
+   "test",
+   "train",
+   "val"
+  ],
+  "speed_perturb": null,
+  "augment": {
+   "pitch_semitones": [
+    -2,
+    2
+   ],
+   "p_pitch": 0.5,
+   "noise_snr_db": [
+    10,
+    30
+   ],
+   "p_noise": 0.5
+  },
+  "n_pool": 300,
+  "n_mswc_clips_train": 16341,
+  "smallest_classes_train": {
+   "ɲ": 366,
+   "tʃ": 445,
+   "ʝ": 680,
+   "f": 919,
+   "w": 935,
+   "r": 1208,
+   "x": 1351,
+   "ɡ": 1752,
+   "j": 2240,
+   "u": 2270
+  },
+  "indexes_sha256": {
+   "phonemes": "bfdc1b0bdc3fd539bd4d3ad52acde23fa7f3404f4b8039a0b00db224ecd00482",
+   "phonemes_pool": "0e7a83ff6e8dbe3e802381982d809f8417025e39b2dd7be8b707c61af23a6c42",
+   "mswc_phonemes": "ebd296ae3a2161b553759049867fef59beba5411d9e6293872a96b7b3fac7205"
+  },
+  "mswc_equate": [
+   "es",
+   "fr",
+   "en"
+  ]
+ },
+ "config": {
+  "epochs": 15,
+  "lr": 0.001,
+  "mswc_equate_cuts": true,
+  "augment": {
+   "pitch_semitones": [
+    -2,
+    2
+   ],
+   "p_pitch": 0.5,
+   "noise_snr_db": [
+    10,
+    30
+   ],
+   "p_noise": 0.5
+  },
+  "voice_norm": true,
+  "include_mswc": true,
+  "mswc_equate": [
+   "es",
+   "fr",
+   "en"
+  ],
+  "mswc_equate_roles": [
+   "train",
+   "val",
+   "test"
+  ],
+  "num_workers": 8,
+  "batch_size": 64,
+  "hparams": {
+   "hidden_dim": 256,
+   "num_conv_layers": 3,
+   "num_transformer_layers": 2,
+   "nhead": 4
+  }
+ },
+ "commit": "69442ed07493e59035e3542941e61bc8033a902b",
+ "dirty": false,
+ "provenance": {
+  "commit": "69442ed07493e59035e3542941e61bc8033a902b",
+  "dirty": false,
+  "status": [
+   "?? experiments/judges/"
+  ],
+  "packages": {
+   "torch": "2.9.0",
+   "torchaudio": "2.9.0",
+   "torchvision": "0.24.0",
+   "pytorch-lightning": "2.5.5",
+   "torchmetrics": "1.8.2",
+   "transformers": "5.24.0",
+   "numpy": "2.3.3",
+   "librosa": "0.11.0",
+   "soundfile": "0.13.1",
+   "piper-tts": "1.8.0"
+  },
+  "python": "3.14.4",
+  "host": "daniel-System-Product-Name",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "started": "2026-12-04T15:14:20"
+ },
+ "created": "2026-12-04T15:37:12"
+}

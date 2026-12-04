@@ -188,7 +188,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h3>4.3 Audio y variabilidad</h3>
 <p><b>Habla sintética.</b> Cada palabra se sintetizó con Piper desde su transcripción IPA, con 4 voces por idioma filtradas por calidad (2 femeninas y 2 masculinas). Dos se usan para entrenar y dos se reservan para la prueba. Para cada palabra hay 5 variaciones de velocidad y entonación. Los fonemas se cortaron de las palabras con los límites de la síntesis. Contra un alineador wav2vec2, el error mediano de esos límites es de 16 a 21 ms, por debajo del piso del propio alineador (27 ms).</p>
 <p><b>Habla real.</b> Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el <i>Multilingual Spoken Words Corpus</i> (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Los fonemas de MSWC se obtuvieron por alineación forzada con wav2vec2-xlsr-53-espeak (Xu, Baevski y Auli, 2022†), descartando los clips cuyo reconocimiento libre se aleja de la transcripción.</p>
-<p><b>Aumento de datos.</b> Para sumar variabilidad se prueba un aumento del audio de entrenamiento de los jueces: cambio de tono de ±2 semitonos sin cambiar la duración y ruido blanco a 10–30 dB de relación señal/ruido, cada uno con probabilidad 0,5. Se conserva sólo si mejora al juez frente a la misma corrida sin aumento; un intento anterior con enmascaramiento de tiempo y frecuencia lo empeoró.</p>
+<p><b>Aumento de datos.</b> Para sumar variabilidad se prueba un aumento del audio de entrenamiento de los jueces: cambio de tono de ±2 semitonos sin cambiar la duración y ruido blanco a 10–30 dB de relación señal/ruido, cada uno con probabilidad 0,5. Frente a la misma corrida sin aumento no mejoró a los jueces (bajó el κ de los de palabras en los tres idiomas y el de fonemas en español y francés), igual que un intento anterior con enmascaramiento de tiempo y frecuencia, así que no se usa.</p>
 <p><b>Igualación entre idiomas.</b> MSWC tiene muchos más hablantes de inglés que de español. En cada idioma se submuestrean los hablantes al mínimo común (6412 en entrenamiento) y los clips por palabra a un perfil común por rango (78 214 clips de entrenamiento por idioma). Lo mismo se hace por separado en validación y en prueba, y para el juez de fonemas se iguala además el total de cortes, porque el filtro de alineación deja pasar distinta proporción de clips en cada idioma (45, 36 y 40 %). Así ningún juez es mejor por tener más datos ni se evalúa sobre una mezcla distinta de fuentes.</p>
 
 <h2>5. Procedimiento</h2>
@@ -232,18 +232,16 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h2>7. Resultados</h2>
 <h3>7.1 Validación de los instrumentos (preliminar)</h3>
 <table>
-<caption>Tabla 3. Juez de palabras en prueba, con MSWC igualado entre idiomas (1 semilla).</caption>
+<caption>Tabla 3. Jueces en prueba, igualados en entrenamiento, validación y prueba (1 semilla; experiments/judges/).</caption>
 <tr><th></th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
-<tr><td>Hablantes nuevos de MSWC</td><td>82,9 %</td><td>86,4 %</td><td>82,1 %</td></tr>
-<tr><td>Total (MSWC + voces Piper de prueba)</td><td>69,9 %</td><td>81,7 %</td><td>80,6 %</td></tr>
+<tr><td>Palabras: hablantes nuevos de MSWC</td><td>81,2 %</td><td>85,8 %</td><td>81,8 %</td></tr>
+<tr><td>Palabras: voces de Piper de prueba</td><td>57,4 %</td><td>68,8 %</td><td>71,6 %</td></tr>
+<tr><td>Palabras: κ total</td><td>0,69</td><td>0,77</td><td>0,77</td></tr>
+<tr><td>Fonemas: κ total</td><td>0,62</td><td>0,63</td><td>0,46</td></tr>
+<tr><td>Fonemas: exactitud balanceada</td><td>45 %</td><td>48 %</td><td>42 %</td></tr>
+<tr><td>Centroides bien clasificados (fonemas / palabras)</td><td>92 / 99,7 %</td><td>83 / 99,8 %</td><td>93 / 99,5 %</td></tr>
 </table>
-<table>
-<caption>Tabla 4. Juez de fonemas en las voces Piper de prueba (1 semilla).</caption>
-<tr><th></th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
-<tr><td>Sólo Piper</td><td>55 % / 59 % (κ 0,53)</td><td>65 % / 70 % (κ 0,66)</td><td>46 % / 55 % (κ 0,47)</td></tr>
-<tr><td>Piper + fonemas de MSWC</td><td>57 % / 70 %</td><td>62 % / 69 %</td><td>38 % / 52 %</td></tr>
-</table>
-<p>En hablantes reales, los tres jueces de palabras quedan parejos una vez igualados los datos. Ningún juez pasa todavía su compuerta. Los fonemas de MSWC ayudan al juez de fonemas del español, pero no al del francés ni al del inglés: caen el silencio, que MSWC no aporta, y algunas vocales del francés. Es el instrumento que falta cerrar.</p>
+<p>En hablantes reales los jueces de palabras quedan parejos entre idiomas. Ninguno pasa su compuerta, y el de fonemas del inglés es el más débil. Aun así, los centroides de palabras, que son el blanco de TinyReader, el juez los reconoce casi sin error en los tres idiomas.</p>
 <h3>7.2 Piloto de TinyEyes y TinyReader (no confirmatorio)</h3>
 <p>Con los jueces piloto (que no pasan su compuerta), una semilla y 80 épocas, se corrieron los pasos 2 y 3 en los tres idiomas. TinyEyes imaginó bien el sonido por regla del 99,9, 100 y 99,8 % de las letras en fuentes nunca vistas (español, francés, inglés). La tabla 5 muestra la exactitud de lectura de TinyReader en las 200 palabras de prueba.</p>
 <table>

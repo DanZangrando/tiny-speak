@@ -1,0 +1,63 @@
+{
+ "name": "phonemes_eq3",
+ "lang": "en",
+ "seed": 0,
+ "judge": "phonemes",
+ "config_file": "configs/judges/phonemes_eq3.json",
+ "config": {
+  "_doc": "Juez de fonemas: MSWC igualado en train, val y test, y total de cortes de fonema igualado (decisión 6).",
+  "judge": "phonemes",
+  "epochs": 15,
+  "lr": 0.001,
+  "mswc_equate_cuts": true,
+  "voice_norm": true,
+  "include_mswc": true,
+  "mswc_equate": [
+   "es",
+   "fr",
+   "en"
+  ],
+  "mswc_equate_roles": [
+   "train",
+   "val",
+   "test"
+  ],
+  "num_workers": 8,
+  "batch_size": 64
+ },
+ "argv": [
+  "phonemes_eq3",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0"
+ ],
+ "checkpoint": "runs/judges/phonemes_eq3/en/s0/best_model.ckpt",
+ "seconds": 1088,
+ "finished": "2026-12-04T14:09:00",
+ "provenance": {
+  "commit": "69442ed07493e59035e3542941e61bc8033a902b",
+  "dirty": false,
+  "status": [
+   "?? experiments/judges/"
+  ],
+  "packages": {
+   "torch": "2.9.0",
+   "torchaudio": "2.9.0",
+   "torchvision": "0.24.0",
+   "pytorch-lightning": "2.5.5",
+   "torchmetrics": "1.8.2",
+   "transformers": "5.24.0",
+   "numpy": "2.3.3",
+   "librosa": "0.11.0",
+   "soundfile": "0.13.1",
+   "piper-tts": "1.8.0"
+  },
+  "python": "3.14.4",
+  "host": "daniel-System-Product-Name",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "started": "2026-12-04T13:50:52"
+ }
+}

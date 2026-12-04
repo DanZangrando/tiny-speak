@@ -24,7 +24,7 @@ MSWC: el rol de cada hablante (train 75 %, val 10 %, test 15 %) sale de un hash 
 ## Variabilidad
 - Entre hablantes: 2 voces sintéticas de train y miles de hablantes reales de MSWC.
 - Dentro de una voz: 5 variaciones de velocidad y entonación por palabra en Piper.
-- Aumento en el entrenamiento de los jueces (`augment` en `configs/judges/*_aug.json`; `training/piper_dataset.augment_waveform`): cambio de tono de ±2 semitonos sin cambiar la duración (p = 0,5) y ruido blanco a 10–30 dB de SNR (p = 0,5). Sólo en train. **Se queda sólo si mejora** frente a la misma corrida sin aumento (decisión del 2026-12-04; un intento anterior con SpecAugment empeoró el juez de fonemas).
+- Aumento en el entrenamiento de los jueces (`augment` en `configs/judges/*_aug.json`; `training/piper_dataset.augment_waveform`): cambio de tono de ±2 semitonos sin cambiar la duración (p = 0,5) y ruido blanco a 10–30 dB de SNR (p = 0,5). Sólo en train. Se probó el 2026-12-04 frente a la misma corrida sin aumento y **no mejora** (palabras: baja en los tres idiomas; fonemas: baja en es y fr): queda descartado, como el SpecAugment anterior ([02_jueces.md](02_jueces.md)).
 
 ## Balance e igualación entre idiomas
 MSWC tiene muchos más hablantes de inglés. `training/piper_dataset.equate_mswc` iguala, por separado en train, val y test:

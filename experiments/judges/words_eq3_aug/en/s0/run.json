@@ -1,0 +1,74 @@
+{
+ "name": "words_eq3_aug",
+ "lang": "en",
+ "seed": 0,
+ "judge": "words",
+ "config_file": "configs/judges/words_eq3_aug.json",
+ "config": {
+  "_doc": "Igual que words_eq3 con aumento de tono y ruido (decisión 4: queda sólo si mejora).",
+  "judge": "words",
+  "epochs": 10,
+  "lr": 0.0003,
+  "augment": {
+   "pitch_semitones": [
+    -2,
+    2
+   ],
+   "p_pitch": 0.5,
+   "noise_snr_db": [
+    10,
+    30
+   ],
+   "p_noise": 0.5
+  },
+  "voice_norm": true,
+  "include_mswc": true,
+  "mswc_equate": [
+   "es",
+   "fr",
+   "en"
+  ],
+  "mswc_equate_roles": [
+   "train",
+   "val",
+   "test"
+  ],
+  "num_workers": 8,
+  "batch_size": 64
+ },
+ "argv": [
+  "words_eq3_aug",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0"
+ ],
+ "checkpoint": "runs/judges/words_eq3_aug/en/s0/best_model.ckpt",
+ "seconds": 657,
+ "finished": "2026-12-04T15:02:33",
+ "provenance": {
+  "commit": "69442ed07493e59035e3542941e61bc8033a902b",
+  "dirty": false,
+  "status": [
+   "?? experiments/judges/"
+  ],
+  "packages": {
+   "torch": "2.9.0",
+   "torchaudio": "2.9.0",
+   "torchvision": "0.24.0",
+   "pytorch-lightning": "2.5.5",
+   "torchmetrics": "1.8.2",
+   "transformers": "5.24.0",
+   "numpy": "2.3.3",
+   "librosa": "0.11.0",
+   "soundfile": "0.13.1",
+   "piper-tts": "1.8.0"
+  },
+  "python": "3.14.4",
+  "host": "daniel-System-Product-Name",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "started": "2026-12-04T14:51:36"
+ }
+}

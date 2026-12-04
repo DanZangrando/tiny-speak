@@ -155,7 +155,7 @@ graph:
       track: cuantificacion
       params:
         - {key: config, default: phonemes_eq3, help: "configs/judges/*.json; phonemes_eq3_aug con aumento de tono y ruido"}
-      control: {status: parcial, detail: "Test con voces y hablantes no escuchados. Séptima ronda (experiments/judges_pilot/README.md): con MSWC sube es (sharvard 59 → 70 %) y bajan fr y en en las voces de Piper; ningún juez pasa κ ≥ 0,8. Cifras anteriores de árboles sin commitear: se repiten con scripts/run_judge.py."}
+      control: {status: parcial, detail: "phonemes_eq3 (2026-12-04, igualado en todos los roles y en cortes): κ es 0,615, fr 0,631, en 0,460; exactitud balanceada 45 / 48 / 42 %; centroides bien clasificados 92 / 83 / 93 %. El aumento de tono y ruido no mejora (descartado). Ningún juez pasa κ ≥ 0,8 (experiments/judges/, docs/pasos/02_jueces.md)."}
     - {id: d_ears_ph, type: dato, label: "runs/judges/<cfg>/<lang>/s<seed>/ (checkpoint, test_report.json)", track: cuantificacion}
     - id: t_ears_w
       type: herramienta
@@ -166,7 +166,7 @@ graph:
       track: cuantificacion
       params:
         - {key: config, default: words_eq3}
-      control: {status: parcial, detail: "Igualado (sólo train): hablantes nuevos de MSWC 82,9 / 86,4 / 82,1 %; total 69,9 / 81,7 / 80,6 %. Ninguno pasa el 90 %. Hay ~138 palabras por idioma sin clips de MSWC en train: hay que informar la exactitud del juez sobre las 200 de test de TinyReader."}
+      control: {status: parcial, detail: "words_eq3 (2026-12-04, igualado en train, val y test): κ es 0,692, fr 0,772, en 0,766; hablantes nuevos de MSWC 81,2 / 85,8 / 81,8 %; voces de Piper de test 57 / 69 / 72 %; centroides bien clasificados > 99 %. El aumento no mejora (descartado). Ninguno pasa el 90 %. Falta la exactitud sobre las 200 palabras de test de TinyReader."}
     - {id: d_ears_w, type: dato, label: "runs/judges/<cfg>/<lang>/s<seed>/", track: cuantificacion}
     - id: t_gate
       type: herramienta

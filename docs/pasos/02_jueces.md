@@ -34,14 +34,22 @@ Una sola vez en test, con voces y hablantes no escuchados (`test_report.json`): 
 - Igualación entre idiomas (hablantes, clips, cortes) en todos los roles.
 - Pendiente: un segundo juez de otra semilla, nunca usado en la pérdida, para evaluar sin circularidad; la varianza entre semillas de los jueces; la exactitud del juez de palabras sobre las 200 palabras de test de TinyReader.
 
-## Estado (piloto, una semilla, árboles sin commitear: se repiten con el lanzador)
-| | es | fr | en |
-|---|---|---|---|
-| Palabras, hablantes nuevos de MSWC | 82,9 % | 86,4 % | 82,1 % |
-| Palabras, total | 69,9 % | 81,7 % | 80,6 % |
-| Fonemas, voces Piper de test (sólo Piper) | 55 / 59 % | 65 / 70 % | 46 / 55 % |
-| Fonemas, voces Piper de test (+ MSWC) | 57 / 70 % | 62 / 69 % | 38 / 52 % |
-| Centroides de fonemas bien clasificados | 88 % | — | — |
-| Centroides de palabras bien clasificados | 99,8 % | 99,7 % | — |
+## Estado (corridas del 2026-12-04 con el lanzador, 1 semilla)
+Igualación en train, val y test (y de cortes de fonema): los tres idiomas tienen exactamente los mismos clips de MSWC por rol (palabras: 78 214 / 8974 / 12 529; fonemas: ≈ 93 880 / 9562 / 14 390 cortes).
 
-Ningún juez pasa la compuerta. Fuente: `experiments/judges_pilot/README.md` (rondas 5–7) y los `centroids.json` del piloto.
+| Test | es | fr | en |
+|---|---|---|---|
+| Palabras `words_eq3`: κ | 0,692 | 0,772 | 0,766 |
+| Palabras: hablantes nuevos de MSWC | 81,2 % | 85,8 % | 81,8 % |
+| Palabras: voces de Piper de test | 57,4 % | 68,8 % | 71,6 % |
+| Palabras: centroides bien clasificados | 99,7 % | 99,8 % | 99,5 % |
+| Fonemas `phonemes_eq3`: κ | 0,615 | 0,631 | 0,460 |
+| Fonemas: MSWC / Piper | 64,5 / 64,3 % | 64,7 / 65,3 % | 56,9 / 46,3 % |
+| Fonemas: exactitud balanceada | 45,4 % | 48,4 % | 41,6 % |
+| Fonemas: centroides bien clasificados | 92,0 % | 82,9 % | 92,9 % |
+
+**Aumento de tono y ruido (`*_aug`): no mejora y se descarta** (decisión 4). Palabras κ 0,688 / 0,746 / 0,733 (baja en los tres); fonemas κ 0,600 / 0,581 / 0,488 (baja en es y fr, sube 3 puntos en en).
+
+**Ningún juez pasa la compuerta** (κ ≥ 0,8 / 90 %). El de fonemas del inglés es el más débil (41 clases).
+
+Fuente: `experiments/judges/<config>/<lang>/s0/` (test_report.json, centroids.json, run.json). Commit c32ceef (es palabras) y 69442ed (el resto). `words_eq3` fr y en figuran con `dirty: true` sólo porque los informes recién copiados del idioma anterior estaban sin versionar (el diff de código está vacío); desde 69442ed esos informes no cuentan como cambios.
