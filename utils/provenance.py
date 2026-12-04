@@ -24,6 +24,9 @@ def _git(args, cwd) -> str:
     return subprocess.check_output(["git", *args], cwd=cwd, text=True, stderr=subprocess.DEVNULL)
 
 
+OUTPUT_DIRS = ("experiments/",)
+
+
 def git_info(cwd: Path | str = ROOT) -> dict:
     """{commit, commit_short, branch, dirty, status, diff_stat}. Sin git: commit 'desconocido'."""
     try:
@@ -35,7 +38,10 @@ def git_info(cwd: Path | str = ROOT) -> dict:
         return {"commit": "desconocido", "commit_short": "desconocido", "branch": None, "dirty": None,
                 "status": [], "diff_stat": ""}
     untracked = [l[3:] for l in status if l.startswith("??")]
-    return {"commit": commit, "commit_short": commit[:7], "branch": branch, "dirty": bool(status),
+    # Informes nuevos de corridas (experiments/ sin versionar todavía) no son cambios de código:
+    # una corrida no debe volver "sucio" el árbol de la siguiente.
+    code = [l for l in status if not (l.startswith("??") and l[3:].startswith(OUTPUT_DIRS))]
+    return {"commit": commit, "commit_short": commit[:7], "branch": branch, "dirty": bool(code),
             "status": status, "untracked": untracked, "diff_stat": diff_stat}
 
 
