@@ -40,15 +40,20 @@ Con las 200 palabras de test como candidatas (azar = 0,5 %):
 - Pérdidas comparables: `lectura_proto` y `oraculo_proto` usan la misma pérdida que los controles al azar.
 - Pendiente: ≥ 5 semillas; TinyReader con pesos al azar y con letras barajadas; condición contexto (±1 letra).
 
-## Estado (piloto en español, jueces piloto, 40 épocas, 1 semilla)
-| Condición | judge_acc test | nearest_acc test |
-|---|---|---|
-| oráculo | 93,5 % | 95,5 % |
-| regla | 93,0 % | 96,5 % |
-| lectura | 92,7 % | 96,5 % |
-| oráculo, blancos al azar | — | 0,0 % |
-| lectura, blancos al azar | — | 0,7 % |
-| oráculo, pérdida prototipo | 76,5 % | 85,5 % |
-| lectura, pérdida prototipo | 76,8 % | 79,7 % |
+## Estado (piloto: jueces piloto que no pasan la compuerta, 80 épocas, 1 semilla)
+`judge_acc` en las 200 palabras de test (azar 0,5 %):
 
-El control nulo se supera con amplitud: la generalización a palabras no leídas viene de la estructura fonológica del espacio del juez. En español la lectura casi no pierde frente al oráculo, como se espera en una ortografía transparente. El mejor modelo cae al final del entrenamiento: hacen falta más épocas (150 en las configuraciones). Francés e inglés: en curso.
+| Condición | es | fr | en |
+|---|---|---|---|
+| oráculo (fonemas reales) | 94,5 % | 94,5 % | 94,5 % |
+| regla (centroides por regla) | 93,0 % | 82,0 % | 78,5 % |
+| lectura (TinyEyes) | 94,0 % | 85,2 % | 79,2 % |
+| lectura, blancos al azar (`nearest_acc`) | 0,7 % | 0,5 % | 0,0 % |
+| **lectura − oráculo** | **−0,5** | **−9,3** | **−15,3** |
+
+- El control nulo se supera en los tres idiomas: la generalización viene de la estructura fonológica del juez.
+- Con los fonemas reales los tres idiomas quedan iguales (94,5 %): la dificultad fonológica y léxica está equiparada.
+- Con la lectura por regla aparece el orden es < fr < en que predice la hipótesis, del tamaño que anticipa la tabla de reglas (el francés más cerca del inglés que del español).
+- Es un piloto: una semilla, jueces sin compuerta, y en fr y en el mejor modelo cae en las últimas épocas (sin converger). Configuraciones definitivas: 150 épocas y ≥ 5 semillas.
+
+Fuente: corridas de desarrollo en el directorio temporal de la sesión (no reproducibles desde el repo); se repiten con `scripts/run_step.py` cuando los jueces pasen la compuerta.

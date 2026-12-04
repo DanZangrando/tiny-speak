@@ -34,4 +34,4 @@ Una letra está bien si el juez etiqueta cada imagen producida como el fonema de
 ## Estado (piloto con los jueces piloto, 15 épocas, 1 semilla)
 | | es | fr | en |
 |---|---|---|---|
-| Letras bien en fuentes nunca vistas | 99,9 % | 100 % | (corriendo) |
+| Letras bien en fuentes nunca vistas | 99,9 % | 100 % | 99,8 % |

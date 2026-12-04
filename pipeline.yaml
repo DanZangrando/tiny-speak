@@ -212,7 +212,7 @@ graph:
       track: cuantificacion
       params:
         - {key: config, default: rule}
-      control: {status: parcial, detail: "training/step2_eyes.py. Piloto es (jueces piloto, 15 épocas): 99,9 % de las letras bien en fuentes nunca vistas. Se espera ~100 % en los tres idiomas porque el blanco por regla no es ambiguo; si no, el orden entre idiomas se contamina desde acá."}
+      control: {status: parcial, detail: "training/step2_eyes.py. Piloto (jueces piloto, 15 épocas): 99,9 / 100 / 99,8 % de las letras bien en fuentes nunca vistas (es/fr/en). Se espera ~100 % en los tres idiomas porque el blanco por regla no es ambiguo; si no, el orden entre idiomas se contamina desde acá."}
     - {id: d_eyes, type: dato, label: "runs/eyes/<cfg>/<lang>/s<seed>/ (checkpoint, imagined.pt)", track: cuantificacion}
 
     # --- Paso 3 · TinyReader -------------------------------------------------
@@ -227,7 +227,7 @@ graph:
         - {key: input, default: lectura, help: "lectura (TinyEyes) | regla (centroides por regla) | oraculo (fonemas reales, mismo largo)"}
         - {key: target, default: juez, help: "juez | azar (control nulo)"}
         - {key: ce, default: juez, help: "juez (clasificador congelado restringido a train) | prototipo"}
-      control: {status: parcial, detail: "training/step3_reader.py: entropía cruzada sólo sobre las 800 de train; medida entre las 200 de test. Piloto es (40 épocas, 1 semilla): oráculo 93,5 %, regla 93,0 %, lectura 92,7 %; con blancos al azar 0–0,7 % (control nulo superado). Falta: fr y en, ≥ 5 semillas, más épocas (el mejor modelo cae al final) y jueces que pasen la compuerta."}
+      control: {status: parcial, detail: "training/step3_reader.py: entropía cruzada sólo sobre las 800 de train; medida entre las 200 de test. Piloto (jueces piloto, 80 épocas, 1 semilla), judge_acc en test es/fr/en: oráculo 94,5 / 94,5 / 94,5 %; lectura 94,0 / 85,2 / 79,2 %; lectura − oráculo −0,5 / −9,3 / −15,3 puntos; blancos al azar ≤ 0,7 % (control nulo superado). Falta: ≥ 5 semillas, 150 épocas (fr y en no convergieron) y jueces que pasen la compuerta."}
     - {id: d_reader, type: dato, label: "runs/reader/<cfg>/<lang>/s<seed>/ (test_report.json con resultado por palabra)", track: cuantificacion}
     - id: t_transp
       type: herramienta

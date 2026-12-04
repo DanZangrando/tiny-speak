@@ -244,9 +244,19 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Piper + fonemas de MSWC</td><td>57 % / 70 %</td><td>62 % / 69 %</td><td>38 % / 52 %</td></tr>
 </table>
 <p>En hablantes reales, los tres jueces de palabras quedan parejos una vez igualados los datos. Ningún juez pasa todavía su compuerta. Los fonemas de MSWC ayudan al juez de fonemas del español, pero no al del francés ni al del inglés: caen el silencio, que MSWC no aporta, y algunas vocales del francés. Es el instrumento que falta cerrar.</p>
-<h3>7.2 TinyEyes</h3>
-<div class="ph">Tabla 5 · Exactitud de TinyEyes por idioma en una fuente no vista, según el juez de fonemas, y distancia de sus salidas a los centroides. Se espera que esté cerca del 100 % en los tres idiomas, porque el blanco por regla no es ambiguo.</div>
-<h3>7.3 TinyReader: lectura de palabras nunca leídas</h3>
+<h3>7.2 Piloto de TinyEyes y TinyReader (no confirmatorio)</h3>
+<p>Con los jueces piloto (que no pasan su compuerta), una semilla y 80 épocas, se corrieron los pasos 2 y 3 en los tres idiomas. TinyEyes imaginó bien el sonido por regla del 99,9, 100 y 99,8 % de las letras en fuentes nunca vistas (español, francés, inglés). La tabla 5 muestra la exactitud de lectura de TinyReader en las 200 palabras de prueba.</p>
+<table>
+<caption>Tabla 5. Piloto de TinyReader: exactitud en las 200 palabras de prueba nunca leídas (azar 0,5 %; 1 semilla).</caption>
+<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
+<tr><td>Oráculo (fonemas reales)</td><td>94,5 %</td><td>94,5 %</td><td>94,5 %</td></tr>
+<tr><td>Regla (centroides por regla)</td><td>93,0 %</td><td>82,0 %</td><td>78,5 %</td></tr>
+<tr><td>Lectura (TinyEyes)</td><td>94,0 %</td><td>85,2 %</td><td>79,2 %</td></tr>
+<tr><td>Lectura con blancos al azar</td><td>0,7 %</td><td>0,5 %</td><td>0,0 %</td></tr>
+<tr><td><b>Lectura − oráculo</b></td><td><b>−0,5</b></td><td><b>−9,3</b></td><td><b>−15,3</b></td></tr>
+</table>
+<p>Tres observaciones, todas preliminares. Con blancos al azar TinyReader no generaliza, así que su lectura de palabras nuevas se apoya en la estructura fonológica del juez. Con los fonemas reales los tres idiomas quedan iguales, de modo que la dificultad fonológica y léxica está bien equiparada. Con la lectura por regla aparece el orden español &lt; francés &lt; inglés que predice la hipótesis. Falta repetirlo con jueces que pasen su compuerta, con más épocas (en francés e inglés el mejor modelo apareció al final) y con varias semillas.</p>
+<h3>7.3 TinyReader: resultados definitivos</h3>
 <div class="ph">Figura 4 · Curvas de aprendizaje de TinyReader (exactitud en validación por época), por idioma, en las condiciones de lectura y oráculo. Media ± desvío entre 5 semillas.</div>
 <div class="ph" style="margin-top:8pt">Tabla 6 · Exactitud en las 200 palabras de prueba y épocas hasta el criterio, por idioma y condición, y el efecto ortográfico (lectura − oráculo) con su dispersión.</div>
 <h3>7.4 Análisis por palabra</h3>
