@@ -227,41 +227,24 @@
     }
    }
   },
-  "/api/dictionaries": {
+  "/api/configs/{step}": {
    "get": {
-    "summary": "Dictionaries",
-    "operationId": "dictionaries_api_dictionaries_get",
+    "summary": "Configs List",
+    "description": "Configuraciones versionadas de un lanzador (configs/<paso>/*.json), con su texto y sus entradas.",
+    "operationId": "configs_list_api_configs__step__get",
     "parameters": [
      {
-      "name": "key",
-      "in": "query",
-      "required": false,
+      "name": "step",
+      "in": "path",
+      "required": true,
       "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
+       "enum": [
+        "judges",
+        "eyes",
+        "reader"
        ],
-       "title": "Key"
-      }
-     },
-     {
-      "name": "lang",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Lang"
+       "type": "string",
+       "title": "Step"
       }
      }
     ],
@@ -273,7 +256,7 @@
         "schema": {
          "type": "object",
          "additionalProperties": true,
-         "title": "Response Dictionaries Api Dictionaries Get"
+         "title": "Response Configs List Api Configs  Step  Get"
         }
        }
       }
@@ -579,10 +562,11 @@
     }
    }
   },
-  "/api/datasets/audio": {
+  "/api/letters": {
    "get": {
-    "summary": "Datasets Audio",
-    "operationId": "datasets_audio_api_datasets_audio_get",
+    "summary": "Letters",
+    "description": "Letras del idioma, imágenes por partición y el manifiesto de scripts/render_letters.py.",
+    "operationId": "letters_api_letters_get",
     "parameters": [
      {
       "name": "lang",
@@ -593,20 +577,6 @@
        "default": "es",
        "title": "Lang"
       }
-     },
-     {
-      "name": "kind",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "enum": [
-        "words",
-        "units"
-       ],
-       "type": "string",
-       "default": "words",
-       "title": "Kind"
-      }
      }
     ],
     "responses": {
@@ -617,7 +587,7 @@
         "schema": {
          "type": "object",
          "additionalProperties": true,
-         "title": "Response Datasets Audio Api Datasets Audio Get"
+         "title": "Response Letters Api Letters Get"
         }
        }
       }
@@ -635,10 +605,10 @@
     }
    }
   },
-  "/api/datasets/audio/samples": {
+  "/api/letters/samples": {
    "get": {
-    "summary": "Datasets Audio Samples",
-    "operationId": "datasets_audio_samples_api_datasets_audio_samples_get",
+    "summary": "Letters Samples",
+    "operationId": "letters_samples_api_letters_samples_get",
     "parameters": [
      {
       "name": "lang",
@@ -650,74 +620,45 @@
       }
      },
      {
-      "name": "unit",
+      "name": "letter",
       "in": "query",
       "required": true,
       "schema": {
        "type": "string",
-       "title": "Unit"
+       "title": "Letter"
       }
      },
      {
-      "name": "kind",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "enum": [
-        "words",
-        "units"
-       ],
-       "type": "string",
-       "default": "words",
-       "title": "Kind"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Datasets Audio Samples Api Datasets Audio Samples Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/datasets/visual": {
-   "get": {
-    "summary": "Datasets Visual",
-    "operationId": "datasets_visual_api_datasets_visual_get",
-    "parameters": [
-     {
-      "name": "lang",
+      "name": "split",
       "in": "query",
       "required": false,
       "schema": {
        "anyOf": [
         {
+         "enum": [
+          "train",
+          "val",
+          "test"
+         ],
          "type": "string"
         },
         {
          "type": "null"
         }
        ],
-       "title": "Lang"
+       "title": "Split"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 300,
+       "minimum": 1,
+       "default": 48,
+       "title": "Limit"
       }
      }
     ],
@@ -729,7 +670,7 @@
         "schema": {
          "type": "object",
          "additionalProperties": true,
-         "title": "Response Datasets Visual Api Datasets Visual Get"
+         "title": "Response Letters Samples Api Letters Samples Get"
         }
        }
       }
@@ -747,59 +688,18 @@
     }
    }
   },
-  "/api/datasets/visual/samples": {
+  "/api/letters/image": {
    "get": {
-    "summary": "Datasets Visual Samples",
-    "operationId": "datasets_visual_samples_api_datasets_visual_samples_get",
+    "summary": "Letters Image",
+    "operationId": "letters_image_api_letters_image_get",
     "parameters": [
      {
-      "name": "grapheme",
+      "name": "file",
       "in": "query",
       "required": true,
       "schema": {
        "type": "string",
-       "title": "Grapheme"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Datasets Visual Samples Api Datasets Visual Samples Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/media/audio": {
-   "get": {
-    "summary": "Media Audio",
-    "operationId": "media_audio_api_media_audio_get",
-    "parameters": [
-     {
-      "name": "sample_id",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Sample Id"
+       "title": "File"
       }
      }
     ],
@@ -825,101 +725,44 @@
     }
    }
   },
-  "/api/media/image": {
+  "/api/rules/{lang}": {
    "get": {
-    "summary": "Media Image",
-    "operationId": "media_image_api_media_image_get",
+    "summary": "Letter Rules",
+    "description": "Reglas por letra y lectura por regla de cada palabra (data/lexicon/<lang>/letter_rules.json).",
+    "operationId": "letter_rules_api_rules__lang__get",
     "parameters": [
      {
-      "name": "sample_id",
-      "in": "query",
+      "name": "lang",
+      "in": "path",
       "required": true,
       "schema": {
        "type": "string",
-       "title": "Sample Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/series/audio/preview": {
-   "get": {
-    "summary": "Audio Preview",
-    "operationId": "audio_preview_api_series_audio_preview_get",
-    "parameters": [
-     {
-      "name": "sample_id",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Sample Id"
+       "title": "Lang"
       }
      },
      {
-      "name": "view",
+      "name": "split",
       "in": "query",
       "required": false,
       "schema": {
-       "enum": [
-        "waveform",
-        "mel"
+       "anyOf": [
+        {
+         "enum": [
+          "train",
+          "val",
+          "test"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
        ],
-       "type": "string",
-       "default": "mel",
-       "title": "View"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
+       "title": "Split"
       }
      },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/models": {
-   "get": {
-    "summary": "Models",
-    "operationId": "models_api_models_get",
-    "parameters": [
      {
-      "name": "type",
+      "name": "q",
       "in": "query",
       "required": false,
       "schema": {
@@ -931,7 +774,87 @@
          "type": "null"
         }
        ],
-       "title": "Type"
+       "title": "Q"
+      }
+     },
+     {
+      "name": "only_repair",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Only Repair"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Letter Rules Api Rules  Lang  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/reports/{step}": {
+   "get": {
+    "summary": "Reports List",
+    "description": "Corridas de un paso con sus cifras de test, de runs/, experiments/ y (jueces) experiments/judges_pilot.",
+    "operationId": "reports_list_api_reports__step__get",
+    "parameters": [
+     {
+      "name": "step",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "judges",
+        "eyes",
+        "reader"
+       ],
+       "type": "string",
+       "title": "Step"
       }
      },
      {
@@ -949,6 +872,26 @@
        ],
        "title": "Lang"
       }
+     },
+     {
+      "name": "judge",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "phonemes",
+          "words"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Judge"
+      }
      }
     ],
     "responses": {
@@ -959,7 +902,7 @@
         "schema": {
          "type": "object",
          "additionalProperties": true,
-         "title": "Response Models Api Models Get"
+         "title": "Response Reports List Api Reports  Step  Get"
         }
        }
       }
@@ -977,29 +920,44 @@
     }
    }
   },
-  "/api/models/promote": {
-   "post": {
-    "summary": "Models Promote",
-    "operationId": "models_promote_api_models_promote_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/PromoteIn"
-       }
+  "/api/reports/{step}/detail": {
+   "get": {
+    "summary": "Reports Detail",
+    "operationId": "reports_detail_api_reports__step__detail_get",
+    "parameters": [
+     {
+      "name": "step",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "enum": [
+        "judges",
+        "eyes",
+        "reader"
+       ],
+       "type": "string",
+       "title": "Step"
       }
      },
-     "required": true
-    },
+     {
+      "name": "id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Id"
+      }
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "additionalProperties": true,
          "type": "object",
-         "title": "Response Models Promote Api Models Promote Post"
+         "additionalProperties": true,
+         "title": "Response Reports Detail Api Reports  Step  Detail Get"
         }
        }
       }
@@ -1058,234 +1016,6 @@
     }
    }
   },
-  "/api/results/confusion": {
-   "get": {
-    "summary": "Results Confusion",
-    "operationId": "results_confusion_api_results_confusion_get",
-    "parameters": [
-     {
-      "name": "run",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Run"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Results Confusion Api Results Confusion Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/results/report": {
-   "get": {
-    "summary": "Results Report",
-    "operationId": "results_report_api_results_report_get",
-    "parameters": [
-     {
-      "name": "run",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Run"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Results Report Api Results Report Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/results/latent": {
-   "get": {
-    "summary": "Results Latent",
-    "operationId": "results_latent_api_results_latent_get",
-    "parameters": [
-     {
-      "name": "run",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Run"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Results Latent Api Results Latent Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/results/samples": {
-   "get": {
-    "summary": "Results Samples",
-    "operationId": "results_samples_api_results_samples_get",
-    "parameters": [
-     {
-      "name": "run",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Run"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Results Samples Api Results Samples Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/results/legacy": {
-   "get": {
-    "summary": "Results Legacy",
-    "operationId": "results_legacy_api_results_legacy_get",
-    "parameters": [
-     {
-      "name": "type",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Type"
-      }
-     },
-     {
-      "name": "lang",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "anyOf": [
-        {
-         "type": "string"
-        },
-        {
-         "type": "null"
-        }
-       ],
-       "title": "Lang"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Results Legacy Api Results Legacy Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
   "/api/results/transparency": {
    "get": {
     "summary": "Results Transparency",
@@ -1299,127 +1029,6 @@
          "additionalProperties": true,
          "type": "object",
          "title": "Response Results Transparency Api Results Transparency Get"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/architecture": {
-   "get": {
-    "summary": "Architecture",
-    "operationId": "architecture_api_architecture_get",
-    "parameters": [
-     {
-      "name": "model",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Model"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "object",
-         "additionalProperties": true,
-         "title": "Response Architecture Api Architecture Get"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/infer": {
-   "post": {
-    "summary": "Infer",
-    "operationId": "infer_api_infer_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/InferIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Infer Api Infer Post"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/api/infer/read": {
-   "post": {
-    "summary": "Infer Read",
-    "operationId": "infer_read_api_infer_read_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/ReadIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "additionalProperties": true,
-         "type": "object",
-         "title": "Response Infer Read Api Infer Read Post"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -1524,6 +1133,43 @@
          "type": "object",
          "title": "Response Project Decisions Api Project Decisions Get"
         }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/paper": {
+   "get": {
+    "summary": "Paper Outline",
+    "description": "paper/paper.html en secciones (el método del proyecto).",
+    "operationId": "paper_outline_api_paper_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Paper Outline Api Paper Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/paper/html": {
+   "get": {
+    "summary": "Paper Html",
+    "operationId": "paper_html_api_paper_html_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
        }
       }
      }
@@ -2212,7 +1858,9 @@
         "pseudowords",
         "phonemes",
         "pool_words",
-        "phonemes_pool"
+        "phonemes_pool",
+        "mswc_words",
+        "mswc_phonemes"
        ],
        "type": "string",
        "title": "Kind"
@@ -2275,7 +1923,9 @@
         "pseudowords",
         "phonemes",
         "pool_words",
-        "phonemes_pool"
+        "phonemes_pool",
+        "mswc_words",
+        "mswc_phonemes"
        ],
        "type": "string",
        "title": "Kind"
@@ -2312,6 +1962,365 @@
        "type": "boolean",
        "default": false,
        "title": "Marks"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audio/summary": {
+   "get": {
+    "summary": "Audio Summary",
+    "description": "Filas por rol, voces de Piper o cantidad de hablantes de MSWC, y unidades de un índice.",
+    "operationId": "audio_summary_api_audio_summary_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "es",
+        "fr",
+        "en"
+       ],
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords",
+        "phonemes",
+        "pool_words",
+        "phonemes_pool",
+        "mswc_words",
+        "mswc_phonemes"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Audio Summary Api Audio Summary Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audio/browse": {
+   "get": {
+    "summary": "Audio Browse",
+    "operationId": "audio_browse_api_audio_browse_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "es",
+        "fr",
+        "en"
+       ],
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords",
+        "phonemes",
+        "pool_words",
+        "phonemes_pool",
+        "mswc_words",
+        "mswc_phonemes"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "role",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "train",
+          "val",
+          "test"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Role"
+      }
+     },
+     {
+      "name": "voice",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Voice"
+      }
+     },
+     {
+      "name": "unit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Unit"
+      }
+     },
+     {
+      "name": "per_unit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 2,
+       "title": "Per Unit"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 40,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Audio Browse Api Audio Browse Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audio/sample": {
+   "get": {
+    "summary": "Audio Sample",
+    "description": "Una muestra por sample_id; los cortes de MSWC se recortan con start_ms/end_ms (±20 ms, mínimo 60 ms).",
+    "operationId": "audio_sample_api_audio_sample_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "es",
+        "fr",
+        "en"
+       ],
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords",
+        "phonemes",
+        "pool_words",
+        "phonemes_pool",
+        "mswc_words",
+        "mswc_phonemes"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "sample_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Sample Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/audio/sample/preview": {
+   "get": {
+    "summary": "Audio Sample Preview",
+    "operationId": "audio_sample_preview_api_audio_sample_preview_get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "es",
+        "fr",
+        "en"
+       ],
+       "type": "string",
+       "title": "Lang"
+      }
+     },
+     {
+      "name": "kind",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "enum": [
+        "words",
+        "pseudowords",
+        "phonemes",
+        "pool_words",
+        "phonemes_pool",
+        "mswc_words",
+        "mswc_phonemes"
+       ],
+       "type": "string",
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "sample_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Sample Id"
+      }
+     },
+     {
+      "name": "view",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "waveform",
+        "mel"
+       ],
+       "type": "string",
+       "default": "mel",
+       "title": "View"
       }
      }
     ],
@@ -2396,24 +2405,6 @@
     },
     "type": "object",
     "title": "HTTPValidationError"
-   },
-   "InferIn": {
-    "properties": {
-     "run_id": {
-      "type": "string",
-      "title": "Run Id"
-     },
-     "sample_id": {
-      "type": "string",
-      "title": "Sample Id"
-     }
-    },
-    "type": "object",
-    "required": [
-     "run_id",
-     "sample_id"
-    ],
-    "title": "InferIn"
    },
    "ParamOut": {
     "properties": {
@@ -2566,49 +2557,6 @@
     ],
     "title": "ParamsOut"
    },
-   "PromoteIn": {
-    "properties": {
-     "ckpt_id": {
-      "type": "string",
-      "title": "Ckpt Id",
-      "description": "run_id de un entrenamiento terminado"
-     },
-     "allow_unvalidated_judge": {
-      "type": "boolean",
-      "title": "Allow Unvalidated Judge",
-      "description": "Promover un juez (TinyEars) que no pasó la compuerta: queda en la procedencia y la UI lo advierte.",
-      "default": false
-     }
-    },
-    "type": "object",
-    "required": [
-     "ckpt_id"
-    ],
-    "title": "PromoteIn"
-   },
-   "ReadIn": {
-    "properties": {
-     "word": {
-      "type": "string",
-      "title": "Word"
-     },
-     "language": {
-      "type": "string",
-      "enum": [
-       "es",
-       "fr",
-       "en"
-      ],
-      "title": "Language"
-     }
-    },
-    "type": "object",
-    "required": [
-     "word",
-     "language"
-    ],
-    "title": "ReadIn"
-   },
    "RunCreate": {
     "properties": {
      "step": {
@@ -2648,15 +2596,16 @@
       ],
       "title": "Seeds"
      },
-     "inputs": {
-      "additionalProperties": true,
-      "type": "object",
-      "title": "Inputs"
-     },
      "allow_unvalidated_judge": {
       "type": "boolean",
       "title": "Allow Unvalidated Judge",
       "description": "Usar como entrada un juez (TinyEars) que no pasó la compuerta: queda en la procedencia.",
+      "default": false
+     },
+     "allow_dirty": {
+      "type": "boolean",
+      "title": "Allow Dirty",
+      "description": "Correr el lanzador con cambios sin commitear (--allow-dirty): guarda git_diff.patch y queda en la procedencia.",
       "default": false
      }
     },
@@ -2849,17 +2798,32 @@
       "title": "Cancel Requested",
       "default": false
      },
-     "split_ratios": {
+     "config": {
       "anyOf": [
        {
-        "additionalProperties": true,
-        "type": "object"
+        "type": "string"
        },
        {
         "type": "null"
        }
       ],
-      "title": "Split Ratios"
+      "title": "Config"
+     },
+     "output_dir": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Output Dir"
+     },
+     "allow_dirty": {
+      "type": "boolean",
+      "title": "Allow Dirty",
+      "default": false
      },
      "judge_gate": {
       "anyOf": [
@@ -2872,18 +2836,6 @@
        }
       ],
       "title": "Judge Gate"
-     },
-     "judge_override": {
-      "anyOf": [
-       {
-        "additionalProperties": true,
-        "type": "object"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Judge Override"
      },
      "unvalidated_judges": {
       "anyOf": [
@@ -2916,29 +2868,6 @@
      "created"
     ],
     "title": "RunOut"
-   },
-   "StepInputOut": {
-    "properties": {
-     "model_type": {
-      "type": "string",
-      "title": "Model Type"
-     },
-     "step": {
-      "type": "string",
-      "title": "Step"
-     },
-     "label": {
-      "type": "string",
-      "title": "Label"
-     }
-    },
-    "type": "object",
-    "required": [
-     "model_type",
-     "step",
-     "label"
-    ],
-    "title": "StepInputOut"
    },
    "StepOut": {
     "properties": {
@@ -3002,13 +2931,6 @@
       "type": "array",
       "title": "Params"
      },
-     "inputs": {
-      "items": {
-       "$ref": "#/components/schemas/StepInputOut"
-      },
-      "type": "array",
-      "title": "Inputs"
-     },
      "model_type": {
       "anyOf": [
        {
@@ -3051,6 +2973,27 @@
       "type": "array",
       "title": "Constraints"
      },
+     "runner": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Runner"
+     },
+     "command": {
+      "type": "string",
+      "title": "Command",
+      "default": ""
+     },
+     "outputs": {
+      "type": "string",
+      "title": "Outputs",
+      "default": ""
+     },
      "node_label": {
       "anyOf": [
        {
@@ -3061,6 +3004,24 @@
        }
       ],
       "title": "Node Label"
+     },
+     "receives": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Receives",
+      "default": []
+     },
+     "delivers": {
+      "items": {
+       "additionalProperties": true,
+       "type": "object"
+      },
+      "type": "array",
+      "title": "Delivers",
+      "default": []
      },
      "control": {
       "anyOf": [
@@ -3095,7 +3056,6 @@
      "depends_on",
      "nodes",
      "params",
-     "inputs",
      "model_type",
      "primary_metric",
      "metric_scale",

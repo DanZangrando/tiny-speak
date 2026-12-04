@@ -1,23 +1,29 @@
 """Tests de la API con TestClient. El cálculo se reemplaza por un doble
-(TINYSPEAK_FAKE_COMPUTE=1): no se toca data/, la red ni la GPU."""
+(TINYSPEAK_FAKE_COMPUTE=1): no se corren los lanzadores, no se toca data/, la red ni la GPU.
+Los informes de los lanzadores se arman de juguete en tmp_path (api.reports.BASE)."""
 from __future__ import annotations
 
 import json
-import shutil
 import time
 
 import pytest
 from fastapi.testclient import TestClient
 
-from api.paths import DATA
+
+@pytest.fixture()
+def base(tmp_path, monkeypatch):
+    """Raíz de juguete para runs/ y experiments/ de los lanzadores."""
+    from api import reports
+
+    b = tmp_path / "repo"
+    b.mkdir()
+    monkeypatch.setattr(reports, "BASE", b)
+    return b
 
 
 @pytest.fixture()
-def client(tmp_path, monkeypatch):
-    cfg = tmp_path / "master_dataset_config.json"
-    shutil.copy(DATA / "master_dataset_config.json", cfg)
-    monkeypatch.setenv("TINYSPEAK_RUNS_DIR", str(tmp_path / "runs"))
-    monkeypatch.setenv("TINYSPEAK_MASTER_CONFIG", str(cfg))
+def client(tmp_path, monkeypatch, base):
+    monkeypatch.setenv("TINYSPEAK_RUNS_DIR", str(tmp_path / "app_runs"))
     monkeypatch.setenv("TINYSPEAK_FAKE_COMPUTE", "1")
     from api.main import app
 
@@ -30,263 +36,272 @@ def _run_inline(run_ids):
     return [execute(r) for r in run_ids]
 
 
-def _gate(run_id, passed=True, where="run"):
-    """judge_gate.json de juguete (lo escribe training/ en la corrida real)."""
-    from api import runs
+def _write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data) if not isinstance(data, str) else data, encoding="utf-8")
 
-    gate = {"passed": passed, "metric": "kappa_test", "value": 0.85 if passed else 0.42, "threshold": 0.8,
-            "split": "test", "voices": ["es_v1", "es_v2"]}
-    runs.write_json(runs.run_dir(run_id) / "judge_gate.json", gate)
-    return gate
+
+def _judge(base, cfg, lang, seed=0, judge="phonemes", passed=False, origin="runs", ckpt=True, centroids=True, value=None):
+    """Una corrida de juez como la deja scripts/run_judge.py (+ build_centroids.py)."""
+    d = base / origin / "judges" / cfg / lang / f"s{seed}"
+    metric = "kappa" if judge == "phonemes" else "accuracy"
+    v = value if value is not None else (0.85 if passed else 0.6)
+    gate = {"passed": passed, "kind": judge, "metric": metric, "value": v, "threshold": 0.8 if judge == "phonemes" else 0.9,
+            "split": "test", "reasons": [] if passed else [f"{metric} = {v:.4f} < umbral"]}
+    _write(d / "test_report.json", {
+        "judge": judge, "language": lang, "seed": seed, "split": "test", "gate": gate, "n": 100, "kappa": v, "accuracy": v + 0.02,
+        "balanced_accuracy": v - 0.05, "chance": 0.04,
+        "per_source": {"mswc": {"n": 40, "kappa": v, "accuracy": v, "balanced_accuracy": v}, "piper": {"n": 60, "kappa": v, "accuracy": v, "balanced_accuracy": v}},
+        "per_class": {"a": {"accuracy": 0.9, "n": 50}}, "per_voice": {"mswc": {"accuracy": v, "n": 40}},
+        "top_confusions": [{"true": "o", "pred": "a", "n": 3}], "data": {"n_classes": 25, "voices": {"test": ["v1", "mswc test (10 hablantes)"]}},
+        "provenance": {"commit": "abc123", "dirty": False}, "created": "2026-12-04T10:00:00"})
+    _write(d / "judge_gate.json", gate)
+    _write(d / "history.jsonl", '{"epoch": 0, "val_loss": 1.0}\n{"epoch": 1, "val_loss": 0.8}\n')
+    if ckpt and origin == "runs":
+        (d / "best_model.ckpt").write_bytes(b"")
+    if centroids and origin == "runs":
+        (d / "centroids.pt").write_bytes(b"")
+        _write(d / "centroids.json", {"centroid_self_accuracy": 0.88, "separation_ratio": 1.4, "nearest_centroid_test_accuracy": 0.64,
+                                      "classifier_test_accuracy": 0.66, "min_examples_per_class": 20})
+    return d
+
+
+def _eyes(base, cfg, lang, seed=0, acc=0.99, imagined=True, origin="runs"):
+    d = base / origin / "eyes" / cfg / lang / f"s{seed}"
+    per = {"a": acc, "h": 1.0}
+    _write(d / "test_report.json", {"language": lang, "seed": seed, "config": {"phoneme_judge": "runs/judges/x/{lang}/s0"},
+                                    "val": {"letter_accuracy": acc, "per_letter": per, "n_images": 10},
+                                    "test": {"letter_accuracy": acc, "balanced_letter_accuracy": acc, "per_letter": per,
+                                             "worst_letters": ["a"], "mse": 0.1, "n_images": 10},
+                                    "provenance": {"commit": "abc123", "dirty": True}})
+    if imagined:
+        (d / "imagined.pt").write_bytes(b"")
+    return d
+
+
+def _reader(base, cfg, lang, seed=0, acc=0.9, input="lectura", target="juez", origin="runs"):
+    d = base / origin / "reader" / cfg / lang / f"s{seed}"
+    test = {"nearest_acc": acc - 0.1, "mse": 0.2, "chance": 1 / 200,
+            "per_word": [{"word_id": "w_0002", "word": "no", "n_letters": 2, "repair_distance": 1, "nearest_acc": 1.0}]}
+    if target == "juez":
+        test["judge_acc"] = acc
+        test["per_word"][0]["judge_acc"] = 1.0
+    _write(d / "test_report.json", {"language": lang, "seed": seed, "config": {}, "input": input, "target": target, "ce": "juez",
+                                    "best_epoch": 30, "val": dict(test), "test": test, "provenance": {"commit": "abc", "dirty": False}})
+    return d
 
 
 # ---------------------------------------------------------------------------
-# Esquema
+# Esquema: los pasos coinciden con pipeline.yaml
 # ---------------------------------------------------------------------------
+
+
+def test_pasos_existen_en_pipeline_yaml():
+    """Falla si un node_id o un nodes[] de api/schema.py no es un nodo de pipeline.yaml."""
+    from api import schema
+    from api.pipeline_info import nodes_by_id
+
+    nodes = nodes_by_id()
+    missing = [(s.id, n) for s in schema.STEPS for n in [s.node_id, *s.nodes] if n not in nodes]
+    assert not missing, f"nodos que no están en pipeline.yaml: {missing}"
+    # los parámetros que repiten un parámetro del nodo tienen su mismo valor por defecto
+    for s in schema.STEPS:
+        declared = {p["key"]: p.get("default") for p in nodes[s.node_id].get("params") or []}
+        for p in s.params:
+            if p.key in declared:
+                assert p.default == declared[p.key], (s.id, p.key)
+    # y depends_on apunta a pasos existentes
+    assert all(d in schema.STEPS_BY_ID for s in schema.STEPS for d in s.depends_on)
 
 
 def test_steps_contrato(client):
     steps = client.get("/api/steps").json()
     ids = [s["id"] for s in steps]
-    assert ids[:3] == ["experiment", "generate_audio", "render_graphemes"]
+    assert ids == ["rules", "audio", "letters", "train_ears_phonemes", "train_ears_words", "gate", "centroids",
+                   "train_eyes", "train_reader", "transparency"]
+    retired = {"experiment", "generate_audio", "render_graphemes", "train_speller", "read"}
+    assert not retired & set(ids)
+    assert "speller" not in json.dumps(steps).lower() and "gtts" not in json.dumps(steps).lower()
     for s in steps:
-        assert {"id", "node_id", "label", "group", "route", "kind", "long", "queue", "depends_on", "params"} <= set(s)
+        assert {"id", "node_id", "label", "group", "route", "kind", "long", "queue", "depends_on", "params", "command"} <= set(s)
+        assert s["control"] is None or s["control"]["key"] in ("parcial", "sin control", "validado", "planificado")
         for p in s["params"]:
-            assert {"key", "label", "type", "default", "min", "max", "step", "choices", "help", "source"} <= set(p)
-            if p["type"] in ("int", "float", "range"):
-                assert p["min"] is not None and p["max"] is not None
-    sp = next(s for s in steps if s["id"] == "train_speller")
-    assert sp["queue"] == "gpu" and sp["depends_on"] == ["train_eyes", "train_ears_phonemes"]
-    # El control de cada paso sale de pipeline.yaml
-    assert sp["control"]["key"] in ("parcial", "sin control", "validado", "planificado")
-    assert sp["control"]["detail"]
+            assert {"key", "label", "type", "default", "choices", "help", "source"} <= set(p)
+    ph = next(s for s in steps if s["id"] == "train_ears_phonemes")
+    assert ph["queue"] == "gpu" and ph["node_id"] == "t_ears_ph" and ph["control"]["detail"]
+    assert "phonemes_eq3" in ph["params"][0]["choices"] and not any(c.startswith("words") for c in ph["params"][0]["choices"])
+    rd = next(s for s in steps if s["id"] == "train_reader")
+    assert rd["params"][0]["type"] == "multichoice" and "oraculo" in rd["params"][0]["choices"]
+    assert next(s for s in steps if s["id"] == "train_eyes")["label"].startswith("TinyEyes · imagen de una letra → sonido imaginado por regla")
 
 
-def test_steps_por_grupo_y_fuentes(client):
-    g = client.get("/api/steps", params={"group": "experimento"}).json()
-    assert [s["id"] for s in g] == ["experiment"]
-    assert g[0]["route"] == "/entrenamiento/particion"
-    fonts = next(p for p in client.get("/api/steps").json()[2]["params"] if p["key"] == "fonts")
-    assert "DejaVu Sans" in fonts["choices"]
+def test_rutas_retiradas(client):
+    for path in ("/api/results/legacy", "/api/dictionaries", "/api/models", "/api/datasets/audio", "/api/architecture?model=tiny_eyes"):
+        assert client.get(path).status_code in (404, 405), path
 
 
 def test_pipeline_desde_yaml(client):
     p = client.get("/api/pipeline").json()
     ids = {n["id"] for n in p["nodes"]}
-    assert {"t_ears_ph", "t_reader", "t_transp"} <= ids
+    assert {"t_ears_ph", "t_gate", "t_centroids", "t_eyes", "t_reader", "t_transp"} <= ids
     planned = [n for n in p["nodes"] if n["planned"]]
     assert planned and all(n["control_state"] is None or n["control_state"]["key"] == "planificado" for n in planned)
-    assert p["migracion"]["issues"], "los problemas de MIGRACION.md se muestran"
 
 
 def test_meta_colores_de_idioma(client):
     m = client.get("/api/meta").json()
     assert [l["code"] for l in m["languages"]] == ["es", "fr", "en"]
     assert m["languages"][0]["color"] == "#1f8a70"
+    assert {k["kind"] for k in m["audio_kinds"]} >= {"mswc_words", "mswc_phonemes"}
+    assert set(m["report_origins"]) == {"runs", "experiments", "piloto"}
+
+
+def test_configs_versionadas(client):
+    c = client.get("/api/configs/reader").json()
+    lect = next(x for x in c["configs"] if x["name"] == "lectura")
+    assert lect["values"]["input"] == "lectura" and lect["path"] == "configs/reader/lectura.json"
+    assert set(lect["inputs"]) <= {"phoneme_judge", "word_judge", "eyes"}
+    assert client.get("/api/configs/otro").status_code == 422
 
 
 # ---------------------------------------------------------------------------
-# Parámetros
+# Parámetros: la configuración vigente vive en runs/app_params.json, no en data/
 # ---------------------------------------------------------------------------
 
 
-def test_params_valor_fuera_de_rango_se_avisa(client):
-    r = client.get("/api/params/generate_audio").json()
-    assert any(w["key"] == "volume" for w in r["warnings"])  # 1.7 > 1.5, problema 5
-
-
-def test_put_params_split_tiene_que_sumar_1(client):
-    vals = client.get("/api/params/experiment").json()["values"]
-    bad = {**vals, "split_train": 0.5, "split_val": 0.2, "split_test": 0.2}
-    r = client.put("/api/params/experiment", json=bad)
-    assert r.status_code == 422
-    assert "sumar 1" in json.dumps(r.json(), ensure_ascii=False)
-    ok = {**vals, "split_train": 0.7, "split_val": 0.15, "split_test": 0.15}
-    r = client.put("/api/params/experiment", json=ok)
-    assert r.status_code == 200 and r.json()["values"]["split_train"] == 0.7
-
-
-def test_put_params_rango_y_tipo(client):
-    vals = client.get("/api/params/train_eyes").json()["values"]
-    assert client.put("/api/params/train_eyes", json={**vals, "epochs": 0}).status_code == 422
-    assert client.put("/api/params/train_eyes", json={**vals, "epochs": "diez"}).status_code == 422
-    assert client.put("/api/params/train_eyes", json={**vals, "nada": 1}).status_code == 422
+def test_params_vigentes_y_validacion(client, tmp_path):
+    r = client.get("/api/params/train_ears_words").json()
+    assert r["values"] == {"config": "words_eq3"} and r["origin"] == {"config": "default"}
+    assert client.put("/api/params/train_ears_words", json={"config": "phonemes_eq3"}).status_code == 422
+    assert client.put("/api/params/train_ears_words", json={"config": "words_eq3", "nada": 1}).status_code == 422
     assert client.put("/api/params/no_existe", json={}).status_code == 404
+    r = client.put("/api/params/train_ears_words", json={"config": "words_mswc_eq"}).json()
+    assert r["values"]["config"] == "words_mswc_eq" and r["origin"]["config"] == "app"
+    assert json.loads((tmp_path / "app_runs" / "app_params.json").read_text())["train_ears_words"] == {"config": "words_mswc_eq"}
 
 
 # ---------------------------------------------------------------------------
-# Corridas
+# Corridas: llaman a los lanzadores del repo
 # ---------------------------------------------------------------------------
 
 
-def test_corrida_por_idioma_y_semilla(client):
-    r = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 3}, "languages": ["es", "fr"], "seeds": [1, 2]})
+def test_linea_de_comando_de_cada_paso():
+    from api.jobs import command_for
+
+    st = {"step": "train_ears_phonemes", "config": "phonemes_eq3", "language": "fr", "seed": 3}
+    assert command_for(st) == (["scripts/run_judge.py", "phonemes_eq3", "--langs", "fr", "--seeds", "3"], "runs/judges/phonemes_eq3/fr/s3")
+    assert command_for({**st, "allow_dirty": True})[0][-1] == "--allow-dirty"
+    assert command_for({**st, "step": "centroids"}) == (["scripts/build_centroids.py", "runs/judges/phonemes_eq3/fr/s3"], "runs/judges/phonemes_eq3/fr/s3")
+    assert command_for({"step": "train_eyes", "config": "rule", "language": "es", "seed": 0}) == (
+        ["scripts/run_step.py", "eyes", "rule", "--langs", "es", "--seeds", "0"], "runs/eyes/rule/es/s0")
+    assert command_for({"step": "train_reader", "config": "oraculo", "language": "en", "seed": 4})[0][:3] == ["scripts/run_step.py", "reader", "oraculo"]
+
+
+def test_juez_por_idioma_y_semilla(client):
+    r = client.post("/api/runs", json={"step": "train_ears_phonemes", "languages": ["es", "fr"], "seeds": [1, 2]})
     assert r.status_code == 202
     ids = r.json()["run_ids"]
     assert len(ids) == 4
     st = client.get(f"/api/runs/{ids[0]}").json()
-    assert st["status"] == "queued" and st["queue"] == "gpu"
+    assert st["status"] == "queued" and st["queue"] == "gpu" and st["output_dir"] == "runs/judges/phonemes_eq3/es/s1"
+    assert st["judge_gate"]["state"] == "sin validar"
     final = _run_inline(ids)
     assert all(f["status"] == "done" for f in final)
     h = client.get(f"/api/runs/{ids[0]}/history").json()
     assert [row["epoch"] for row in h["rows"]] == [0, 1, 2]
-    st = client.get(f"/api/runs/{ids[0]}").json()
-    prov = st["provenance"]
-    assert prov["seed"] == 1 and prov["dataset_hash"] and "commit" in prov and prov["versions"]["python"]
-    assert prov["finished"]
+    prov = client.get(f"/api/runs/{ids[0]}").json()["provenance"]
+    assert prov["seed"] == 1 and prov["config_file"] == "configs/judges/phonemes_eq3.json" and prov["config_sha256_16"]
+    assert prov["command"][0] == "scripts/run_judge.py" and "commit" in prov and prov["versions"]["python"] and prov["finished"]
+    assert prov["allow_dirty"] is False
+
+
+def test_no_pisa_una_corrida_existente(client, base):
+    _judge(base, "words_eq3", "es", judge="words")
+    r = client.post("/api/runs", json={"step": "train_ears_words", "languages": ["es"], "seeds": [0]})
+    assert r.status_code == 422 and "Ya existe runs/judges/words_eq3/es/s0" in json.dumps(r.json(), ensure_ascii=False)
+    assert client.post("/api/runs", json={"step": "train_ears_words", "languages": ["es"], "seeds": [1]}).status_code == 202
+    # la misma carpeta no se encola dos veces
+    r = client.post("/api/runs", json={"step": "train_ears_words", "languages": ["es"], "seeds": [1]})
+    assert r.status_code == 422 and "ya está en la cola" in json.dumps(r.json(), ensure_ascii=False)
 
 
 def test_parametros_invalidos_no_crean_corrida(client):
-    r = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 5000}, "languages": ["es"]})
-    assert r.status_code == 422
+    assert client.post("/api/runs", json={"step": "train_ears_words", "params": {"config": "no_existe"}}).status_code == 422
+    assert client.post("/api/runs", json={"step": "train_ears_words", "languages": ["de"]}).status_code == 422
+    assert client.post("/api/runs", json={"step": "train_ears_words", "seeds": [-1]}).status_code == 422
+    assert client.post("/api/runs", json={"step": "rules"}).status_code == 422  # se mira, no se corre
     assert client.get("/api/runs").json() == []
 
 
-def test_dependencias_por_run_id(client):
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["es"]})
-    assert r.status_code == 422  # sin TinyEyes ni TinyEars-fonemas
-    eyes = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    ears = client.post("/api/runs", json={"step": "train_ears_phonemes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    # Una entrada sin terminar no sirve
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["es"], "inputs": {"tiny_eyes": eyes, "tiny_ears_phonemes": ears}})
-    assert r.status_code == 422
-    _run_inline([eyes, ears])
-    _gate(ears)
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["es"], "inputs": {"tiny_eyes": eyes, "tiny_ears_phonemes": ears}})
+def test_centroides_necesitan_el_juez(client, base):
+    r = client.post("/api/runs", json={"step": "centroids", "params": {"config": "phonemes_eq3"}, "languages": ["es"], "seeds": [0]})
+    assert r.status_code == 422 and "best_model.ckpt" in json.dumps(r.json())
+    _judge(base, "phonemes_eq3", "es", centroids=False)
+    r = client.post("/api/runs", json={"step": "centroids", "params": {"config": "phonemes_eq3"}, "languages": ["es"], "seeds": [0]})
     assert r.status_code == 202
-    sp = client.get(f"/api/runs/{r.json()['run_ids'][0]}").json()
-    assert sp["inputs"] == {"tiny_eyes": eyes, "tiny_ears_phonemes": ears}
-    # Idioma equivocado
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["fr"], "inputs": {"tiny_eyes": eyes, "tiny_ears_phonemes": ears}})
-    assert r.status_code == 422
 
 
-def test_promover_y_usar_oficial(client):
-    eyes = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["en"]}).json()["run_ids"][0]
-    ears = client.post("/api/runs", json={"step": "train_ears_phonemes", "params": {"epochs": 1}, "languages": ["en"]}).json()["run_ids"][0]
-    assert client.post("/api/models/promote", json={"ckpt_id": eyes}).status_code == 409  # no terminó
-    _run_inline([eyes, ears])
-    _gate(ears)
-    for rid in (eyes, ears):
-        assert client.post("/api/models/promote", json={"ckpt_id": rid}).status_code == 200
-    assert client.get("/api/status").json()["official"]["tiny_eyes"]["en"] == eyes
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["en"]})
-    assert r.status_code == 202
-    models = client.get("/api/models", params={"type": "tiny_eyes"}).json()
-    assert any(m["official"] for m in models["runs"])
+def test_tinyeyes_exige_centroides_y_compuerta(client, base):
+    from api import configs
 
-
-def test_juez_sin_compuerta_no_se_promueve_ni_entra(client):
-    """Un TinyEars sólo es juez si su corrida tiene judge_gate.json con passed: true."""
-    eyes = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    ears = client.post("/api/runs", json={"step": "train_ears_phonemes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    _run_inline([eyes, ears])
-    st = client.get(f"/api/runs/{ears}").json()
-    assert st["judge_gate"]["passed"] is False and st["judge_gate"]["state"] == "sin validar"
-    assert client.get(f"/api/runs/{eyes}").json()["judge_gate"] is None  # TinyEyes no es juez
-
-    # sin judge_gate.json: 409 con el motivo, ni para promover ni como entrada
-    r = client.post("/api/models/promote", json={"ckpt_id": ears})
-    assert r.status_code == 409 and "judge_gate.json" in r.json()["detail"]
-    assert client.get("/api/status").json()["official"] == {}
-    body = {"step": "train_speller", "languages": ["es"], "inputs": {"tiny_eyes": eyes, "tiny_ears_phonemes": ears}}
+    pj = configs.input_dirs("eyes", "rule", "es")["phoneme_judge"]  # sale de configs/eyes/rule.json
+    body = {"step": "train_eyes", "params": {"config": "rule"}, "languages": ["es"], "seeds": [0]}
     r = client.post("/api/runs", json=body)
-    assert r.status_code == 409 and r.json()["detail"][0]["key"] == "inputs.tiny_ears_phonemes"
-    assert client.get("/api/runs", params={"step": "train_speller"}).json() == []
-
-    # con passed: false, el motivo dice métrica, valor y umbral
-    _gate(ears, passed=False)
-    r = client.post("/api/models/promote", json={"ckpt_id": ears})
-    assert r.status_code == 409 and "kappa_test = 0.42" in r.json()["detail"] and "0.8" in r.json()["detail"]
-    assert client.get(f"/api/runs/{ears}").json()["judge_gate"]["state"] == "no paso"
-
-    # permitido sólo explícito: queda en la corrida y en la procedencia
-    r = client.post("/api/runs", json={**body, "allow_unvalidated_judge": True})
+    assert r.status_code == 422 and "centroids.pt" in json.dumps(r.json())
+    parts = pj.split("/")  # runs/judges/<cfg>/<lang>/s<seed>
+    _judge(base, parts[2], "es", int(parts[4][1:]), passed=False)
+    r = client.post("/api/runs", json=body)
+    assert r.status_code == 409 and r.json()["detail"][0]["key"] == "inputs.phoneme_judge"
+    assert "No pasó la compuerta" in r.json()["detail"][0]["message"]
+    # permitido sólo explícito: queda en la corrida y en su procedencia
+    r = client.post("/api/runs", json={**body, "allow_unvalidated_judge": True, "allow_dirty": True})
     assert r.status_code == 202
-    sp = r.json()["run_ids"][0]
-    st = client.get(f"/api/runs/{sp}").json()
-    assert st["unvalidated_judges"]["tiny_ears_phonemes"]["run_id"] == ears
-    assert st["unvalidated_judges"]["tiny_ears_phonemes"]["gate"]["passed"] is False
-    _run_inline([sp])
-    prov = client.get(f"/api/runs/{sp}").json()["provenance"]
-    assert prov["unvalidated_judges"]["tiny_ears_phonemes"]["allow_unvalidated_judge"] is True
-    r = client.post("/api/models/promote", json={"ckpt_id": ears, "allow_unvalidated_judge": True})
-    assert r.status_code == 200 and r.json()["official"]["tiny_ears_phonemes"]["es"] == ears
-    st = client.get(f"/api/runs/{ears}").json()
-    assert st["judge_override"]["action"] == "promote" and st["provenance"]["judge_overrides"][0]["gate"]["passed"] is False
-    m = next(x for x in client.get("/api/models", params={"type": "tiny_ears_phonemes"}).json()["runs"] if x["run_id"] == ears)
-    assert m["official"] and m["judge_override"] and m["judge_gate"]["state"] == "no paso"
-
-    # el oficial sin validar tampoco entra solo: hay que volver a pedirlo
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["es"], "inputs": {"tiny_eyes": eyes}})
-    assert r.status_code == 409
-
-    # validado (junto al checkpoint, vía outputs): entra y se promueve sin advertencia
-    from api import runs
-
-    (runs.run_dir(ears) / "judge_gate.json").unlink()
-    gate_path = runs.run_dir(ears) / "ckpt" / "judge_gate.json"
-    runs.write_json(gate_path, {"passed": True, "metric": "kappa_test", "value": 0.9, "threshold": 0.8, "split": "test", "voices": []})
-    runs.update(ears, outputs={"checkpoint": str(runs.run_dir(ears) / "ckpt" / "last.ckpt")})
-    assert client.get(f"/api/runs/{ears}").json()["judge_gate"]["passed"] is True
-    assert client.post("/api/runs", json=body).status_code == 202
-    assert client.post("/api/models/promote", json={"ckpt_id": ears}).status_code == 200
-    assert client.get(f"/api/runs/{ears}").json()["judge_override"] is None
+    rid = r.json()["run_ids"][0]
+    st = client.get(f"/api/runs/{rid}").json()
+    assert st["unvalidated_judges"]["phoneme_judge"]["gate"]["passed"] is False and st["allow_dirty"] is True
+    _run_inline([rid])
+    prov = client.get(f"/api/runs/{rid}").json()["provenance"]
+    assert prov["unvalidated_judges"]["phoneme_judge"]["allow_unvalidated_judge"] is True and prov["allow_dirty"] is True
+    assert prov["command"][-1] == "--allow-dirty" and prov["input_dirs"]["phoneme_judge"] == pj
+    # con la compuerta aprobada entra sin pedir nada
+    _judge(base, parts[2], "es", int(parts[4][1:]), passed=True)
+    r = client.post("/api/runs", json={**body, "seeds": [1]})
+    assert r.status_code == 202 and client.get(f"/api/runs/{r.json()['run_ids'][0]}").json()["unvalidated_judges"] is None
 
 
-def test_juez_errores_mezclados_siguen_siendo_422(client):
-    """Si además falta otra entrada, es un pedido inválido (422), no sólo un juez sin validar."""
-    ears = client.post("/api/runs", json={"step": "train_ears_phonemes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    _run_inline([ears])
-    r = client.post("/api/runs", json={"step": "train_speller", "languages": ["es"], "inputs": {"tiny_ears_phonemes": ears}})
-    assert r.status_code == 422
-    keys = {e["key"] for e in r.json()["detail"]}
-    assert keys == {"inputs.tiny_eyes", "inputs.tiny_ears_phonemes"}
+def test_tinyreader_por_condicion(client, base):
+    from api import configs
+
+    for cfg in ("lectura", "oraculo"):
+        for key, d in configs.input_dirs("reader", cfg, "fr").items():
+            parts = d.split("/")
+            if key == "eyes":
+                _eyes(base, parts[2], "fr", int(parts[4][1:]))
+            else:
+                _judge(base, parts[2], "fr", int(parts[4][1:]), judge="phonemes" if key == "phoneme_judge" else "words", passed=True)
+    r = client.post("/api/runs", json={"step": "train_reader", "params": {"configs": ["lectura", "oraculo"]}, "languages": ["fr"], "seeds": [0, 1]})
+    assert r.status_code == 202, r.json()
+    sts = [client.get(f"/api/runs/{i}").json() for i in r.json()["run_ids"]]
+    assert sorted((s["config"], s["seed"]) for s in sts) == [("lectura", 0), ("lectura", 1), ("oraculo", 0), ("oraculo", 1)]
+    assert {s["output_dir"] for s in sts} == {f"runs/reader/{c}/fr/s{k}" for c in ("lectura", "oraculo") for k in (0, 1)}
+    # lectura necesita lo que imaginó TinyEyes
+    eyes_dir = configs.input_dirs("reader", "lectura", "fr")["eyes"]
+    (base / eyes_dir / "imagined.pt").unlink()
+    r = client.post("/api/runs", json={"step": "train_reader", "params": {"configs": ["lectura"]}, "languages": ["fr"], "seeds": [2]})
+    assert r.status_code == 422 and "imagined.pt" in json.dumps(r.json())
 
 
 def test_cancelar_en_cola(client):
-    rid = client.post("/api/runs", json={"step": "render_graphemes"}).json()["run_ids"][0]
-    r = client.post(f"/api/runs/{rid}/cancel")
-    assert r.json()["status"] == "cancelled"
+    rid = client.post("/api/runs", json={"step": "train_ears_words", "languages": ["es"], "seeds": [5]}).json()["run_ids"][0]
+    assert client.post(f"/api/runs/{rid}/cancel").json()["status"] == "cancelled"
     assert client.get("/api/runs/no-existe").status_code == 404
-
-
-def test_generacion_es_una_sola_corrida_cpu(client):
-    # Con el volumen guardado (1.7 > 1.5, problema 5) no arranca: hay que decidirlo
-    r = client.post("/api/runs", json={"step": "generate_audio"})
-    assert r.status_code == 422 and r.json()["detail"][0]["key"] == "volume"
-    r = client.post("/api/runs", json={"step": "generate_audio", "params": {"volume": [0.5, 1.5]},
-                                       "languages": ["es"], "seeds": [1, 2]})
-    ids = r.json()["run_ids"]
-    assert len(ids) == 1
-    assert client.get(f"/api/runs/{ids[0]}").json()["queue"] == "cpu"
-
-
-def test_la_generacion_espera_a_los_entrenamientos(client):
-    from api import runs
-    from api.worker import Worker
-
-    train = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    gen = client.post("/api/runs", json={"step": "generate_audio", "params": {"volume": [0.5, 1.5]}}).json()["run_ids"][0]
-    w = Worker()
-
-    class _Alive:
-        pid = 0
-
-        def poll(self):
-            return None
-
-    runs.update(train, status="running")
-    w.procs["gpu"] = (train, _Alive())
-    assert w._next("cpu") is None
-    assert "entrenamiento" in client.get(f"/api/runs/{gen}").json()["message"]
 
 
 def test_worker_en_proceso_aparte(client):
     """El worker lanza `python -m api.execute` en otro proceso y el estado queda en disco."""
     from api.worker import Worker
 
-    rid = client.post("/api/runs", json={"step": "train_ears_words", "params": {"epochs": 2}, "languages": ["fr"]}).json()["run_ids"][0]
+    rid = client.post("/api/runs", json={"step": "train_ears_words", "languages": ["fr"], "seeds": [7]}).json()["run_ids"][0]
     w = Worker()
     deadline = time.time() + 60
     while time.time() < deadline:
@@ -297,7 +312,7 @@ def test_worker_en_proceso_aparte(client):
         time.sleep(0.2)
     w.tick()
     assert st["status"] == "done", client.get(f"/api/runs/{rid}/log").json()
-    assert st["progress"] == 1.0
+    assert st["progress"] == 1.0 and st["outputs"]["dir"] == "runs/judges/words_eq3/fr/s7"
     assert w.procs["gpu"] is None
 
 
@@ -305,7 +320,7 @@ def test_worker_recupera_corridas_huerfanas(client):
     from api import runs
     from api.worker import Worker
 
-    rid = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
+    rid = client.post("/api/runs", json={"step": "train_ears_words", "languages": ["es"], "seeds": [3]}).json()["run_ids"][0]
     runs.update(rid, status="running")
     Worker().recover()
     st = client.get(f"/api/runs/{rid}").json()
@@ -313,109 +328,137 @@ def test_worker_recupera_corridas_huerfanas(client):
 
 
 # ---------------------------------------------------------------------------
-# Datos y resultados sin archivos en disco
+# Informes de test de los lanzadores
 # ---------------------------------------------------------------------------
 
 
-def test_status_dice_que_falta_generar(client):
-    s = client.get("/api/status").json()
-    assert {m["step"] for m in s["missing"]} == {"generate_audio", "render_graphemes"}
-    es = next(l for l in s["languages"] if l["language"] == "es")
-    assert es["words"]["files_listed"] > 0 and es["words"]["files_on_disk"] == 0
-    assert es["words"]["state"] == "missing"
+def test_informes_de_jueces_runs_experiments_y_piloto(client, base):
+    _judge(base, "phonemes_eq3", "es", passed=False)
+    _judge(base, "phonemes_eq3", "es", passed=False, origin="experiments")  # la copia citable no duplica
+    _judge(base, "words_eq3", "fr", judge="words", passed=True, value=0.93, origin="experiments")
+    pilot = base / "experiments" / "judges_pilot" / "es_words_mswc"
+    _write(pilot / "test_report.json", {"judge": "words", "language": "es", "seed": 0, "split": "test", "kappa": 0.7, "accuracy": 0.7,
+                                        "chance": 1 / 1200, "gate": {"passed": False, "metric": "accuracy", "value": 0.7, "threshold": 0.9, "split": "test"}})
+    r = client.get("/api/reports/judges").json()
+    assert r["split"] == "test" and r["split_note"].startswith("Evaluado en test")
+    rows = {x["id"]: x for x in r["rows"]}
+    assert set(rows) == {"runs/judges/phonemes_eq3/es/s0", "experiments/judges/words_eq3/fr/s0", "experiments/judges_pilot/es_words_mswc"}
+    ph = rows["runs/judges/phonemes_eq3/es/s0"]
+    assert ph["locations"] == ["runs/judges/phonemes_eq3/es/s0", "experiments/judges/phonemes_eq3/es/s0"]
+    assert ph["gate"]["state"] == "no paso" and ph["centroids"]["separation_ratio"] == 1.4 and ph["has_checkpoint"]
+    assert ph["per_source"]["mswc"]["n"] == 40 and ph["balanced_accuracy"] is not None
+    assert rows["experiments/judges/words_eq3/fr/s0"]["gate"]["state"] == "validado"
+    assert rows["experiments/judges_pilot/es_words_mswc"]["read_only"] and rows["experiments/judges_pilot/es_words_mswc"]["origin"] == "piloto"
+    assert [x["id"] for x in client.get("/api/reports/judges", params={"judge": "words", "lang": "fr"}).json()["rows"]] == ["experiments/judges/words_eq3/fr/s0"]
+    d = client.get("/api/reports/judges/detail", params={"id": "runs/judges/phonemes_eq3/es/s0"}).json()
+    assert d["report"]["per_class"]["a"]["n"] == 50 and len(d["history"]) == 2 and d["centroids"]["min_examples_per_class"] == 20
+    assert client.get("/api/reports/judges/detail", params={"id": "experiments/judges_pilot/es_words_mswc"}).status_code == 200
+    for bad in ("runs/judges/../../etc/s0", "runs/judges/x/es/s9", "data/lexicon/es", "runs/eyes/rule/es/s0"):
+        assert client.get("/api/reports/judges/detail", params={"id": bad}).status_code == 404, bad
 
 
-def test_media_sin_archivo_responde_404_claro(client):
-    units = client.get("/api/datasets/audio", params={"lang": "es", "kind": "words"}).json()["units"]
-    unit = units[0]["unit"]
-    sample = client.get("/api/datasets/audio/samples", params={"lang": "es", "unit": unit}).json()["samples"][0]
-    assert sample["exists"] is False
-    r = client.get("/api/media/audio", params={"sample_id": sample["sample_id"]})
-    assert r.status_code == 404 and "falta generar" in r.json()["detail"]
-    assert client.get("/api/media/audio", params={"sample_id": "audio|xx|words|nada|0"}).status_code == 404
-    assert client.get("/api/media/image", params={"sample_id": "../../etc/passwd"}).status_code == 404
+def test_informes_de_tinyeyes_y_tinyreader(client, base):
+    _eyes(base, "rule", "es", 0, acc=0.999)
+    _reader(base, "lectura", "es", 0, acc=0.93)
+    _reader(base, "lectura_azar", "es", 0, acc=0.005, target="azar")
+    e = client.get("/api/reports/eyes").json()["rows"][0]
+    assert e["letter_accuracy"] == 0.999 and e["split"] == "test" and e["has_imagined"]
+    rr = {x["cfg"]: x for x in client.get("/api/reports/reader").json()["rows"]}
+    assert rr["lectura"]["metric"] == "judge_acc" and rr["lectura"]["test"]["chance"] == 1 / 200
+    assert rr["lectura_azar"]["metric"] == "nearest_acc"  # con blancos al azar no hay clasificador del juez
+    d = client.get("/api/reports/reader/detail", params={"id": "runs/reader/lectura/es/s0"}).json()
+    assert d["report"]["test"]["per_word"][0]["word"] == "no"
 
 
-def test_resultados_de_corrida_sin_eval(client):
-    rid = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    assert client.get("/api/results/confusion", params={"run": rid}).status_code == 409
-    _run_inline([rid])
-    r = client.get("/api/results/confusion", params={"run": rid})
-    assert r.status_code == 409 and "eval_results" in r.json()["detail"]
-
-
-def test_resultados_desde_eval_results(client, tmp_path):
-    """Con un eval_results.pkl de juguete: confusión, reporte, latente y azar."""
-    import pickle
-
-    from api import runs
-    from api.paths import REPO
-
-    rid = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 1}, "languages": ["es"]}).json()["run_ids"][0]
-    _run_inline([rid])
-    d = runs.run_dir(rid)
-    ev = {"samples": [{"prediction": "a", "target": "a", "confidence": 0.9}], "labels": [0, 1, 2, 0],
-          "embeddings": [[0, 0, 1], [1, 0, 0], [0, 1, 0], [0, 0, 0.9]],
-          "confusion": {"y_true": [0, 1, 2, 0], "y_pred": [0, 1, 1, 0], "class_names": ["a", "b", "c"]}}
-    with (d / "eval_results.pkl").open("wb") as fh:
-        pickle.dump(ev, fh)
-    runs.update(rid, outputs={"eval_results": str((d / "eval_results.pkl").relative_to(REPO)) if d.is_relative_to(REPO) else str(d / "eval_results.pkl")})
-    c = client.get("/api/results/confusion", params={"run": rid}).json()
-    assert c["matrix"] == [[2, 0, 0], [0, 1, 0], [0, 1, 0]]
-    assert c["accuracy"] == 0.75 and abs(c["chance"] - 1 / 3) < 1e-9 and c["split"] == "val"
-    rep = client.get("/api/results/report", params={"run": rid}).json()
-    assert rep["rows"][2]["recall"] == 0.0
-    lat = client.get("/api/results/latent", params={"run": rid}).json()
-    assert len(lat["points"]) == 4 and len(lat["explained_variance"]) == 2
-
-
-def test_transparencia_reserva_la_opacidad(client, tmp_path, monkeypatch):
+def test_transparencia_entre_semillas_sin_p_valores(client, base, tmp_path, monkeypatch):
     from api import project, results
 
-    # sin depender de lo que haya en experiments/opacity/
     monkeypatch.setattr(project, "OPACITY_JSON", tmp_path / "no_existe.json")
     t = client.get("/api/results/transparency").json()
-    assert t["opacity"]["values"] is None
-    assert all(r["mean"] is None for r in t["rows"])
-    assert "p_value" not in json.dumps(t)
-    # la función misma (no sólo el endpoint) lee la opacidad medida
+    assert t["rows"] == [] and t["opacity"]["values"] is None and t["split"] == "test"
+    for seed, acc in ((0, 0.90), (1, 0.94)):
+        _reader(base, "lectura", "fr", seed, acc=acc)
+    _reader(base, "oraculo", "fr", 0, acc=0.95, input="oraculo")
+    t = client.get("/api/results/transparency").json()
+    lect = next(r for r in t["rows"] if r["cfg"] == "lectura")["langs"]["fr"]
+    assert lect["n_seeds"] == 2 and abs(lect["mean"] - 0.92) < 1e-9 and lect["sd"] is not None and lect["chance"] == 1 / 200
+    assert next(r for r in t["rows"] if r["cfg"] == "oraculo")["langs"]["fr"]["sd"] is None
+    assert "p_value" not in json.dumps(t) and "semilla" in t["replicate"]
+    assert t["comparison"]["planned"] is True
     (tmp_path / "op.json").write_text(json.dumps({"langs": {"fr": {"H_PG": {"type": {"value": 1.0, "ci": [0.9, 1.1]}}}}}), encoding="utf-8")
     monkeypatch.setattr(project, "OPACITY_JSON", tmp_path / "op.json")
     assert results.transparency()["opacity"]["values"]["fr"]["value"] == 1.0
-    assert client.get("/api/data/opacity").json()["summary"][0]["H_PG_type"] == results.transparency()["opacity"]["values"]["fr"]
 
 
-def test_transparencia_muestra_el_azar(client, tmp_path):
-    """El azar (1/clases de eval_results.pkl) va al lado de cada exactitud."""
-    import pickle
-
-    from api import runs
-
-    rid = client.post("/api/runs", json={"step": "train_eyes", "params": {"epochs": 2}, "languages": ["fr"]}).json()["run_ids"][0]
-    _run_inline([rid])
-    step = next(s for s in client.get("/api/steps").json() if s["id"] == "train_eyes")
-    with runs.run_dir(rid).joinpath("history.jsonl").open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps({"epoch": 9, step["primary_metric"]: 0.5 * step["metric_scale"]}) + "\n")
-    ev = runs.run_dir(rid) / "eval_results.pkl"
-    with ev.open("wb") as fh:
-        pickle.dump({"confusion": {"class_names": list("abcd"), "y_true": [0], "y_pred": [0]}}, fh)
-    runs.update(rid, outputs={"eval_results": str(ev)})
-    row = next(r for r in client.get("/api/results/transparency").json()["rows"] if r["step"] == "train_eyes" and r["language"] == "fr")
-    assert row["mean"] == 0.5 and row["chance"] == 0.25
-    m = client.get("/api/models", params={"type": "tiny_eyes"}).json()["runs"][0]
-    assert m["summary"]["chance"] == 0.25 and m["summary"]["n_classes"] == 4
+# ---------------------------------------------------------------------------
+# Datos en disco y vistas
+# ---------------------------------------------------------------------------
 
 
-def test_recorrido_de_lectura_segmenta(client):
-    r = client.post("/api/infer/read", json={"word": "chancho", "language": "es"}).json()
-    assert [g["grapheme"] for g in r["graphemes"]] == ["ch", "a", "n", "ch", "o"]
-    assert client.post("/api/infer/read", json={"word": "", "language": "es"}).status_code == 422
+def test_status_dice_que_falta(client, tmp_path, monkeypatch):
+    from api import data, lexicon
+
+    monkeypatch.setattr(lexicon, "AUDIOS", tmp_path / "audios")
+    monkeypatch.setattr(data, "LETTERS", tmp_path / "letters")
+    monkeypatch.setattr(data, "LEXICON", tmp_path / "lexicon")
+    s = client.get("/api/status").json()
+    whats = " ".join(m["what"] for m in s["missing"])
+    assert "Fonemas · cortes de MSWC (es)" in whats and "Imágenes de letras" in whats and "Reglas por letra (en)" in whats
+    assert "gtts" not in json.dumps(s).lower() and "official" not in s
 
 
-def test_arquitectura_sin_pesos(client):
-    a = client.get("/api/architecture", params={"model": "tiny_eyes"}).json()
-    assert a["n_params"] > 0 and "TinyEyes" in a["summary"]
-    assert client.get("/api/architecture", params={"model": "nada"}).status_code == 404
+def test_letras_por_idioma(client, tmp_path, monkeypatch):
+    from api import data
+
+    monkeypatch.setattr(data, "LETTERS", tmp_path / "letters")
+    monkeypatch.setattr(data, "LEXICON", tmp_path / "lexicon")
+    _write(tmp_path / "lexicon" / "es" / "units.json", {"letters": [{"id": "l_00", "letter": "a"}, {"id": "l_01", "letter": "ñ"}]})
+    (tmp_path / "letters" / "test" / "noto").mkdir(parents=True)
+    (tmp_path / "letters" / "test" / "noto" / "00f1_00.png").write_bytes(b"\x89PNG\r\n")
+    _write(tmp_path / "letters" / "index.tsv", "file\tletter\tcodepoint\tsplit\tgroup\tgroup_kind\tfont\tsize\trotation\tdx\tdy\tnoise\tseed\n"
+           "test/noto/00f1_00.png\tñ\t00f1\ttest\tnoto\tsans\tN.ttf\t30\t0\t0\t0\t0\t0\n"
+           "train/x/00e9_00.png\té\t00e9\ttrain\tx\tsans\tX.ttf\t30\t0\t0\t0\t0\t0\n")
+    _write(tmp_path / "letters" / "manifest.json", {"created": "x", "script": "scripts/render_letters.py", "split": {"test": ["noto"]}, "groups": {"noto": {"kind": "sans"}}})
+    l = client.get("/api/letters", params={"lang": "es"}).json()
+    assert [x["letter"] for x in l["letters"]] == ["a", "ñ"] and l["n_images"] == 1 and l["manifest"]["split"] == {"test": ["noto"]}
+    s = client.get("/api/letters/samples", params={"lang": "es", "letter": "ñ", "split": "test"}).json()
+    assert s["samples"][0]["file"] == "test/noto/00f1_00.png"
+    assert client.get("/api/letters/image", params={"file": "test/noto/00f1_00.png"}).status_code == 200
+    assert client.get("/api/letters/image", params={"file": "../index.tsv"}).status_code == 404
+
+
+def test_paper_en_secciones(client):
+    p = client.get("/api/paper").json()
+    if not p["exists"]:
+        pytest.skip("sin paper/paper.html")
+    titles = [s["title"] for s in p["sections"]]
+    assert any(t.startswith("3.2") and "TinyEyes" in t for t in titles)
+    assert client.get("/api/paper/html").headers["content-type"].startswith("text/html")
+
+
+def test_proceso_letra_sonido_palabra_con_jueces(client):
+    p = client.get("/api/project/process").json()
+    edges = {(e["from"], e["to"]): e["kind"] for e in p["edges"]}
+    # letra suelta → sonido imaginado por regla → serie → palabra; sin TinySpeller
+    assert [k for k in edges if edges[k] == "flow"] == [("letter", "eyes"), ("eyes", "phon"), ("phon", "reader"), ("reader", "word")]
+    assert edges[("judge1", "phon")] == "judge" and edges[("judge2", "word")] == "judge"
+    judges = [n for n in p["nodes"] if n["role"] == "juez"]
+    assert len(judges) == 2 and all(n["frozen"] for n in judges)
+    assert not any("speller" in n["id"] or "Speller" in n["title"] for n in p["nodes"])
+    from api import schema
+
+    assert all(n["step"] in schema.STEPS_BY_ID for n in p["nodes"] if n.get("step"))
+    if p["steps"]:  # del paper (§3.1–3.4)
+        assert [s["key"] for s in p["steps"]] == ["3.1", "3.2", "3.3", "3.4"] and p["source"]["file"] == "paper/paper.html"
+        assert len(p["losses"]) >= 1
+
+
+def test_metodo_desde_el_paper(client):
+    m = client.get("/api/project/method").json()
+    if not m["paper"]:
+        pytest.skip("sin paper/paper.html")
+    assert m["conditions"]["header"][0] == "Condición"
+    assert any(s["title"].startswith("5.") for s in m["sections"])
 
 
 # ---------------------------------------------------------------------------
@@ -432,18 +475,6 @@ def test_hipotesis_sale_de_plan_ipa(client):
     # cuál es la principal es una decisión pendiente del usuario
     assert h["decision"]["state"] == "decision"
     assert h["source"]["file"] == "PLAN_IPA.md"
-
-
-def test_proceso_letra_fonema_palabra_con_jueces(client):
-    p = client.get("/api/project/process").json()
-    edges = {(e["from"], e["to"]): e["kind"] for e in p["edges"]}
-    # el sentido es letra → fonema imaginado → palabra, no al revés
-    assert edges[("speller", "phon")] == "flow" and edges[("phon", "reader")] == "flow" and edges[("reader", "word")] == "flow"
-    assert edges[("judge1", "phon")] == "judge" and edges[("judge2", "word")] == "judge"
-    judges = [n for n in p["nodes"] if n["role"] == "juez"]
-    assert len(judges) == 2 and all(n["frozen"] for n in judges)
-    assert len(p["steps"]) == 5 and len(p["losses"]) == 2
-    assert all("entropía cruzada" in l["text"] for l in p["losses"])
 
 
 def test_plan_fases_y_decisiones(client):
@@ -513,14 +544,6 @@ def test_decisiones_afectan_a_su_fase():
     for k in named:  # un ítem que nombra fases afecta a esas
         d = next(x for x in project.decisions()["items"] if x["id"] == k)
         assert all(f in d["text"] for f in dp[k])
-
-
-def test_metodo_controles_y_variantes(client):
-    m = client.get("/api/project/method").json()
-    assert m["controls"]["header"][0] == "Control"
-    rows = {r[0] for r in m["controls"]["rows"]}
-    assert {"TinyEars-fonemas", "TinyEars-palabras", "Oráculo"} <= rows
-    assert any((c["label"] or "").startswith("Juez independiente") for c in m["changes"])
 
 
 def test_seccion_de_documento(client):

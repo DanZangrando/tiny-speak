@@ -5,25 +5,10 @@
 import Link from "next/link";
 import { Loading, useAppData } from "@/components/AppData";
 import type { Json } from "@/components/api";
-import { Inline, Source } from "@/components/Doc";
+import { DocBlocks, Inline, Source } from "@/components/Doc";
 import { OpacityStrip } from "@/components/Opacity";
 import { ProcessDiagram } from "@/components/ProcessDiagram";
 import { Card, SectionTitle, StateBadge, useApi } from "@/components/ui";
-
-function HypothesisCard({ item, decision }: { item: Json; decision: Json }) {
-  if (!item) return null;
-  return (
-    <Card accent="var(--lexicon)" className="h-full">
-      <div className="mb-2 flex flex-wrap items-center gap-2">
-        <h3 className="text-lg font-bold">{item.label}</h3>
-        {decision ? <StateBadge keyName="decision" /> : null}
-      </div>
-      <p className="leading-relaxed">
-        <Inline text={item.body} />
-      </p>
-    </Card>
-  );
-}
 
 function Status() {
   const { data } = useApi("/api/project/plan");
@@ -74,14 +59,14 @@ export default function Home() {
       <header className="space-y-3">
         <p className="text-xs font-semibold tracking-wider text-muted uppercase">Pasantía de grado · español, francés e inglés</p>
         <h1 className="max-w-4xl text-3xl leading-tight font-bold tracking-tight sm:text-4xl">{meta?.title ?? "TinySpeak"}</h1>
-        {h?.question ? (
+        {meta?.question ? (
           <p className="max-w-3xl text-lg leading-relaxed">
-            <Inline text={h.question} />
+            <Inline text={meta.question} />
           </p>
         ) : (
           <Loading />
         )}
-        <Source src={h?.source} />
+        <p className="text-xs text-muted">Fuente: pipeline.yaml (question)</p>
       </header>
 
       <section>
@@ -92,7 +77,7 @@ export default function Home() {
         </SectionTitle>
         <Card>{proc.data ? <ProcessDiagram data={proc.data} /> : <Loading />}</Card>
         {proc.data?.steps?.length ? (
-          <ol className="mt-4 grid gap-3 md:grid-cols-5">
+          <ol className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {proc.data.steps.map((s: Json) => (
               <li key={s.n} className="text-sm">
                 <p className="font-semibold">
@@ -111,26 +96,11 @@ export default function Home() {
           <Loading />
         ) : (
           <div className="space-y-4">
-            {h.context ? (
-              <p className="max-w-3xl leading-relaxed text-muted">
-                <Inline text={h.context} />
-              </p>
-            ) : null}
-            <div className="grid gap-4 md:grid-cols-2">
-              <HypothesisCard item={h.h2} decision={h.decision} />
-              <HypothesisCard item={h.h1} decision={h.decision} />
-            </div>
-            {h.decision ? (
-              <Card accent="#b7791f">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StateBadge keyName="decision" />
-                  <span className="text-xs text-muted">
-                    {h.decision.file}, decisión {h.decision.n}
-                  </span>
-                </div>
-                <p className="mt-2 leading-relaxed">
-                  <Inline text={h.decision.text} />
-                </p>
+            {h.paper ? (
+              <Card accent="var(--lexicon)">
+                <p className="mb-2 font-semibold">{h.paper.title}</p>
+                <DocBlocks blocks={h.paper.blocks} />
+                <Source src={h.paper.source} />
               </Card>
             ) : null}
             <div className="grid gap-4 md:grid-cols-2">
@@ -138,25 +108,14 @@ export default function Home() {
                 <p className="mb-1 text-sm font-semibold">Opacidad medida</p>
                 <OpacityStrip />
               </Card>
-              <Card>
-                <p className="mb-1 text-sm font-semibold">{h.prediction?.label}</p>
-                <p className="text-sm leading-relaxed">
-                  <Inline text={h.prediction?.body} />
-                </p>
-                <p className="mt-3 text-sm leading-relaxed">
-                  <Inline text={h.effect} />
-                </p>
-              </Card>
+              {h.paper?.predictions ? (
+                <Card>
+                  <p className="mb-1 text-sm font-semibold">{h.paper.predictions.title}</p>
+                  <DocBlocks blocks={h.paper.predictions.blocks} compact />
+                  <Source src={h.paper.predictions.source} />
+                </Card>
+              ) : null}
             </div>
-            {h.conclusion ? (
-              <details className="card p-4 text-sm">
-                <summary className="cursor-pointer font-semibold">{h.conclusion.label}</summary>
-                <p className="mt-2 leading-relaxed">
-                  <Inline text={h.conclusion.body} />
-                </p>
-              </details>
-            ) : null}
-            <Source src={h.source} />
           </div>
         )}
       </section>

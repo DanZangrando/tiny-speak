@@ -1,175 +1,138 @@
-"""Estado de los datos: qué lista la configuración y qué está realmente en disco."""
+"""Qué datos hay en disco (audio, letras, reglas) y vistas para el navegador (letras, espectrogramas).
+
+Lee lo que escriben los scripts del repo; no genera nada. Los conteos salen de los índices
+y manifiestos, no de la app.
+"""
 from __future__ import annotations
 
+import csv
 import io
+import json
 from pathlib import Path
 
-from api import config_store
-from api.paths import DATA, REPO
-from api.states import DATA_STATES
+from api.paths import DATA
+from api.states import LANGUAGE_ORDER
 
-KINDS = {"words": "generated_samples", "units": "phoneme_samples"}
+LETTERS = DATA / "visual" / "letters"
+LEXICON = DATA / "lexicon"
+AUDIO_KINDS_STATUS = ("words", "phonemes", "mswc_words", "mswc_phonemes")
+
+_cache: dict[tuple, tuple[float, object]] = {}
 
 
-def _exists(rel: str | None) -> bool:
-    return bool(rel) and (REPO / rel).is_file()
+def _cached(path: Path, build):
+    key = (str(path), build.__name__)
+    mtime = path.stat().st_mtime
+    hit = _cache.get(key)
+    if hit and hit[0] == mtime:
+        return hit[1]
+    val = build(path)
+    _cache[key] = (mtime, val)
+    return val
 
 
-def _state(listed: int, present: int) -> str:
-    if listed == 0:
+def _state(present: int, expected: int) -> str:
+    if expected == 0:
         return "empty"
     if present == 0:
         return "missing"
-    return "ok" if present >= listed else "partial"
-
-
-def _count(entries: dict) -> tuple[int, int]:
-    files = [e.get("file_path") for v in entries.values() for e in (v or [])]
-    return len(files), sum(1 for f in files if _exists(f))
-
-
-def audio_summary(cfg: dict, lang: str, kind: str) -> dict:
-    entries = cfg.get(KINDS[kind], {}).get(lang, {}) or {}
-    listed, present = _count(entries)
-    st = _state(listed, present)
-    return {"language": lang, "kind": kind, "units": len(entries), "files_listed": listed, "files_on_disk": present,
-            "state": st, **{"state_label": DATA_STATES[st]["label"]}}
-
-
-def visual_summary(cfg: dict, lang: str | None = None) -> dict:
-    imgs = cfg.get("visual_dataset", {}).get("generated_images", {}) or {}
-    if lang:
-        from utils.graphemes import get_language_letters
-
-        letters = get_language_letters(lang)
-        imgs = {g: v for g, v in imgs.items() if g in letters}
-        expected = len(letters)
-    else:
-        expected = len(imgs)
-    listed, present = _count(imgs)
-    st = _state(listed, present)
-    return {"language": lang, "graphemes": len(imgs), "graphemes_expected": expected, "files_listed": listed,
-            "files_on_disk": present, "state": st, "state_label": DATA_STATES[st]["label"]}
+    return "ok" if present >= expected else "partial"
 
 
 def status() -> dict:
-    cfg = config_store.load()
-    langs = config_store.languages(cfg)
+    """Por idioma: índices de audio, letras y reglas en disco. Lo que falta, con su script."""
+    from api import audio_index
+
     per_lang = []
-    for lang in langs:
-        per_lang.append({
-            "language": lang,
-            "words": audio_summary(cfg, lang, "words"),
-            "units": audio_summary(cfg, lang, "units"),
-            "visual": visual_summary(cfg, lang),
-        })
     missing = []
-    if any(p["words"]["state"] in ("missing", "empty") or p["units"]["state"] in ("missing", "empty") for p in per_lang):
-        missing.append({"what": "Audio de palabras y unidades", "route": "/datos/audio", "step": "generate_audio"})
-    if any(p["visual"]["state"] in ("missing", "empty") for p in per_lang):
-        missing.append({"what": "Imágenes de grafemas", "route": "/datos/letras", "step": "render_graphemes"})
-    legacy = legacy_checkpoints()
-    return {"languages": per_lang, "missing": missing,
-            "legacy": {"meta_files": len(legacy), "ckpt_on_disk": sum(1 for x in legacy if x["ckpt_exists"])}}
+    for lang in LANGUAGE_ORDER:
+        audio = []
+        for kind in AUDIO_KINDS_STATUS:
+            p = audio_index.index_path(lang, kind)
+            audio.append({"kind": kind, "label": audio_index.KIND_LABELS[kind], "exists": p.exists(),
+                          "path": f"data/audios/{lang}/{kind}/index.tsv", "state": "ok" if p.exists() else "missing"})
+        letters = letters_for(lang)
+        rows = [r for r in _letters_index() if r["letter"] in set(letters)]
+        rules = LEXICON / lang / "letter_rules.json"
+        per_lang.append({"language": lang, "audio": audio,
+                         "letters": {"n_letters": len(letters), "images": len(rows), "state": _state(len(rows), len(letters))},
+                         "rules": {"exists": rules.exists(), "path": f"data/lexicon/{lang}/letter_rules.json",
+                                   "state": "ok" if rules.exists() else "missing"}})
+        for a in audio:
+            if not a["exists"]:
+                missing.append({"what": f"{a['label']} ({lang})", "path": a["path"], "route": "/datos/audio"})
+        if not rules.exists():
+            missing.append({"what": f"Reglas por letra ({lang})", "path": f"data/lexicon/{lang}/letter_rules.json", "route": "/datos/reglas"})
+    if not (LETTERS / "index.tsv").exists():
+        missing.append({"what": "Imágenes de letras", "path": "data/visual/letters/index.tsv", "route": "/datos/letras"})
+    return {"languages": per_lang, "missing": missing}
 
 
 # ---------------------------------------------------------------------------
-# Diccionarios
+# Letras sueltas (p_render → d_img)
 # ---------------------------------------------------------------------------
 
 
-def dictionaries() -> list[dict]:
-    from utils.vocabulary import DICCIONARIOS_METADATA, get_diccionario_predefinido
-
-    out = []
-    for key, meta in DICCIONARIOS_METADATA.items():
-        counts = {}
-        for lang in ("es", "fr", "en"):
-            d = get_diccionario_predefinido(key, idioma=lang)
-            counts[lang] = len(d["palabras"]) if d else 0
-        out.append({"key": key, "name": meta.get("nombre", key), "description": meta.get("descripcion", ""),
-                    "counts": counts, "balanced": len(set(counts.values())) == 1})
-    return out
+def _load_letters(path: Path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as fh:  # todo como texto: «0061» no es 61
+        return list(csv.DictReader(fh, delimiter="\t"))
 
 
-def dictionary_words(key: str, lang: str) -> list[str]:
-    from utils.vocabulary import get_diccionario_predefinido
-
-    d = get_diccionario_predefinido(key, idioma=lang)
-    return d["palabras"] if d else []
+def _letters_index() -> list[dict]:
+    p = LETTERS / "index.tsv"
+    return _cached(p, _load_letters) if p.exists() else []
 
 
-# ---------------------------------------------------------------------------
-# Muestras
-# ---------------------------------------------------------------------------
+def letters_for(lang: str) -> list[str]:
+    """Letras del idioma: las de units.json (las mismas que usa TinyEyes)."""
+    p = LEXICON / lang / "units.json"
+    if not p.exists():
+        return []
+    u = json.loads(p.read_text(encoding="utf-8"))
+    return [x["letter"] for x in u.get("letters", [])]
 
 
-def audio_units(lang: str, kind: str) -> list[dict]:
-    cfg = config_store.load()
-    entries = cfg.get(KINDS[kind], {}).get(lang, {}) or {}
-    out = []
-    for unit, vars_ in entries.items():
-        listed = len(vars_ or [])
-        present = sum(1 for e in vars_ or [] if _exists(e.get("file_path")))
-        out.append({"unit": unit, "files_listed": listed, "files_on_disk": present})
-    return out
+def letters(lang: str) -> dict:
+    if lang not in LANGUAGE_ORDER:
+        raise KeyError(lang)
+    man_p = LETTERS / "manifest.json"
+    manifest = json.loads(man_p.read_text(encoding="utf-8")) if man_p.exists() else None
+    letters_l = letters_for(lang)
+    rows = [r for r in _letters_index() if r["letter"] in set(letters_l)]
+    counts: dict[str, dict[str, int]] = {}
+    for r in rows:
+        c = counts.setdefault(r["letter"], {})
+        c[r["split"]] = c.get(r["split"], 0) + 1
+    return {"lang": lang, "exists": bool(rows), "index_path": "data/visual/letters/index.tsv",
+            "manifest_path": "data/visual/letters/manifest.json",
+            "manifest": {k: manifest.get(k) for k in ("created", "script", "commit", "dirty", "params", "split")} if manifest else None,
+            "groups": {g: v.get("kind") for g, v in (manifest or {}).get("groups", {}).items()},
+            "letters": [{"letter": l, "counts": counts.get(l, {})} for l in letters_l], "n_images": len(rows)}
 
 
-def audio_samples(lang: str, kind: str, unit: str) -> list[dict]:
-    cfg = config_store.load()
-    vars_ = cfg.get(KINDS[kind], {}).get(lang, {}).get(unit, []) or []
-    out = []
-    for i, e in enumerate(vars_):
-        out.append({"sample_id": f"audio|{lang}|{kind}|{unit}|{i}", "index": i, "exists": _exists(e.get("file_path")),
-                    **{k: e.get(k) for k in ("file_path", "tipo", "duracion_ms", "pitch_factor", "speed_factor", "volume_factor", "metodo_sintesis")}})
-    return out
+def letter_samples(lang: str, letter: str, split: str | None = None, limit: int = 48) -> dict:
+    if lang not in LANGUAGE_ORDER:
+        raise KeyError(lang)
+    rows = [r for r in _letters_index() if r["letter"] == letter and (not split or r["split"] == split)]
+    keep = ("file", "split", "group", "group_kind", "font", "size", "rotation", "noise")
+    return {"lang": lang, "letter": letter, "total": len(rows), "samples": [{k: r.get(k) for k in keep} for r in rows[:limit]]}
 
 
-def visual_graphemes(lang: str | None) -> list[dict]:
-    cfg = config_store.load()
-    imgs = cfg.get("visual_dataset", {}).get("generated_images", {}) or {}
-    keys = list(imgs.keys())
-    if lang:
-        from utils.graphemes import get_language_letters
-
-        letters = get_language_letters(lang)
-        keys = [g for g in letters]
-    out = []
-    for g in keys:
-        vars_ = imgs.get(g, []) or []
-        out.append({"grapheme": g, "files_listed": len(vars_), "files_on_disk": sum(1 for e in vars_ if _exists(e.get("file_path")))})
-    return out
-
-
-def visual_samples(grapheme: str) -> list[dict]:
-    cfg = config_store.load()
-    vars_ = cfg.get("visual_dataset", {}).get("generated_images", {}).get(grapheme, []) or []
-    return [{"sample_id": f"img|{grapheme}|{i}", "index": i, "exists": _exists(e.get("file_path")),
-             "file_path": e.get("file_path"), "params": e.get("params", {})} for i, e in enumerate(vars_)]
-
-
-def resolve_sample(sample_id: str) -> Path:
-    """sample_id → archivo dentro de data/. KeyError si no existe en la configuración."""
-    cfg = config_store.load()
-    parts = sample_id.split("|")
-    try:
-        if parts[0] == "audio" and len(parts) == 5:
-            _, lang, kind, unit, idx = parts
-            entry = cfg[KINDS[kind]][lang][unit][int(idx)]
-        elif parts[0] == "img" and len(parts) == 3:
-            _, g, idx = parts
-            entry = cfg["visual_dataset"]["generated_images"][g][int(idx)]
-        else:
-            raise KeyError(sample_id)
-    except (KeyError, IndexError, ValueError) as exc:
-        raise KeyError(sample_id) from exc
-    path = (REPO / entry["file_path"]).resolve()
-    if not path.is_relative_to(DATA.resolve()):
-        raise KeyError(sample_id)
+def letter_image(file: str) -> Path:
+    """PNG de una letra; sólo dentro de data/visual/letters/."""
+    base = LETTERS.resolve()
+    path = (LETTERS / file).resolve()
+    if path.suffix != ".png" or not path.is_relative_to(base) or not path.is_file():
+        raise KeyError(file)
     return path
 
 
-def audio_preview_png(path: Path, view: str, marks: list[tuple[float, float, str]] | None = None) -> bytes:
+# ---------------------------------------------------------------------------
+# Espectrogramas
+# ---------------------------------------------------------------------------
+
+
+def audio_preview_png(path: Path | bytes, view: str, marks: list[tuple[float, float, str]] | None = None) -> bytes:
     """Forma de onda o espectrograma mel, calculado en Python con librosa. `marks`: segmentos
     (inicio_ms, fin_ms, rótulo) que se dibujan encima, p. ej. los cortes de fonema de una palabra."""
     import librosa
@@ -182,7 +145,7 @@ def audio_preview_png(path: Path, view: str, marks: list[tuple[float, float, str
 
     from utils.audio import AUDIO_SR
 
-    y, sr = librosa.load(str(path), sr=AUDIO_SR)
+    y, sr = librosa.load(io.BytesIO(path) if isinstance(path, bytes) else str(path), sr=AUDIO_SR)
     fig, ax = plt.subplots(figsize=(6, 2.2), dpi=110)
     if view == "mel":
         S = librosa.power_to_db(librosa.feature.melspectrogram(y=y, sr=sr, n_mels=64, hop_length=128), ref=np.max)
@@ -203,31 +166,3 @@ def audio_preview_png(path: Path, view: str, marks: list[tuple[float, float, str
     return buf.getvalue()
 
 
-# ---------------------------------------------------------------------------
-# Checkpoints legados (data/checkpoints/<modelo>/<idioma>/*.ckpt.meta.json)
-# ---------------------------------------------------------------------------
-
-
-def legacy_checkpoints(model_type: str | None = None, lang: str | None = None) -> list[dict]:
-    import json
-
-    base = DATA / "checkpoints"
-    out = []
-    if not base.exists():
-        return out
-    for meta_path in sorted(base.glob("*/*/*.ckpt.meta.json")):
-        mt, lg = meta_path.parent.parent.name, meta_path.parent.name
-        if (model_type and mt != model_type) or (lang and lg != lang):
-            continue
-        try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-        except Exception:
-            continue
-        ckpt = meta_path.with_name(meta_path.name.replace(".meta.json", ""))
-        out.append({"id": f"legacy:{mt}/{lg}/{ckpt.name}", "model_type": mt, "language": lg, "file": ckpt.name,
-                    "date": meta.get("date"), "timestamp": meta.get("timestamp"), "ckpt_exists": ckpt.exists(),
-                    "config": {k: v for k, v in (meta.get("config") or {}).items() if k not in ("classes", "vocab")},
-                    "n_classes": len((meta.get("config") or {}).get("classes") or (meta.get("config") or {}).get("vocab") or []),
-                    "metrics": meta.get("metrics") or {}, "history": meta.get("history") or []})
-    out.sort(key=lambda x: x.get("timestamp") or 0, reverse=True)
-    return out

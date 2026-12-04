@@ -1,9 +1,9 @@
 "use client";
-// Diagrama del proceso de lectura: letra → TinyEyes → TinySpeller → fonema
-// imaginado → TinyReader → imagen auditiva de la palabra, con los dos jueces
-// (TinyEars, entrenados antes con audio real y congelados) que comprueban lo
-// imaginado. Los rótulos y las aristas salen de /api/project/process; acá sólo
-// se decide dónde va cada caja. Dos disposiciones: horizontal y vertical (celular).
+// Diagrama del modelo (paper §3): letra suelta → TinyEyes → sonidos imaginados por
+// regla → TinyReader → palabra imaginada, con los dos jueces (TinyEars, entrenados
+// antes con audio real y congelados) que comprueban lo imaginado. Los rótulos y las
+// aristas salen de /api/project/process; acá sólo se decide dónde va cada caja.
+// Dos disposiciones: horizontal y vertical (celular).
 import { useAppData } from "./AppData";
 import type { Json } from "./api";
 
@@ -13,56 +13,54 @@ type Box = { x: number; y: number; w: number; h: number };
 type Layout = { width: number; height: number; boxes: Record<string, Box>; chars: number; titleChars: number; labels: boolean };
 
 const WIDE: Layout = (() => {
-  const w = 140;
-  const gap = 32;
+  const w = 168;
+  const gap = 40;
   const x = (i: number) => i * (w + gap);
   const top = 24;
   const bottom = 250;
   const h = 104;
   return {
-    width: 1000,
+    width: 5 * w + 4 * gap,
     height: 364,
-    chars: 19,
-    titleChars: 14,
+    chars: 22,
+    titleChars: 16,
     labels: true,
     boxes: {
       letter: { x: x(0), y: top, w, h },
       eyes: { x: x(1), y: top, w, h },
-      speller: { x: x(2), y: top, w, h },
-      phon: { x: x(3), y: top, w, h },
-      reader: { x: x(4), y: top, w, h },
-      word: { x: x(5), y: top, w, h },
-      audio_ph: { x: x(2), y: bottom, w, h },
-      judge1: { x: x(3), y: bottom, w, h },
-      audio_w: { x: x(4), y: bottom, w, h },
-      judge2: { x: x(5), y: bottom, w, h },
+      phon: { x: x(2), y: top, w, h },
+      reader: { x: x(3), y: top, w, h },
+      word: { x: x(4), y: top, w, h },
+      audio_ph: { x: x(1), y: bottom, w, h },
+      judge1: { x: x(2), y: bottom, w, h },
+      audio_w: { x: x(3), y: bottom, w, h },
+      judge2: { x: x(4), y: bottom, w, h },
     },
   };
 })();
 
 const NARROW: Layout = (() => {
-  const h = 82;
+  const h = 86;
   const gap = 22;
   const y = (i: number) => 14 + i * (h + gap);
   const L = { x: 0, w: 196 };
   const R = { x: 222, w: 136 };
   return {
     width: 360,
-    height: y(6) - gap + 4,
+    height: y(5) - gap + 4,
     chars: 16,
     titleChars: 13,
     labels: false,
     boxes: {
       letter: { ...L, y: y(0), h },
       eyes: { ...L, y: y(1), h },
-      speller: { ...L, y: y(2), h },
-      phon: { ...L, y: y(3), h },
-      reader: { ...L, y: y(4), h },
-      word: { ...L, y: y(5), h },
-      audio_ph: { ...R, y: y(2), h },
-      judge1: { ...R, y: y(3), h },
-      audio_w: { ...R, y: y(4), h },
-      judge2: { ...R, y: y(5), h },
+      phon: { ...L, y: y(2), h },
+      reader: { ...L, y: y(3), h },
+      word: { ...L, y: y(4), h },
+      audio_ph: { ...R, y: y(1), h },
+      judge1: { ...R, y: y(2), h },
+      audio_w: { ...R, y: y(3), h },
+      judge2: { ...R, y: y(4), h },
     },
   };
 })();
@@ -96,7 +94,7 @@ function anchor(a: Box, b: Box): [number, number, number, number] {
 
 function Node({ n, b, chars, titleChars, href }: { n: Json; b: Box; chars: number; titleChars: number; href?: string }) {
   const c = COLOR[n.pathway] ?? "var(--muted)";
-  const fillPct = n.role === "aprende" ? 16 : n.role === "juez" ? 12 : n.role === "representacion" ? 9 : n.role === "experto" ? 8 : 0;
+  const fillPct = n.role === "aprende" ? 16 : n.role === "juez" ? 12 : n.role === "representacion" ? 9 : 0;
   const fill = fillPct ? `color-mix(in srgb, ${c} ${fillPct}%, var(--surface))` : "var(--surface)";
   const rx = n.role === "representacion" ? 22 : 8;
   const sub = wrap(n.sub ?? "", Math.max(chars, Math.floor(b.w / 7)));
@@ -116,7 +114,7 @@ function Node({ n, b, chars, titleChars, href }: { n: Json; b: Box; chars: numbe
         width={b.w}
         height={b.h}
         rx={rx}
-        style={{ fill, stroke: c, strokeWidth: n.role === "aprende" || n.role === "experto" ? 2 : 1.5, strokeDasharray: n.role === "entrada" ? "5 4" : undefined }}
+        style={{ fill, stroke: c, strokeWidth: n.role === "aprende" ? 2 : 1.5, strokeDasharray: n.role === "entrada" ? "5 4" : undefined }}
       />
       {n.role === "juez" ? <rect x={b.x + 4} y={b.y + 4} width={b.w - 8} height={b.h - 8} rx={5} style={{ fill: "none", stroke: c, strokeWidth: 1 }} /> : null}
       {title.map((l, i) => (
@@ -152,7 +150,8 @@ function Diagram({ data, layout, className }: { data: Json; layout: Layout; clas
   const { stepById } = useAppData();
   const nodes: Json[] = data.nodes ?? [];
   const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
-  const title = "Proceso de lectura: de cada letra un fonema imaginado; de la serie de fonemas, la imagen auditiva de la palabra. Dos jueces auditivos congelados comprueban lo imaginado.";
+  const title =
+    "El modelo: TinyEyes imagina el sonido por regla de cada letra suelta; TinyReader junta la serie de sonidos imaginados en la imagen auditiva de la palabra. Dos jueces auditivos congelados comprueban lo imaginado.";
   return (
     <svg viewBox={`-4 -14 ${layout.width + 8} ${layout.height + 18}`} className={className} role="img" aria-label={title}>
       <title>{title}</title>
@@ -177,7 +176,7 @@ function Diagram({ data, layout, className }: { data: Json; layout: Layout; clas
             <line x1={x1} y1={y1} x2={x2 - (x2 > x1 ? 2 : x2 < x1 ? -2 : 0)} y2={y2 + (y2 < y1 ? 2 : y2 > y1 ? -2 : 0)} markerEnd={`url(#arr-${e.kind})`} style={{ stroke, strokeWidth: e.kind === "flow" ? 1.8 : 1.5, strokeDasharray: e.kind === "judge" ? "6 4" : undefined }} />
             {showLabel ? (
               <g>
-                <rect x={mx - 74} y={my - 11} width={148} height={22} rx={11} style={{ fill: "var(--bg)", stroke: "var(--sound)", strokeWidth: 1 }} />
+                <rect x={mx - 86} y={my - 11} width={172} height={22} rx={11} style={{ fill: "var(--bg)", stroke: "var(--sound)", strokeWidth: 1 }} />
                 <text x={mx} y={my + 4} textAnchor="middle" style={{ fill: "var(--sound)", fontSize: 12, fontWeight: 600 }}>
                   {e.label}
                 </text>
@@ -209,7 +208,7 @@ export function ProcessDiagram({ data }: { data: Json }) {
           <span className="inline-block h-3 w-3 rounded-sm border-2" style={{ borderColor: "var(--sound)" }} /> auditivo
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3 w-3 rounded-sm border-2" style={{ borderColor: "var(--lexicon)" }} /> lectura (se entrena)
+          <span className="inline-block h-3 w-3 rounded-sm border-2" style={{ borderColor: "var(--lexicon)" }} /> lectura
         </span>
         <span className="flex items-center gap-1.5">
           <svg width="26" height="8" aria-hidden>

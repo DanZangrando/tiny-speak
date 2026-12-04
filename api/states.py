@@ -46,12 +46,19 @@ LANGUAGE_ORDER = ["es", "fr", "en"]
 
 # Vías del proceso → token de color del front end
 PATHWAYS: dict[str, dict] = {
-    "experimento": {"label": "Experimento", "token": "muted"},
     "datos": {"label": "Datos", "token": "muted"},
-    "via-auditiva": {"label": "Vía auditiva", "token": "sound"},
-    "via-visual": {"label": "Vía visual", "token": "ink"},
-    "lectura": {"label": "Lectura", "token": "lexicon"},
+    "via-auditiva": {"label": "Paso 1 · vía auditiva (jueces)", "token": "sound"},
+    "via-visual": {"label": "Paso 2 · vía visual (TinyEyes)", "token": "ink"},
+    "lectura": {"label": "Paso 3 · lectura (TinyReader)", "token": "lexicon"},
     "resultados": {"label": "Resultados", "token": "fg"},
+}
+
+# Origen de un informe (api/reports.py)
+REPORT_ORIGINS: dict[str, dict] = {
+    "runs": {"label": "runs/", "color": "#2b3a8c", "help": "Corrida del lanzador, con checkpoint (no versionada)."},
+    "experiments": {"label": "experiments/", "color": "#1f8a70", "help": "Copia citable y versionada de la corrida (sin checkpoint)."},
+    "piloto": {"label": "Piloto (sólo lectura)", "color": "#7b8090",
+               "help": "experiments/judges_pilot: informes de rondas piloto, anteriores a los lanzadores versionados. No se repiten desde la app."},
 }
 
 

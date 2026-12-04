@@ -11,29 +11,48 @@ function OnDisk() {
   const { status } = useAppData();
   if (!status) return <Loading />;
   return (
-    <div className="grid gap-3 sm:grid-cols-3">
-      {status.languages.map((l: Json) => (
-        <Card key={l.language}>
-          <LangPill code={l.language} />
-          <dl className="mt-3 space-y-2 text-sm">
-            {[
-              ["Palabras (gTTS)", l.words],
-              ["Unidades (gTTS)", l.units],
-              ["Grafemas (imagen)", l.visual],
-            ].map(([label, s]) => (
-              <div key={label as string} className="flex items-center justify-between gap-2">
-                <dt>{label as string}</dt>
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {status.languages.map((l: Json) => (
+          <Card key={l.language}>
+            <LangPill code={l.language} />
+            <dl className="mt-3 space-y-2 text-sm">
+              {l.audio.map((a: Json) => (
+                <div key={a.kind} className="flex items-center justify-between gap-2">
+                  <dt title={a.path}>{a.label}</dt>
+                  <dd>
+                    <DataStateBadge state={a.state} />
+                  </dd>
+                </div>
+              ))}
+              <div className="flex items-center justify-between gap-2">
+                <dt>Letras (imágenes)</dt>
                 <dd className="flex items-center gap-2">
                   <span className="text-xs text-muted tabular-nums">
-                    {(s as Json).files_on_disk}/{(s as Json).files_listed}
+                    {l.letters.images} de {l.letters.n_letters} letras
                   </span>
-                  <DataStateBadge state={(s as Json).state} />
+                  <DataStateBadge state={l.letters.state} />
                 </dd>
               </div>
-            ))}
-          </dl>
-        </Card>
-      ))}
+              <div className="flex items-center justify-between gap-2">
+                <dt title={l.rules.path}>Reglas por letra</dt>
+                <dd>
+                  <DataStateBadge state={l.rules.state} />
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        ))}
+      </div>
+      {status.missing?.length ? (
+        <ul className="list-disc pl-5 text-sm text-muted">
+          {status.missing.map((m: Json) => (
+            <li key={m.what}>
+              Falta {m.what}: <code>{m.path}</code>
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </div>
   );
 }
@@ -48,12 +67,15 @@ export default function DatosPage() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <LinkCard href="/datos/letras/" title="Letras" color="var(--ink)" n={1}>
-          Imágenes para TinyEyes: fuentes partidas por familia, manuscrito sólo en test.
+          Imágenes de letras sueltas para TinyEyes: 12 diseños de fuente, 2 reservados para test.
         </LinkCard>
-        <LinkCard href="/datos/audio/" title="Audio" color="var(--sound)" n={2}>
-          Palabras y fonemas para los jueces: Piper multivoz, piloto y validación.
+        <LinkCard href="/datos/reglas/" title="Reglas por letra" color="var(--lexicon)" n={2}>
+          El sonido de cada letra por regla y, por palabra, la lectura por regla contra la real.
         </LinkCard>
-        <LinkCard href="/datos/vocabulario/" title="Vocabulario y opacidad" color="var(--lexicon)" n={3}>
+        <LinkCard href="/datos/audio/" title="Audio" color="var(--sound)" n={3}>
+          Palabras y fonemas para los jueces: Piper y MSWC, por idioma, tipo y voz o rol.
+        </LinkCard>
+        <LinkCard href="/datos/vocabulario/" title="Vocabulario y opacidad" color="var(--lexicon)" n={4}>
           Vocabulario equiparado por idioma y H(fonema | letra) medida.
         </LinkCard>
         <LinkCard href="/datos/diccionario/" title="Diccionario y voces" color="var(--sound)">
@@ -103,8 +125,8 @@ export default function DatosPage() {
       ) : null}
 
       <section>
-        <SectionTitle title="Qué hay hoy en disco (datos del código actual)" />
-        <p className="mb-3 max-w-3xl text-sm text-muted">Audio gTTS e imágenes con fuentes del sistema, listados en data/master_dataset_config.json. Es lo que usa el código hoy; el plan los reemplaza.</p>
+        <SectionTitle title="Qué hay hoy en disco" />
+        <p className="mb-3 max-w-3xl text-sm text-muted">Índices de audio, letras y reglas que escriben los scripts del repo (data/audios, data/visual/letters, data/lexicon). La app no los genera.</p>
         <OnDisk />
       </section>
 

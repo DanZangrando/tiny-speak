@@ -48,6 +48,7 @@ export function RunsTable({ runs, showStep = false }: { runs: Run[]; showStep?: 
           <tr>
             <th className="py-1 pr-3 font-medium">Corrida</th>
             {showStep ? <th className="py-1 pr-3 font-medium">Paso</th> : null}
+            <th className="py-1 pr-3 font-medium">Config.</th>
             <th className="py-1 pr-3 font-medium">Idioma</th>
             <th className="py-1 pr-3 font-medium">Semilla</th>
             <th className="py-1 pr-3 font-medium">Estado</th>
@@ -63,6 +64,9 @@ export function RunsTable({ runs, showStep = false }: { runs: Run[]; showStep?: 
                 </Link>
               </td>
               {showStep ? <td className="py-1.5 pr-3">{r.step_label}</td> : null}
+              <td className="py-1.5 pr-3">
+                <code className="text-xs">{r.config ?? "—"}</code>
+              </td>
               <td className="py-1.5 pr-3">
                 <LangPill code={r.language} />
               </td>
@@ -83,37 +87,66 @@ export function RunsTable({ runs, showStep = false }: { runs: Run[]; showStep?: 
   );
 }
 
-/** Lanzar un paso: parámetros desde el esquema, idiomas × semillas, entradas por run_id. */
+/** Configuración elegida: su texto (_doc), sus valores y las corridas que usa como entrada. */
+function ConfigPreview({ folder, names }: { folder: string; names: string[] }) {
+  const [all, setAll] = useState<Json[] | null>(null);
+  useEffect(() => {
+    apiGet(`/api/configs/${folder}`).then((d) => setAll(d.configs)).catch(() => undefined);
+  }, [folder]);
+  if (!all) return null;
+  const shown = all.filter((c) => names.includes(c.name));
+  return (
+    <div className="space-y-2">
+      {shown.map((c) => (
+        <details key={c.name} className="rounded-md border p-3 text-sm" style={{ borderColor: "var(--line)" }} open={shown.length === 1}>
+          <summary className="cursor-pointer">
+            <code>{c.path}</code> <span className="text-muted">— {c.doc}</span>
+          </summary>
+          {Object.keys(c.inputs).length ? (
+            <p className="mt-2 text-xs">
+              Usa:{" "}
+              {Object.entries(c.inputs).map(([k, v]) => (
+                <span key={k} className="mr-3">
+                  {k} <code>{String(v)}</code>
+                </span>
+              ))}
+            </p>
+          ) : null}
+          <pre className="mt-2 max-h-56 overflow-auto text-xs">{JSON.stringify(c.values, null, 1)}</pre>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+const CONFIG_FOLDER: Record<string, string> = { judge: "judges", centroids: "judges", eyes: "eyes", reader: "reader" };
+
+/** Lanzar un paso: configuración versionada desde el esquema, idiomas × semillas. */
 export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: string; onLaunched?: () => void }) {
-  const { meta, status, refreshStatus } = useAppData();
+  const { meta, refreshStatus } = useAppData();
   const { data, values, setValues, reload } = useParams(step.id);
   const [langs, setLangs] = useState<string[]>(["es", "fr", "en"]);
-  const [seedText, setSeedText] = useState("42");
-  const [inputs, setInputs] = useState<Record<string, string>>({});
-  const [doneRuns, setDoneRuns] = useState<Run[]>([]);
+  const [seedText, setSeedText] = useState("0");
   const [msg, setMsg] = useState<{ tone: "info" | "error"; text: React.ReactNode } | null>(null);
   const [busy, setBusy] = useState(false);
-  // Jueces sin validar: sólo con permiso explícito, que queda en la procedencia
+  // Jueces sin validar y árbol con cambios: sólo con permiso explícito, que queda en la procedencia
   const [allowJudge, setAllowJudge] = useState(false);
-  const isTrain = step.kind === "train";
-  const judgeInputs = step.inputs.filter((i) => meta?.judge_model_types?.includes(i.model_type));
-
-  useEffect(() => {
-    if (!step.inputs.length) return;
-    apiGet<Run[]>(`/api/runs${qs({ status: "done" })}`).then(setDoneRuns).catch(() => undefined);
-  }, [step.inputs.length]);
+  const [allowDirty, setAllowDirty] = useState(false);
+  const usesJudges = step.runner === "eyes" || step.runner === "reader";
+  const checksTree = step.runner !== "centroids";
 
   const seeds = seedText
     .split(/[\s,;]+/)
     .filter(Boolean)
     .map(Number);
   const seedsOk = seeds.length > 0 && seeds.every((s) => Number.isInteger(s) && s >= 0);
+  const cfgNames: string[] = Array.isArray(values.configs) ? values.configs : values.config ? [values.config] : [];
 
   async function save() {
     setBusy(true);
     try {
       await apiSend("PUT", `/api/params/${step.id}`, values);
-      setMsg({ tone: "info", text: "Guardado como valor vigente en data/master_dataset_config.json." });
+      setMsg({ tone: "info", text: "Guardado como valor vigente de la app (runs/app_params.json). Las configuraciones de configs/ no cambian." });
       reload();
     } catch (e) {
       setMsg({ tone: "error", text: e instanceof ApiError ? e.message : String(e) });
@@ -126,14 +159,7 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
     setBusy(true);
     setMsg(null);
     try {
-      const body = {
-        step: step.id,
-        params: values,
-        languages: isTrain ? langs : null,
-        seeds: isTrain ? seeds : null,
-        inputs: Object.fromEntries(Object.entries(inputs).filter(([, v]) => v)),
-        allow_unvalidated_judge: judgeInputs.length ? allowJudge : false,
-      };
+      const body = { step: step.id, params: values, languages: langs, seeds, allow_unvalidated_judge: usesJudges ? allowJudge : false, allow_dirty: checksTree ? allowDirty : false };
       const r = await apiSend<RunCreated>("POST", "/api/runs", body);
       setMsg({
         tone: "info",
@@ -166,12 +192,11 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
   }
 
   if (!data) return <p className="text-sm text-muted">Cargando parámetros…</p>;
-  const official = status?.official ?? {};
   return (
     <div className="space-y-4">
       {data.warnings.length ? (
         <Notice tone="warn">
-          <p className="font-semibold">Hay valores guardados que no pasan el esquema:</p>
+          <p className="font-semibold">El valor vigente no pasa el esquema:</p>
           <ul className="mt-1 list-disc pl-5">
             {data.warnings.map((w: Json, i: number) => (
               <li key={i}>
@@ -179,92 +204,82 @@ export function StepRunner({ step, accent, onLaunched }: { step: Step; accent: s
               </li>
             ))}
           </ul>
-          <p className="mt-1 text-muted">La app no los corrige: elegí un valor válido para poder correr el paso.</p>
         </Notice>
       ) : null}
       <ParamForm params={step.params} values={values} onChange={setValues} warnings={data.warnings} origin={data.origin} accent={accent} />
+      {step.runner && cfgNames.length ? <ConfigPreview folder={CONFIG_FOLDER[step.runner]} names={cfgNames} /> : null}
 
-      {isTrain ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <fieldset>
-            <legend className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Idiomas</legend>
-            <div className="flex flex-wrap gap-3">
-              {(meta?.languages ?? []).map((l: Json) => (
-                <label key={l.code} className="flex items-center gap-1.5 text-sm" style={{ ["--accent" as string]: l.color }}>
-                  <input type="checkbox" checked={langs.includes(l.code)} onChange={(e) => setLangs(e.target.checked ? [...langs, l.code] : langs.filter((x) => x !== l.code))} />
-                  <span style={{ color: l.color }}>{l.label}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div>
-            <label htmlFor={`seeds-${step.id}`} className="mb-1 block text-xs font-semibold tracking-wide text-muted uppercase">
-              Semillas de entrenamiento
-            </label>
-            <input id={`seeds-${step.id}`} value={seedText} onChange={(e) => setSeedText(e.target.value)} className="w-full max-w-xs" />
-            <p className="mt-1 text-xs text-muted">
-              Una corrida por idioma × semilla (pl.seed_everything). La semilla es la unidad de réplica. La partición sigue con semilla fija 42.
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      {step.inputs.length ? (
+      <div className="grid gap-4 md:grid-cols-2">
         <fieldset>
-          <legend className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Modelos de entrada (por run_id)</legend>
-          <div className="grid gap-3 md:grid-cols-3">
-            {step.inputs.map((inp) => {
-              const opts = doneRuns.filter((r) => r.model_type === inp.model_type);
-              return (
-                <div key={inp.model_type}>
-                  <label className="text-sm font-medium" htmlFor={`in-${inp.model_type}`}>
-                    {inp.label}
-                  </label>
-                  <select id={`in-${inp.model_type}`} className="mt-1 w-full" value={inputs[inp.model_type] ?? ""} onChange={(e) => setInputs({ ...inputs, [inp.model_type]: e.target.value })}>
-                    <option value="">El oficial de cada idioma</option>
-                    {opts.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.language} · s{r.seed} · {r.id}
-                        {r.judge_gate ? ` · ${meta?.judge_states?.[(r.judge_gate as Json).state]?.label ?? (r.judge_gate as Json).state}` : ""}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1 text-xs text-muted">
-                    Oficiales: {["es", "fr", "en"].map((l) => `${l} ${official[inp.model_type]?.[l] ? "✓" : "—"}`).join(" · ")}
-                  </p>
-                </div>
-              );
-            })}
+          <legend className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Idiomas</legend>
+          <div className="flex flex-wrap gap-3">
+            {(meta?.languages ?? []).map((l: Json) => (
+              <label key={l.code} className="flex items-center gap-1.5 text-sm" style={{ ["--accent" as string]: l.color }}>
+                <input type="checkbox" checked={langs.includes(l.code)} onChange={(e) => setLangs(e.target.checked ? [...langs, l.code] : langs.filter((x) => x !== l.code))} />
+                <span style={{ color: l.color }}>{l.label}</span>
+              </label>
+            ))}
           </div>
-          {judgeInputs.length ? (
-            <label className="mt-3 flex items-start gap-2 text-sm">
+        </fieldset>
+        <div>
+          <label htmlFor={`seeds-${step.id}`} className="mb-1 block text-xs font-semibold tracking-wide text-muted uppercase">
+            Semillas de entrenamiento
+          </label>
+          <input id={`seeds-${step.id}`} value={seedText} onChange={(e) => setSeedText(e.target.value)} className="w-full max-w-xs" />
+          <p className="mt-1 text-xs text-muted">
+            Una corrida por {step.params.some((p) => p.type === "multichoice") ? "condición × " : ""}idioma × semilla. La semilla es la unidad de réplica.
+            {step.runner === "centroids" ? " Acá la semilla elige la carpeta del juez (s<semilla>)." : ""}
+          </p>
+        </div>
+      </div>
+
+      {usesJudges || checksTree ? (
+        <fieldset className="space-y-2">
+          <legend className="mb-1 text-xs font-semibold tracking-wide text-muted uppercase">Permisos explícitos (quedan en la procedencia)</legend>
+          {usesJudges ? (
+            <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" className="mt-1" checked={allowJudge} onChange={(e) => setAllowJudge(e.target.checked)} />
               <span>
-                Usar jueces sin validar ({judgeInputs.map((i) => i.label).join(", ")}).{" "}
-                <span className="text-muted">
-                  Un juez sólo entra si su corrida tiene judge_gate.json con passed: true. Marcarlo lo permite igual y queda en la procedencia de la corrida y con
-                  una advertencia en su página.
-                </span>
+                Usar jueces sin validar.{" "}
+                <span className="text-muted">Los jueces que nombra la configuración sólo entran si su judge_gate.json dice passed: true.</span>
+              </span>
+            </label>
+          ) : null}
+          {checksTree ? (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" className="mt-1" checked={allowDirty} onChange={(e) => setAllowDirty(e.target.checked)} />
+              <span>
+                Correr con cambios sin commitear (<code>--allow-dirty</code>).{" "}
+                <span className="text-muted">El lanzador se niega si el árbol de git tiene cambios; con esto, corre y guarda git_diff.patch.</span>
               </span>
             </label>
           ) : null}
         </fieldset>
       ) : null}
 
+      <div className="rounded-md border p-3 text-xs" style={{ borderColor: "var(--line)" }}>
+        <p>
+          Corre: <code>{step.command}</code>
+        </p>
+        <p className="mt-1 text-muted">
+          Salidas: <code>{step.outputs}</code>. El lanzador no pisa una corrida terminada: la app rechaza una semilla que ya existe.
+        </p>
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="button"
           onClick={launch}
-          disabled={busy || (isTrain && (!langs.length || !seedsOk))}
+          disabled={busy || !langs.length || !seedsOk || !cfgNames.length}
           className="rounded-md px-4 py-2 text-sm font-semibold text-white"
           style={{ background: accent }}
         >
-          {step.kind === "generate" ? "Generar" : "Entrenar"} ({step.queue === "gpu" ? "cola GPU" : "cola CPU"})
+          Lanzar ({step.queue === "gpu" ? "cola GPU" : "cola CPU"})
         </button>
         <button type="button" onClick={save} disabled={busy} className="rounded-md border px-4 py-2 text-sm" style={{ borderColor: "var(--line)" }}>
           Guardar como vigente
         </button>
-        {isTrain && !seedsOk ? <span className="text-xs" style={{ color: "#c0392b" }}>Semillas: enteros ≥ 0 separados por coma.</span> : null}
+        {!seedsOk ? <span className="text-xs" style={{ color: "#c0392b" }}>Semillas: enteros ≥ 0 separados por coma.</span> : null}
       </div>
       {msg ? <Notice tone={msg.tone === "error" ? "error" : "info"}>{msg.text}</Notice> : null}
     </div>

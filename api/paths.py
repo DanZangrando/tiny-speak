@@ -18,11 +18,6 @@ def runs_dir() -> Path:
     return p
 
 
-def master_config_path() -> Path:
-    """`data/master_dataset_config.json`; `TINYSPEAK_MASTER_CONFIG` la cambia (tests)."""
-    return Path(os.environ.get("TINYSPEAK_MASTER_CONFIG", DATA / "master_dataset_config.json"))
-
-
 def fake_compute() -> bool:
     """Con `TINYSPEAK_FAKE_COMPUTE=1` las tareas usan un doble (tests, demo)."""
     return os.environ.get("TINYSPEAK_FAKE_COMPUTE", "") == "1"

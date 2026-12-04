@@ -110,15 +110,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/dictionaries": {
+    "/api/configs/{step}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Dictionaries */
-        get: operations["dictionaries_api_dictionaries_get"];
+        /**
+         * Configs List
+         * @description Configuraciones versionadas de un lanzador (configs/<paso>/*.json), con su texto y sus entradas.
+         */
+        get: operations["configs_list_api_configs__step__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -213,15 +216,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/datasets/audio": {
+    "/api/letters": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Datasets Audio */
-        get: operations["datasets_audio_api_datasets_audio_get"];
+        /**
+         * Letters
+         * @description Letras del idioma, imágenes por partición y el manifiesto de scripts/render_letters.py.
+         */
+        get: operations["letters_api_letters_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -230,15 +236,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/datasets/audio/samples": {
+    "/api/letters/samples": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Datasets Audio Samples */
-        get: operations["datasets_audio_samples_api_datasets_audio_samples_get"];
+        /** Letters Samples */
+        get: operations["letters_samples_api_letters_samples_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -247,15 +253,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/datasets/visual": {
+    "/api/letters/image": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Datasets Visual */
-        get: operations["datasets_visual_api_datasets_visual_get"];
+        /** Letters Image */
+        get: operations["letters_image_api_letters_image_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -264,15 +270,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/datasets/visual/samples": {
+    "/api/rules/{lang}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Datasets Visual Samples */
-        get: operations["datasets_visual_samples_api_datasets_visual_samples_get"];
+        /**
+         * Letter Rules
+         * @description Reglas por letra y lectura por regla de cada palabra (data/lexicon/<lang>/letter_rules.json).
+         */
+        get: operations["letter_rules_api_rules__lang__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -281,15 +290,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/media/audio": {
+    "/api/reports/{step}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Media Audio */
-        get: operations["media_audio_api_media_audio_get"];
+        /**
+         * Reports List
+         * @description Corridas de un paso con sus cifras de test, de runs/, experiments/ y (jueces) experiments/judges_pilot.
+         */
+        get: operations["reports_list_api_reports__step__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -298,68 +310,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/media/image": {
+    "/api/reports/{step}/detail": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Media Image */
-        get: operations["media_image_api_media_image_get"];
+        /** Reports Detail */
+        get: operations["reports_detail_api_reports__step__detail_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/series/audio/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Audio Preview */
-        get: operations["audio_preview_api_series_audio_preview_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Models */
-        get: operations["models_api_models_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/models/promote": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Models Promote */
-        post: operations["models_promote_api_models_promote_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -383,91 +344,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/results/confusion": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Results Confusion */
-        get: operations["results_confusion_api_results_confusion_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/results/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Results Report */
-        get: operations["results_report_api_results_report_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/results/latent": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Results Latent */
-        get: operations["results_latent_api_results_latent_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/results/samples": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Results Samples */
-        get: operations["results_samples_api_results_samples_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/results/legacy": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Results Legacy */
-        get: operations["results_legacy_api_results_legacy_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/results/transparency": {
         parameters: {
             query?: never;
@@ -479,57 +355,6 @@ export interface paths {
         get: operations["results_transparency_api_results_transparency_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/architecture": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Architecture */
-        get: operations["architecture_api_architecture_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/infer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Infer */
-        post: operations["infer_api_infer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/infer/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Infer Read */
-        post: operations["infer_read_api_infer_read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +447,43 @@ export interface paths {
         };
         /** Project Decisions */
         get: operations["project_decisions_api_project_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paper Outline
+         * @description paper/paper.html en secciones (el método del proyecto).
+         */
+        get: operations["paper_outline_api_paper_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/paper/html": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Paper Html */
+        get: operations["paper_html_api_paper_html_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -932,6 +794,80 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audio/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audio Summary
+         * @description Filas por rol, voces de Piper o cantidad de hablantes de MSWC, y unidades de un índice.
+         */
+        get: operations["audio_summary_api_audio_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audio/browse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audio Browse */
+        get: operations["audio_browse_api_audio_browse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audio/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Audio Sample
+         * @description Una muestra por sample_id; los cortes de MSWC se recortan con start_ms/end_ms (±20 ms, mínimo 60 ms).
+         */
+        get: operations["audio_sample_api_audio_sample_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audio/sample/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Audio Sample Preview */
+        get: operations["audio_sample_preview_api_audio_sample_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -958,13 +894,6 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
-        };
-        /** InferIn */
-        InferIn: {
-            /** Run Id */
-            run_id: string;
-            /** Sample Id */
-            sample_id: string;
         };
         /** ParamOut */
         ParamOut: {
@@ -1020,30 +949,6 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        /** PromoteIn */
-        PromoteIn: {
-            /**
-             * Ckpt Id
-             * @description run_id de un entrenamiento terminado
-             */
-            ckpt_id: string;
-            /**
-             * Allow Unvalidated Judge
-             * @description Promover un juez (TinyEars) que no pasó la compuerta: queda en la procedencia y la UI lo advierte.
-             * @default false
-             */
-            allow_unvalidated_judge: boolean;
-        };
-        /** ReadIn */
-        ReadIn: {
-            /** Word */
-            word: string;
-            /**
-             * Language
-             * @enum {string}
-             */
-            language: "es" | "fr" | "en";
-        };
         /** RunCreate */
         RunCreate: {
             /** Step */
@@ -1056,16 +961,18 @@ export interface components {
             languages?: string[] | null;
             /** Seeds */
             seeds?: number[] | null;
-            /** Inputs */
-            inputs?: {
-                [key: string]: unknown;
-            };
             /**
              * Allow Unvalidated Judge
              * @description Usar como entrada un juez (TinyEars) que no pasó la compuerta: queda en la procedencia.
              * @default false
              */
             allow_unvalidated_judge: boolean;
+            /**
+             * Allow Dirty
+             * @description Correr el lanzador con cambios sin commitear (--allow-dirty): guarda git_diff.patch y queda en la procedencia.
+             * @default false
+             */
+            allow_dirty: boolean;
         };
         /** RunCreated */
         RunCreated: {
@@ -1135,31 +1042,23 @@ export interface components {
              * @default false
              */
             cancel_requested: boolean;
-            /** Split Ratios */
-            split_ratios?: {
-                [key: string]: unknown;
-            } | null;
+            /** Config */
+            config?: string | null;
+            /** Output Dir */
+            output_dir?: string | null;
+            /**
+             * Allow Dirty
+             * @default false
+             */
+            allow_dirty: boolean;
             /** Judge Gate */
             judge_gate?: {
-                [key: string]: unknown;
-            } | null;
-            /** Judge Override */
-            judge_override?: {
                 [key: string]: unknown;
             } | null;
             /** Unvalidated Judges */
             unvalidated_judges?: {
                 [key: string]: unknown;
             } | null;
-        };
-        /** StepInputOut */
-        StepInputOut: {
-            /** Model Type */
-            model_type: string;
-            /** Step */
-            step: string;
-            /** Label */
-            label: string;
         };
         /** StepOut */
         StepOut: {
@@ -1185,8 +1084,6 @@ export interface components {
             nodes: string[];
             /** Params */
             params: components["schemas"]["ParamOut"][];
-            /** Inputs */
-            inputs: components["schemas"]["StepInputOut"][];
             /** Model Type */
             model_type: string | null;
             /** Primary Metric */
@@ -1201,8 +1098,34 @@ export interface components {
             constraints: {
                 [key: string]: unknown;
             }[];
+            /** Runner */
+            runner?: string | null;
+            /**
+             * Command
+             * @default
+             */
+            command: string;
+            /**
+             * Outputs
+             * @default
+             */
+            outputs: string;
             /** Node Label */
             node_label?: string | null;
+            /**
+             * Receives
+             * @default []
+             */
+            receives: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Delivers
+             * @default []
+             */
+            delivers: {
+                [key: string]: unknown;
+            }[];
             control?: components["schemas"]["ControlOut"] | null;
             /**
              * Related Controls
@@ -1419,14 +1342,13 @@ export interface operations {
             };
         };
     };
-    dictionaries_api_dictionaries_get: {
+    configs_list_api_configs__step__get: {
         parameters: {
-            query?: {
-                key?: string | null;
-                lang?: string | null;
-            };
+            query?: never;
             header?: never;
-            path?: never;
+            path: {
+                step: "judges" | "eyes" | "reader";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1649,11 +1571,10 @@ export interface operations {
             };
         };
     };
-    datasets_audio_api_datasets_audio_get: {
+    letters_api_letters_get: {
         parameters: {
             query?: {
                 lang?: string;
-                kind?: "words" | "units";
             };
             header?: never;
             path?: never;
@@ -1683,12 +1604,13 @@ export interface operations {
             };
         };
     };
-    datasets_audio_samples_api_datasets_audio_samples_get: {
+    letters_samples_api_letters_samples_get: {
         parameters: {
             query: {
                 lang: string;
-                unit: string;
-                kind?: "words" | "units";
+                letter: string;
+                split?: ("train" | "val" | "test") | null;
+                limit?: number;
             };
             header?: never;
             path?: never;
@@ -1718,13 +1640,86 @@ export interface operations {
             };
         };
     };
-    datasets_visual_api_datasets_visual_get: {
+    letters_image_api_letters_image_get: {
+        parameters: {
+            query: {
+                file: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    letter_rules_api_rules__lang__get: {
+        parameters: {
+            query?: {
+                split?: ("train" | "val" | "test") | null;
+                q?: string | null;
+                only_repair?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                lang: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reports_list_api_reports__step__get: {
         parameters: {
             query?: {
                 lang?: string | null;
+                judge?: ("phonemes" | "words") | null;
             };
             header?: never;
-            path?: never;
+            path: {
+                step: "judges" | "eyes" | "reader";
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1751,179 +1746,18 @@ export interface operations {
             };
         };
     };
-    datasets_visual_samples_api_datasets_visual_samples_get: {
+    reports_detail_api_reports__step__detail_get: {
         parameters: {
             query: {
-                grapheme: string;
+                id: string;
             };
             header?: never;
-            path?: never;
+            path: {
+                step: "judges" | "eyes" | "reader";
+            };
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    media_audio_api_media_audio_get: {
-        parameters: {
-            query: {
-                sample_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    media_image_api_media_image_get: {
-        parameters: {
-            query: {
-                sample_id: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    audio_preview_api_series_audio_preview_get: {
-        parameters: {
-            query: {
-                sample_id: string;
-                view?: "waveform" | "mel";
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    models_api_models_get: {
-        parameters: {
-            query?: {
-                type?: string | null;
-                lang?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    models_promote_api_models_promote_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PromoteIn"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -1980,172 +1814,6 @@ export interface operations {
             };
         };
     };
-    results_confusion_api_results_confusion_get: {
-        parameters: {
-            query: {
-                run: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    results_report_api_results_report_get: {
-        parameters: {
-            query: {
-                run: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    results_latent_api_results_latent_get: {
-        parameters: {
-            query: {
-                run: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    results_samples_api_results_samples_get: {
-        parameters: {
-            query: {
-                run: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    results_legacy_api_results_legacy_get: {
-        parameters: {
-            query?: {
-                type?: string | null;
-                lang?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     results_transparency_api_results_transparency_get: {
         parameters: {
             query?: never;
@@ -2164,109 +1832,6 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
-                };
-            };
-        };
-    };
-    architecture_api_architecture_get: {
-        parameters: {
-            query: {
-                model: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    infer_api_infer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["InferIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    infer_read_api_infer_read_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -2377,6 +1942,48 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    paper_outline_api_paper_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    paper_html_api_paper_html_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };
@@ -2807,7 +2414,7 @@ export interface operations {
         parameters: {
             query: {
                 lang: string;
-                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool" | "mswc_words" | "mswc_phonemes";
                 file: string;
             };
             header?: never;
@@ -2840,10 +2447,150 @@ export interface operations {
         parameters: {
             query: {
                 lang: string;
-                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool" | "mswc_words" | "mswc_phonemes";
                 file: string;
                 view?: "waveform" | "mel";
                 marks?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_summary_api_audio_summary_get: {
+        parameters: {
+            query: {
+                lang: "es" | "fr" | "en";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool" | "mswc_words" | "mswc_phonemes";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_browse_api_audio_browse_get: {
+        parameters: {
+            query: {
+                lang: "es" | "fr" | "en";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool" | "mswc_words" | "mswc_phonemes";
+                role?: ("train" | "val" | "test") | null;
+                voice?: string | null;
+                unit?: string | null;
+                per_unit?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_sample_api_audio_sample_get: {
+        parameters: {
+            query: {
+                lang: "es" | "fr" | "en";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool" | "mswc_words" | "mswc_phonemes";
+                sample_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    audio_sample_preview_api_audio_sample_preview_get: {
+        parameters: {
+            query: {
+                lang: "es" | "fr" | "en";
+                kind: "words" | "pseudowords" | "phonemes" | "pool_words" | "phonemes_pool" | "mswc_words" | "mswc_phonemes";
+                sample_id: string;
+                view?: "waveform" | "mel";
             };
             header?: never;
             path?: never;

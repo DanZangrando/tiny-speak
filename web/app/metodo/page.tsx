@@ -1,6 +1,7 @@
 "use client";
-// Método: el proceso paso a paso con los jueces, las pérdidas, las variantes
-// S0/S1/oráculo y los controles. Texto de PLAN_IPA.md §0, §0b, §4 y §5.
+// Método: el modelo paso a paso (paper/paper.html §3), sus condiciones, materiales,
+// procedimiento y medidas (§4–§6), y los controles de PLAN_IPA.md §5. El texto se lee
+// de los documentos; acá sólo hay rótulos.
 import Link from "next/link";
 import { Loading } from "@/components/AppData";
 import type { Json } from "@/components/api";
@@ -44,7 +45,7 @@ export default function MetodoPage() {
       </section>
 
       <section>
-        <SectionTitle n={1} title="El proceso, paso a paso" />
+        <SectionTitle n={1} title="El modelo, paso a paso" />
         <ol className="space-y-3">
           {proc.steps.map((it: Json) => (
             <StepCard key={it.n} it={it} />
@@ -68,39 +69,32 @@ export default function MetodoPage() {
         </section>
       ) : null}
 
-      {m.variants ? (
+      {m.conditions ? (
         <section>
-          <SectionTitle n={3} title="Variantes: dónde vive el efecto" />
+          <SectionTitle n={3} title="Condiciones de TinyReader" />
           <Card>
-            <DocTable table={m.variants} />
-            {m.effect ? (
-              <p className="mt-4 leading-relaxed">
-                <Inline text={m.effect} />
-              </p>
-            ) : null}
+            <DocTable table={m.conditions} />
           </Card>
           <Source src={m.sources?.[1]} />
         </section>
       ) : null}
 
-      {m.changes?.length ? (
+      {m.sections?.length ? (
         <section>
-          <SectionTitle n={4} title={m.changes_title?.replace(/:$/, "") ?? "Cambios del plan"}>
-            <StateBadge keyName="planificado" />
+          <SectionTitle n={4} title="Materiales, procedimiento y medidas">
+            <a href="/api/paper/html" target="_blank" rel="noreferrer" className="text-sm underline">
+              Leer el paper entero
+            </a>
           </SectionTitle>
-          <div className="grid gap-4 md:grid-cols-2">
-            {m.changes.map((c: Json) => (
-              <Card key={c.label ?? c.text}>
-                <p className="font-semibold">{c.label}</p>
-                <p className="mt-1 text-sm leading-relaxed">
-                  <Inline text={c.body} />
-                </p>
-                {c.children?.length ? (
-                  <div className="mt-2">
-                    <DocBlocks blocks={c.children} compact />
-                  </div>
-                ) : null}
-              </Card>
+          <div className="space-y-3">
+            {m.sections.map((sec: Json) => (
+              <details key={sec.title} className="card p-4">
+                <summary className="cursor-pointer font-semibold">{sec.title}</summary>
+                <div className="mt-3">
+                  <DocBlocks blocks={sec.blocks} compact />
+                </div>
+                <Source src={sec.source} />
+              </details>
             ))}
           </div>
         </section>

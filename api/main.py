@@ -1,6 +1,6 @@
 """FastAPI de TinySpeak. Rutas finas sobre api/* y los paquetes científicos.
 
-Las rutas que calculan (imágenes, PCA, inferencia, arquitectura) son `def`,
+Las rutas que calculan (espectrogramas, recortes de audio, índices grandes) son `def`,
 no `async def`: FastAPI las corre en un hilo y no bloquean el servidor.
 """
 from __future__ import annotations
@@ -12,10 +12,11 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from api import config_store, data, docs, lexicon, pipeline_info, project, results, runs, schema
+from api import (audio_index, config_store, configs, data, docs, lexicon, paper, pipeline_info, project, reports, results,
+                 runs, schema)
 from api.paths import WEB_OUT
 from api.states import (CONTROL_STATES, DATA_STATES, JUDGE_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, PHASE_STATES,
-                        RUN_STATES)
+                        REPORT_ORIGINS, RUN_STATES)
 
 app = FastAPI(title="TinySpeak API", version="0.1.0",
               description="Modelo computacional de la conciencia fonológica: pasos, corridas y resultados.")
@@ -52,12 +53,6 @@ class ControlOut(BaseModel):
     detail: str = ""
 
 
-class StepInputOut(BaseModel):
-    model_type: str
-    step: str
-    label: str
-
-
 class StepOut(BaseModel):
     id: str
     node_id: str
@@ -70,14 +65,18 @@ class StepOut(BaseModel):
     depends_on: list[str]
     nodes: list[str]
     params: list[ParamOut]
-    inputs: list[StepInputOut]
     model_type: str | None
     primary_metric: str | None
     metric_scale: float
     description: str
     implemented: bool
     constraints: list[dict]
+    runner: str | None = None
+    command: str = ""
+    outputs: str = ""
     node_label: str | None = None
+    receives: list[dict] = []
+    delivers: list[dict] = []
     control: ControlOut | None = None
     related_controls: list[dict] = []
 
@@ -94,9 +93,10 @@ class RunCreate(BaseModel):
     params: dict[str, Any] = Field(default_factory=dict)
     languages: list[str] | None = None
     seeds: list[int] | None = None
-    inputs: dict[str, Any] = Field(default_factory=dict)
     allow_unvalidated_judge: bool = Field(
         False, description="Usar como entrada un juez (TinyEars) que no pasó la compuerta: queda en la procedencia.")
+    allow_dirty: bool = Field(
+        False, description="Correr el lanzador con cambios sin commitear (--allow-dirty): guarda git_diff.patch y queda en la procedencia.")
 
 
 class RunCreated(BaseModel):
@@ -126,26 +126,11 @@ class RunOut(BaseModel):
     outputs: dict[str, Any] = {}
     provenance: dict[str, Any] | None = None
     cancel_requested: bool = False
-    split_ratios: dict[str, Any] | None = None
+    config: str | None = None
+    output_dir: str | None = None
+    allow_dirty: bool = False
     judge_gate: dict[str, Any] | None = None
-    judge_override: dict[str, Any] | None = None
     unvalidated_judges: dict[str, Any] | None = None
-
-
-class InferIn(BaseModel):
-    run_id: str
-    sample_id: str
-
-
-class ReadIn(BaseModel):
-    word: str
-    language: Literal["es", "fr", "en"]
-
-
-class PromoteIn(BaseModel):
-    ckpt_id: str = Field(description="run_id de un entrenamiento terminado")
-    allow_unvalidated_judge: bool = Field(
-        False, description="Promover un juez (TinyEars) que no pasó la compuerta: queda en la procedencia y la UI lo advierte.")
 
 
 def _422(errors: list[dict]) -> HTTPException:
@@ -169,7 +154,9 @@ def meta() -> dict:
     langs = [{"code": c, "label": conds.get(c, {}).get("label", c), "orthography": conds.get(c, {}).get("orthography"),
               "color": LANGUAGE_COLORS[c]} for c in LANGUAGE_ORDER]
     return {"control_states": CONTROL_STATES, "run_states": RUN_STATES, "data_states": DATA_STATES, "phase_states": PHASE_STATES,
-            "judge_states": JUDGE_STATES, "judge_model_types": list(schema.JUDGE_MODEL_TYPES), "languages": langs, "pathways": PATHWAYS, "title": p.get("title"), "question": p.get("question")}
+            "judge_states": JUDGE_STATES, "report_origins": REPORT_ORIGINS, "judge_model_types": list(schema.JUDGE_MODEL_TYPES),
+            "audio_kinds": [{"kind": k, "label": audio_index.KIND_LABELS[k], "sliced": k in audio_index.SLICED} for k in audio_index.KINDS],
+            "languages": langs, "pathways": PATHWAYS, "title": p.get("title"), "question": p.get("question")}
 
 
 @app.get("/api/status")
@@ -186,7 +173,7 @@ def status() -> dict:
                "name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None}
     except Exception:
         pass
-    return {**data.status(), "official": runs.official(), "gpu": {**gpu, "busy": bool(gpu_busy), "running": gpu_busy},
+    return {**data.status(), "gpu": {**gpu, "busy": bool(gpu_busy), "running": gpu_busy},
             "queue": {"queued": len(queued)}, "worker_alive": worker_alive()}
 
 
@@ -197,7 +184,9 @@ def pipeline() -> dict:
 
 @app.get("/api/steps", response_model=list[StepOut])
 def steps(group: str | None = None) -> list[dict]:
-    nodes = pipeline_info.nodes_by_id()
+    p = pipeline_info.load_pipeline()
+    nodes = pipeline_info.nodes_by_id(p)
+    edges = p.get("graph", {}).get("edges", [])
     out = []
     for s in schema.STEPS:
         if group and s.group != group:
@@ -205,6 +194,9 @@ def steps(group: str | None = None) -> list[dict]:
         d = schema.step_dict(s)
         node = nodes.get(s.node_id)
         d["node_label"] = node.get("label") if node else None
+        # qué recibe y qué entrega el nodo, según las aristas de pipeline.yaml
+        d["receives"] = [{"id": e["from"], "label": nodes.get(e["from"], {}).get("label", e["from"])} for e in edges if e["to"] == s.node_id]
+        d["delivers"] = [{"id": e["to"], "label": nodes.get(e["to"], {}).get("label", e["to"])} for e in edges if e["from"] == s.node_id]
         d["control"] = pipeline_info.node_control(node)
         d["related_controls"] = [{"node_id": n, "label": nodes[n].get("label"), **pipeline_info.node_control(nodes[n])}
                                  for n in s.nodes if n in nodes and pipeline_info.node_control(nodes[n])]
@@ -239,12 +231,10 @@ def params_put(step: str, values: dict[str, Any]) -> dict:
         raise _422(exc.args[0]) from exc
 
 
-@app.get("/api/dictionaries")
-def dictionaries(key: str | None = None, lang: str | None = None) -> dict:
-    out: dict = {"dictionaries": data.dictionaries()}
-    if key and lang:
-        out["words"] = data.dictionary_words(key, lang)
-    return out
+@app.get("/api/configs/{step}")
+def configs_list(step: Literal["judges", "eyes", "reader"]) -> dict:
+    """Configuraciones versionadas de un lanzador (configs/<paso>/*.json), con su texto y sus entradas."""
+    return {"step": step, "path": f"configs/{step}/", "configs": configs.listing(step)}
 
 
 # ---------------------------------------------------------------------------
@@ -255,7 +245,7 @@ def dictionaries(key: str | None = None, lang: str | None = None) -> dict:
 @app.post("/api/runs", status_code=202, response_model=RunCreated)
 def runs_create(body: RunCreate) -> dict:
     try:
-        return runs.create(body.step, body.params, body.languages, body.seeds, body.inputs, body.allow_unvalidated_judge)
+        return runs.create(body.step, body.params, body.languages, body.seeds, body.allow_unvalidated_judge, body.allow_dirty)
     except runs.JudgeGateRunError as exc:
         raise HTTPException(status_code=409, detail=exc.errors) from exc
     except runs.RunError as exc:
@@ -303,115 +293,73 @@ def runs_cancel(run_id: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Datos
+# Datos: letras sueltas
 # ---------------------------------------------------------------------------
 
 
-@app.get("/api/datasets/audio")
-def datasets_audio(lang: str = "es", kind: Literal["words", "units"] = "words") -> dict:
-    cfg = config_store.load()
-    return {"summary": data.audio_summary(cfg, lang, kind), "units": data.audio_units(lang, kind)}
-
-
-@app.get("/api/datasets/audio/samples")
-def datasets_audio_samples(lang: str, unit: str, kind: Literal["words", "units"] = "words") -> dict:
-    return {"samples": data.audio_samples(lang, kind, unit)}
-
-
-@app.get("/api/datasets/visual")
-def datasets_visual(lang: str | None = None) -> dict:
-    cfg = config_store.load()
-    return {"summary": data.visual_summary(cfg, lang), "graphemes": data.visual_graphemes(lang)}
-
-
-@app.get("/api/datasets/visual/samples")
-def datasets_visual_samples(grapheme: str) -> dict:
-    return {"samples": data.visual_samples(grapheme)}
-
-
-def _sample_file(sample_id: str):
+@app.get("/api/letters")
+def letters(lang: str = "es") -> dict:
+    """Letras del idioma, imágenes por partición y el manifiesto de scripts/render_letters.py."""
     try:
-        path = data.resolve_sample(sample_id)
+        return data.letters(lang)
     except KeyError:
-        raise _not_found(f"Muestra desconocida: {sample_id}") from None
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="El archivo no está en disco: falta generar los datos.")
-    return path
+        raise _not_found(f"Idioma desconocido: {lang}") from None
 
 
-@app.get("/api/media/audio")
-def media_audio(sample_id: str) -> FileResponse:
-    return FileResponse(_sample_file(sample_id), media_type="audio/wav")
+@app.get("/api/letters/samples")
+def letters_samples(lang: str, letter: str, split: Literal["train", "val", "test"] | None = None,
+                    limit: int = Query(48, ge=1, le=300)) -> dict:
+    try:
+        return data.letter_samples(lang, letter, split, limit)
+    except KeyError:
+        raise _not_found(f"Idioma desconocido: {lang}") from None
 
 
-@app.get("/api/media/image")
-def media_image(sample_id: str) -> FileResponse:
-    return FileResponse(_sample_file(sample_id), media_type="image/jpeg")
+@app.get("/api/letters/image")
+def letters_image(file: str) -> FileResponse:
+    try:
+        return FileResponse(data.letter_image(file), media_type="image/png")
+    except KeyError:
+        raise _not_found("Imagen inexistente") from None
 
 
-@app.get("/api/series/audio/preview")
-def audio_preview(sample_id: str, view: Literal["waveform", "mel"] = "mel") -> Response:
-    path = _sample_file(sample_id)
-    return Response(data.audio_preview_png(path, view), media_type="image/png")
+@app.get("/api/rules/{lang}")
+def letter_rules(lang: str, split: Literal["train", "val", "test"] | None = None, q: str | None = None,
+                 only_repair: bool = False, limit: int = Query(100, ge=1, le=1200), offset: int = Query(0, ge=0)) -> dict:
+    """Reglas por letra y lectura por regla de cada palabra (data/lexicon/<lang>/letter_rules.json)."""
+    try:
+        return lexicon.rules(lang, split, q, only_repair, limit, offset)
+    except KeyError:
+        raise _not_found(f"Idioma desconocido: {lang}") from None
 
 
 # ---------------------------------------------------------------------------
-# Modelos y resultados
+# Informes de los pasos 1–3 (test_report.json de los lanzadores)
 # ---------------------------------------------------------------------------
 
-
-@app.get("/api/models")
-def models(type: str | None = None, lang: str | None = None) -> dict:  # noqa: A002 - nombre del contrato
-    return results.models(type, lang)
+ReportStep = Literal["judges", "eyes", "reader"]
 
 
-@app.post("/api/models/promote")
-def models_promote(body: PromoteIn) -> dict:
+@app.get("/api/reports/{step}")
+def reports_list(step: ReportStep, lang: str | None = None, judge: Literal["phonemes", "words"] | None = None) -> dict:
+    """Corridas de un paso con sus cifras de test, de runs/, experiments/ y (jueces) experiments/judges_pilot."""
+    return reports.listing(step, lang, judge)
+
+
+@app.get("/api/reports/{step}/detail")
+def reports_detail(step: ReportStep, id: str) -> dict:  # noqa: A002 - nombre del contrato
     try:
-        return {"official": runs.promote(body.ckpt_id, body.allow_unvalidated_judge)}
+        return reports.detail(step, id)
     except KeyError:
-        raise _not_found(f"No existe la corrida {body.ckpt_id}") from None
-    except ValueError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-
-
-def _result(fn, run: str):
-    try:
-        return fn(run)
-    except KeyError:
-        raise _not_found(f"No existe la corrida {run}") from None
-    except results.NotReady as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise _not_found(f"No hay informe {id}") from None
 
 
 @app.get("/api/results/history")
 def results_history(run: str) -> dict:
-    return _result(results.history, run)
-
-
-@app.get("/api/results/confusion")
-def results_confusion(run: str) -> dict:
-    return _result(results.confusion, run)
-
-
-@app.get("/api/results/report")
-def results_report(run: str) -> dict:
-    return _result(results.report, run)
-
-
-@app.get("/api/results/latent")
-def results_latent(run: str) -> dict:
-    return _result(results.latent, run)
-
-
-@app.get("/api/results/samples")
-def results_samples(run: str) -> dict:
-    return _result(results.samples, run)
-
-
-@app.get("/api/results/legacy")
-def results_legacy(type: str | None = None, lang: str | None = None) -> dict:  # noqa: A002
-    return {"legacy": data.legacy_checkpoints(type, lang)}
+    try:
+        return results.history(run)
+    except KeyError:
+        raise _not_found(f"No existe la corrida {run}") from None
 
 
 @app.get("/api/results/transparency")
@@ -421,32 +369,6 @@ def results_transparency() -> dict:
     out["effect"] = hyp.get("effect")
     out["variants"] = hyp.get("variants")
     return out
-
-
-@app.get("/api/architecture")
-def architecture(model: str) -> dict:
-    try:
-        return results.architecture(model)
-    except KeyError:
-        raise _not_found(f"Modelo desconocido: {model}") from None
-
-
-@app.post("/api/infer")
-def infer(body: InferIn) -> dict:
-    try:
-        return results.infer(body.run_id, body.sample_id)
-    except KeyError:
-        raise _not_found("Corrida o muestra desconocida") from None
-    except results.NotReady as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
-
-
-@app.post("/api/infer/read")
-def infer_read(body: ReadIn) -> dict:
-    word = body.word.strip()
-    if not word or len(word) > 40:
-        raise _422([{"key": "word", "message": "Escribí una palabra (hasta 40 letras)."}])
-    return results.read_word(word, body.language)
 
 
 # ---------------------------------------------------------------------------
@@ -480,6 +402,19 @@ def project_plan() -> dict:
 @app.get("/api/project/decisions")
 def project_decisions() -> dict:
     return project.decisions()
+
+
+@app.get("/api/paper")
+def paper_outline() -> dict:
+    """paper/paper.html en secciones (el método del proyecto)."""
+    return paper.outline()
+
+
+@app.get("/api/paper/html")
+def paper_html() -> FileResponse:
+    if not paper.PAPER.exists():
+        raise _not_found("No está paper/paper.html")
+    return FileResponse(paper.PAPER, media_type="text/html")
 
 
 @app.get("/api/docs/{doc}")
@@ -562,7 +497,8 @@ def data_voices() -> dict:
 # ---------------------------------------------------------------------------
 
 LexKind = Literal["words", "pseudowords", "pool"]
-AudioKind = Literal["words", "pseudowords", "phonemes", "pool_words", "phonemes_pool"]
+AudioKind = Literal["words", "pseudowords", "phonemes", "pool_words", "phonemes_pool", "mswc_words", "mswc_phonemes"]
+Lang = Literal["es", "fr", "en"]
 
 
 @app.get("/api/lexicon/{lang}")
@@ -620,6 +556,43 @@ def piper_audio_preview(lang: str, kind: AudioKind, file: str, view: Literal["wa
     path = _piper_file(lang, kind, file)
     return Response(data.audio_preview_png(path, view, lexicon.word_marks(lang, kind, file) if marks else None),
                     media_type="image/png")
+
+
+# ---------------------------------------------------------------------------
+# Audio por idioma, tipo y voz/rol (Piper y MSWC), incluidos los cortes de MSWC
+# ---------------------------------------------------------------------------
+
+
+@app.get("/api/audio/summary")
+def audio_summary(lang: Lang, kind: AudioKind) -> dict:
+    """Filas por rol, voces de Piper o cantidad de hablantes de MSWC, y unidades de un índice."""
+    return audio_index.public_summary(lang, kind)
+
+
+@app.get("/api/audio/browse")
+def audio_browse(lang: Lang, kind: AudioKind, role: Literal["train", "val", "test"] | None = None, voice: str | None = None,
+                 unit: str | None = None, per_unit: int = Query(2, ge=1, le=50), limit: int = Query(40, ge=1, le=200)) -> dict:
+    return audio_index.browse(lang, kind, role, voice, unit, per_unit, limit)
+
+
+def _sample_wav(lang: str, kind: str, sample_id: str):
+    try:
+        return audio_index.wav_bytes(lang, kind, sample_id)
+    except KeyError:
+        raise _not_found("Audio inexistente") from None
+
+
+@app.get("/api/audio/sample")
+def audio_sample(lang: Lang, kind: AudioKind, sample_id: str) -> Response:
+    """Una muestra por sample_id; los cortes de MSWC se recortan con start_ms/end_ms (±20 ms, mínimo 60 ms)."""
+    wav, _, _ = _sample_wav(lang, kind, sample_id)
+    return Response(wav, media_type="audio/wav")
+
+
+@app.get("/api/audio/sample/preview")
+def audio_sample_preview(lang: Lang, kind: AudioKind, sample_id: str, view: Literal["waveform", "mel"] = "mel") -> Response:
+    wav, _, marks = _sample_wav(lang, kind, sample_id)
+    return Response(data.audio_preview_png(wav, view, marks), media_type="image/png")
 
 
 # ---------------------------------------------------------------------------

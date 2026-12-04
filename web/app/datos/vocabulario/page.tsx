@@ -119,9 +119,9 @@ export default function VocabularioPage() {
       </section>
 
       <section>
-        <Link href="/entrenamiento/particion/" className="card block p-4 hover:shadow-md">
-          <p className="font-semibold">Diccionario y partición del código actual →</p>
-          <p className="mt-1 text-sm text-muted">Las traducciones que usa hoy el código (rama de comparación).</p>
+        <Link href="/datos/reglas/" className="card block p-4 hover:shadow-md">
+          <p className="font-semibold">Reglas por letra →</p>
+          <p className="mt-1 text-sm text-muted">El sonido de cada letra por regla y la distancia de reparación de cada palabra.</p>
         </Link>
       </section>
     </div>

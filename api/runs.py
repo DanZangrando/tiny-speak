@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from api import config_store, schema
+from api import config_store, configs, reports, schema
 from api.paths import REPO, runs_dir
 
 TERMINAL = {"done", "failed", "cancelled"}
@@ -59,8 +59,7 @@ def get(run_id: str) -> dict | None:
         return None
     st["provenance"] = read_json(d / "provenance.json")
     st["cancel_requested"] = (d / "cancel").exists()
-    if st.get("model_type") in schema.JUDGE_MODEL_TYPES:
-        st["judge_gate"] = judge_gate(st)
+    st["judge_gate"] = judge_gate(st) if st.get("model_type") in schema.JUDGE_MODEL_TYPES else None
     return st
 
 
@@ -81,8 +80,7 @@ def list_runs(step: str | None = None, status: str | None = None, language: str 
             continue
         if model_type and st.get("model_type") != model_type:
             continue
-        if st.get("model_type") in schema.JUDGE_MODEL_TYPES and st.get("id"):
-            st["judge_gate"] = judge_gate(st)
+        st["judge_gate"] = judge_gate(st) if st.get("model_type") in schema.JUDGE_MODEL_TYPES else None
         out.append(st)
     out.sort(key=lambda s: s.get("created", ""), reverse=True)
     return out
@@ -125,97 +123,23 @@ def update(run_id: str, **fields: Any) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Modelos oficiales: runs/official.json {model_type: {lang: run_id}}
-# Una corrida nueva nunca pisa la oficial: hay que promoverla.
-# ---------------------------------------------------------------------------
-
-
-def official() -> dict:
-    return read_json(runs_dir() / "official.json", {}) or {}
-
-
-# ---------------------------------------------------------------------------
-# Compuerta de los jueces: judge_gate.json = {passed, metric, value, threshold, split, voices}
-# Lo escribe training/ junto al checkpoint o en las salidas de la corrida. La API
-# sólo lo lee: no decide umbrales.
+# Compuerta de los jueces: judge_gate.json = {passed, metric, value, threshold, split, …}
+# La escribe training/judge_gate.py junto al juez. La API sólo la lee: no decide umbrales.
 # ---------------------------------------------------------------------------
 
 JUDGE_GATE_FILE = "judge_gate.json"
 
 
-class JudgeGateError(ValueError):
-    """Un juez sin validar usado o promovido sin `allow_unvalidated_judge`."""
-
-
-def _abs(rel: str) -> Path:
-    p = Path(rel)
-    return p if p.is_absolute() else REPO / p
-
-
-def _rel_show(p: Path) -> str:
-    try:
-        return str(p.resolve().relative_to(REPO))
-    except ValueError:
-        return p.name
-
-
 def judge_gate(st: dict) -> dict:
-    """Estado de la compuerta de un juez: dónde está el archivo, si pasó y por qué no."""
-    outputs = st.get("outputs") or {}
-    candidates: list[Path] = []
-    if outputs.get("judge_gate"):
-        candidates.append(_abs(str(outputs["judge_gate"])))
-    candidates.append(run_dir(st["id"]) / JUDGE_GATE_FILE)
-    if outputs.get("checkpoint"):
-        candidates.append(_abs(str(outputs["checkpoint"])).parent / JUDGE_GATE_FILE)
-    label = schema.MODEL_TYPES[st["model_type"]].label if st.get("model_type") in schema.MODEL_TYPES else "juez"
-    for path in candidates:
-        if not path.is_file():
-            continue
-        raw = read_json(path)
-        if not isinstance(raw, dict) or "passed" not in raw:
-            return {"found": True, "path": _rel_show(path), "passed": False, "state": "no paso",
-                    "reason": f"{_rel_show(path)} no tiene el formato esperado ({{passed, metric, value, threshold, split, voices}})."}
-        gate = {k: raw.get(k) for k in ("passed", "metric", "value", "threshold", "split", "voices")}
-        gate["passed"] = raw.get("passed") is True
-        reason = None
-        if not gate["passed"]:
-            reason = (f"El juez {label} de {st.get('id')} no pasó la compuerta: {gate['metric']} = {gate['value']} "
-                      f"con umbral {gate['threshold']} en {gate['split']}"
-                      + (f" (voces: {', '.join(map(str, gate['voices']))})" if isinstance(gate["voices"], list) else "") + ".")
-        return {"found": True, "path": _rel_show(path), **gate, "reason": reason, "state": "validado" if gate["passed"] else "no paso"}
-    return {"found": False, "path": None, "passed": False, "state": "sin validar",
-            "reason": f"La corrida {st.get('id')} de {label} no tiene {JUDGE_GATE_FILE}: el juez no se validó en voces y "
-                      "variaciones no vistas."}
+    """Compuerta del juez que produjo (o produce) una corrida de la app."""
+    out_dir = (st.get("outputs") or {}).get("dir") or st.get("output_dir")
+    if not out_dir:
+        return reports.gate_from(None, None)
+    return reports.gate_at(out_dir)
 
 
 def _override_record(gate: dict, action: str) -> dict:
     return {"allow_unvalidated_judge": True, "action": action, "at": now(), "gate": gate}
-
-
-def promote(run_id: str, allow_unvalidated_judge: bool = False) -> dict:
-    st = get(run_id)
-    if not st:
-        raise KeyError(run_id)
-    if st.get("status") != "done" or not st.get("model_type"):
-        raise ValueError("Sólo se promueve un entrenamiento terminado.")
-    gate = st.get("judge_gate")
-    if gate is not None and not gate["passed"]:
-        if not allow_unvalidated_judge:
-            raise JudgeGateError(gate["reason"] + " Para promoverlo igual, pedilo explícitamente (allow_unvalidated_judge).")
-        rec = _override_record(gate, "promote")
-        update(run_id, judge_override=rec)
-        prov_path = run_dir(run_id) / "provenance.json"
-        prov = read_json(prov_path, {}) or {}
-        prov.setdefault("judge_overrides", []).append(rec)
-        write_json(prov_path, prov)
-    elif gate is not None:
-        # pasó: si antes se había promovido sin validar, deja de valer la advertencia
-        update(run_id, judge_override=None)
-    off = official()
-    off.setdefault(st["model_type"], {})[st["language"]] = run_id
-    write_json(runs_dir() / "official.json", off)
-    return off
 
 
 # ---------------------------------------------------------------------------
@@ -233,91 +157,106 @@ class JudgeGateRunError(RunError):
     """Las únicas fallas son jueces sin validar: la API responde 409."""
 
 
-def _resolve_inputs(step: schema.Step, lang: str, inputs: dict,
-                    allow_unvalidated_judge: bool = False) -> tuple[dict, list[dict], dict]:
-    """Para cada modelo de entrada: run_id explícito o el oficial de ese idioma.
+def _exists(rel: str, name: str) -> bool:
+    return (reports.BASE / rel / name).is_file()
 
-    Un juez sólo entra si su corrida pasó la compuerta (judge_gate.json), salvo
+
+def check_inputs(step: schema.Step, cfg: str, lang: str, seed: int,
+                 allow_unvalidated_judge: bool = False) -> tuple[list[dict], dict]:
+    """Lo que tiene que existir antes de lanzar (leído de la configuración) y la compuerta de los jueces.
+
+    Devuelve (errores, jueces usados sin validar). Un juez sin pasar la compuerta sólo entra con
     `allow_unvalidated_judge`, que queda en la corrida y en su procedencia.
     """
-    needed = schema.STEP_INPUTS.get(step.id, {})
-    resolved: dict[str, str] = {}
     errors: list[dict] = []
     unvalidated: dict[str, dict] = {}
-    off = official()
-    for mt in needed:
-        given = inputs.get(mt)
-        rid = given.get(lang) if isinstance(given, dict) else given
-        rid = rid or off.get(mt, {}).get(lang)
-        label = schema.MODEL_TYPES[mt].label
-        if not rid:
-            errors.append({"key": f"inputs.{mt}", "message": f"Falta una corrida terminada de {label} para {lang} (elegila o promové una como oficial)."})
+    tag = f"{cfg}/{lang}/s{seed}"
+    if step.runner == "centroids":
+        d = configs.output_dir("judges", cfg, lang, seed)
+        if not _exists(d, "best_model.ckpt"):
+            errors.append({"key": "config", "message": f"No hay juez entrenado en {d} (falta best_model.ckpt)."})
+        return errors, unvalidated
+    out = configs.output_dir("judges" if step.runner == "judge" else step.runner, cfg, lang, seed)
+    if _exists(out, "test_report.json"):
+        errors.append({"key": "seeds", "message": f"Ya existe {out}: el lanzador no pisa una corrida terminada. Elegí otra semilla."})
+    if step.runner == "judge":
+        return errors, unvalidated
+    try:
+        step_dir = {"eyes": "eyes", "reader": "reader"}[step.runner or ""]
+        cfg_raw = configs.load(step_dir, cfg)
+        dirs = configs.input_dirs(step_dir, cfg, lang)
+    except (KeyError, ValueError):
+        return errors + [{"key": "config", "message": f"No existe la configuración {cfg}."}], unvalidated
+    for key, d in dirs.items():
+        label = configs.INPUT_LABELS[key]
+        if key == "eyes":
+            if cfg_raw.get("input") == "lectura" and not _exists(d, "imagined.pt"):
+                errors.append({"key": f"inputs.{key}", "message": f"[{tag}] Falta {d}/imagined.pt: entrená TinyEyes antes ({label})."})
             continue
-        st = get(rid)
-        if not st or st.get("model_type") != mt:
-            errors.append({"key": f"inputs.{mt}", "message": f"{rid} no es una corrida de {label}."})
-        elif st.get("status") != "done":
-            errors.append({"key": f"inputs.{mt}", "message": f"La corrida {rid} de {label} no terminó."})
-        elif st.get("language") != lang:
-            errors.append({"key": f"inputs.{mt}", "message": f"La corrida {rid} es de {st.get('language')}, no de {lang}."})
-        elif mt in schema.JUDGE_MODEL_TYPES and not st["judge_gate"]["passed"]:
+        if not _exists(d, "centroids.pt"):
+            errors.append({"key": f"inputs.{key}", "message": f"[{tag}] Falta {d}/centroids.pt: entrená el juez y calculá sus centroides ({label})."})
+        gate = reports.gate_at(d)
+        if not gate["passed"]:
             if allow_unvalidated_judge:
-                resolved[mt] = rid
-                unvalidated[mt] = {"run_id": rid, **_override_record(st["judge_gate"], "input")}
+                unvalidated[key] = {"dir": d, **_override_record(gate, "input")}
             else:
-                errors.append({"key": f"inputs.{mt}", "code": "judge_gate", "message": st["judge_gate"]["reason"]})
-        else:
-            resolved[mt] = rid
-    return resolved, errors, unvalidated
+                errors.append({"key": f"inputs.{key}", "code": "judge_gate", "message": f"[{tag}] {label} ({d}): {gate['reason']}"})
+    return errors, unvalidated
 
 
 def create(step_id: str, params: dict | None, languages: list[str] | None, seeds: list[int] | None,
-           inputs: dict | None = None, allow_unvalidated_judge: bool = False) -> dict:
+           allow_unvalidated_judge: bool = False, allow_dirty: bool = False) -> dict:
     if step_id not in schema.STEPS_BY_ID:
         raise RunError([{"key": "step", "message": f"Paso desconocido: {step_id}"}])
     step = schema.STEPS_BY_ID[step_id]
-    if step.kind not in ("generate", "train"):
-        raise RunError([{"key": "step", "message": f"{step.label} no se corre como tarea."}])
+    if step.kind != "train" or not step.runner:
+        raise RunError([{"key": "step", "message": f"{step.label} no se corre como tarea desde la app."}])
     base = config_store.current_values(step_id)["values"]
     clean, errors = schema.validate(step_id, {**base, **(params or {})})
     if errors:
         raise RunError(errors)
+    cfgs = clean.get("configs") or [clean.get("config")]
+    langs = languages or config_store.languages()
+    bad = [l for l in langs if l not in ("es", "fr", "en")]
+    if bad:
+        raise RunError([{"key": "languages", "message": f"Idioma no válido: {', '.join(map(str, bad))}"}])
+    seed_list = seeds if seeds is not None else [0]
+    if not seed_list or any((not isinstance(s, int)) or isinstance(s, bool) or s < 0 for s in seed_list):
+        raise RunError([{"key": "seeds", "message": "Las semillas son enteros ≥ 0."}])
 
     batch_id = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:4]
-    jobs: list[tuple[str | None, int | None, dict, dict]] = []
-    if step.kind == "generate":
-        jobs.append((None, None, {}, {}))
-    else:
-        langs = languages or config_store.languages()
-        bad = [l for l in langs if l not in ("es", "fr", "en")]
-        if bad:
-            raise RunError([{"key": "languages", "message": f"Idioma no válido: {', '.join(bad)}"}])
-        seed_list = seeds or [42]
-        if any((not isinstance(s, int)) or isinstance(s, bool) or s < 0 for s in seed_list):
-            raise RunError([{"key": "seeds", "message": "Las semillas son enteros ≥ 0."}])
-        all_errors: list[dict] = []
+    jobs: list[tuple[str, str, int, dict]] = []
+    all_errors: list[dict] = []
+    out_step = {"judge": "judges", "centroids": "judges"}.get(step.runner, step.runner)
+    # Una misma carpeta de salida no se lanza dos veces mientras la anterior está en cola o corriendo
+    active = {r.get("output_dir") for r in list_runs(step=step_id) if r.get("status") in ("queued", "running")}
+    for cfg in cfgs:
         for lang in langs:
-            resolved, errs, unvalidated = _resolve_inputs(step, lang, inputs or {}, allow_unvalidated_judge)
-            all_errors += errs
             for s in seed_list:
-                jobs.append((lang, s, resolved, unvalidated))
-        if all_errors:
-            # Sólo jueces sin validar: 409 (conflicto con el estado del juez), no un parámetro inválido
-            if all(e.get("code") == "judge_gate" for e in all_errors):
-                raise JudgeGateRunError(all_errors)
-            raise RunError(all_errors)
+                errs, unvalidated = check_inputs(step, cfg, lang, s, allow_unvalidated_judge)
+                if configs.output_dir(out_step, cfg, lang, s) in active:
+                    errs.append({"key": "seeds", "message": f"{configs.output_dir(out_step, cfg, lang, s)} ya está en la cola."})
+                all_errors += errs
+                jobs.append((cfg, lang, s, unvalidated))
+    if all_errors:
+        # Sólo jueces sin validar: 409 (conflicto con el estado del juez), no un pedido inválido
+        if all(e.get("code") == "judge_gate" for e in all_errors):
+            raise JudgeGateRunError(all_errors)
+        raise RunError(all_errors)
 
     run_ids = []
     created = now()
-    for i, (lang, seed, resolved, unvalidated) in enumerate(jobs):
-        rid = f"{batch_id}-{step_id}" + (f"-{lang}" if lang else "") + (f"-s{seed}" if seed is not None else "")
+    for i, (cfg, lang, seed, unvalidated) in enumerate(jobs):
+        rid = f"{batch_id}-{step_id}-{cfg}-{lang}-s{seed}"
         status = {
             "id": rid, "batch_id": batch_id, "step": step_id, "step_label": step.label, "kind": step.kind,
             "queue": step.queue, "model_type": step.model_type, "language": lang, "seed": seed,
-            "params": clean, "inputs": resolved, "split_ratios": config_store.split_ratios(),
+            "params": {**clean, "config": cfg} if "configs" in clean else clean, "config": cfg,
+            "inputs": configs.input_dirs(out_step, cfg, lang) if step.runner in ("eyes", "reader") else {},
+            "output_dir": configs.output_dir(out_step, cfg, lang, seed),
             "status": "queued", "progress": 0.0, "message": "En cola", "error": None,
             "created": created, "order": i, "started": None, "finished": None, "outputs": {},
-            "unvalidated_judges": unvalidated or None,
+            "unvalidated_judges": unvalidated or None, "allow_dirty": bool(allow_dirty),
         }
         write_json(run_dir(rid) / "status.json", status)
         run_ids.append(rid)
@@ -358,7 +297,7 @@ def versions() -> dict:
     from importlib import metadata
 
     out = {"python": platform.python_version()}
-    for pkg in ("torch", "pytorch-lightning", "numpy", "librosa", "gTTS", "fastapi"):
+    for pkg in ("torch", "pytorch-lightning", "numpy", "librosa", "fastapi"):
         try:
             out[pkg] = metadata.version(pkg)
         except metadata.PackageNotFoundError:
@@ -366,10 +305,9 @@ def versions() -> dict:
     return out
 
 
-def dataset_hash(cfg: dict | None = None) -> str:
-    """Huella del listado de muestras en la configuración (lo que leen los entrenamientos)."""
-    cfg = config_store.load() if cfg is None else cfg
-    keys = ("generated_samples", "phoneme_samples")
-    blob = {k: cfg.get(k) for k in keys}
-    blob["visual"] = cfg.get("visual_dataset", {}).get("generated_images")
-    return hashlib.sha256(json.dumps(blob, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+def config_hash(step: str, name: str) -> str | None:
+    """Huella del archivo de configuración que se le pasa al lanzador."""
+    from api.configs import CONFIGS, STEP_DIRS
+
+    p = CONFIGS / STEP_DIRS.get(step, step) / f"{name}.json"
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:16] if p.is_file() else None

@@ -41,61 +41,85 @@ def _src(doc: str, key: str) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# Diagrama del proceso de lectura (rótulos y estructura; el texto largo sale de PLAN_IPA §0b)
+# Diagrama del proceso (rótulos y estructura; el texto de cada paso sale de paper/paper.html §3)
 # ---------------------------------------------------------------------------
 
 # pathway: visual (--ink), auditivo (--sound), lexico (--lexicon)
-# role: entrada | experto | juez | aprende | representacion
+# role: entrada | aprende | juez | representacion
 PROCESS_NODES: list[dict] = [
-    {"id": "letter", "title": "Letra", "sub": "imagen de cada letra de la palabra", "pathway": "visual", "role": "entrada"},
-    {"id": "eyes", "title": "TinyEyes", "sub": "el ojo: imagen → letra", "pathway": "visual", "role": "experto", "frozen": True,
-     "step": "train_eyes"},
-    {"id": "speller", "title": "TinySpeller", "sub": "G2P: letra → fonema", "pathway": "lexico", "role": "aprende", "step": "train_speller"},
-    {"id": "phon", "title": "Fonema imaginado", "sub": "uno por letra, en el espacio del juez 1", "pathway": "auditivo",
+    {"id": "letter", "title": "Letra suelta", "sub": "imagen de una letra, sin la palabra", "pathway": "visual", "role": "entrada",
+     "step": "letters"},
+    {"id": "eyes", "title": "TinyEyes", "sub": "paso 2: imagen de una letra → sonido imaginado por regla", "pathway": "visual",
+     "role": "aprende", "step": "train_eyes"},
+    {"id": "phon", "title": "Sonidos imaginados", "sub": "uno por letra, en el espacio del juez de fonemas", "pathway": "auditivo",
      "role": "representacion"},
-    {"id": "reader", "title": "TinyReader", "sub": "P2W: serie de fonemas → palabra", "pathway": "lexico", "role": "aprende",
-     "step": "train_reader"},
-    {"id": "word", "title": "Imagen auditiva de la palabra", "sub": "en el espacio del juez 2", "pathway": "lexico",
+    {"id": "reader", "title": "TinyReader", "sub": "paso 3: serie de sonidos imaginados → palabra", "pathway": "lexico",
+     "role": "aprende", "step": "train_reader"},
+    {"id": "word", "title": "Palabra imaginada", "sub": "una imagen auditiva, en el espacio del juez de palabras", "pathway": "lexico",
      "role": "representacion"},
-    {"id": "audio_ph", "title": "Audio real", "sub": "fonemas cortados de palabras habladas", "pathway": "auditivo", "role": "entrada"},
-    {"id": "judge1", "title": "Juez 1", "sub": "TinyEars-fonemas: mel de un fonema → fonema", "pathway": "auditivo", "role": "juez",
+    {"id": "audio_ph", "title": "Audio real", "sub": "fonemas: cortes de Piper y de MSWC", "pathway": "auditivo", "role": "entrada",
+     "step": "audio"},
+    {"id": "judge1", "title": "TinyEars-Fonemas", "sub": "paso 1: mel de un fonema → fonema", "pathway": "auditivo", "role": "juez",
      "frozen": True, "step": "train_ears_phonemes"},
-    {"id": "audio_w", "title": "Audio real", "sub": "palabras habladas", "pathway": "auditivo", "role": "entrada"},
-    {"id": "judge2", "title": "Juez 2", "sub": "TinyEars-palabras: mel de una palabra → palabra", "pathway": "auditivo", "role": "juez",
+    {"id": "audio_w", "title": "Audio real", "sub": "palabras: Piper y MSWC", "pathway": "auditivo", "role": "entrada", "step": "audio"},
+    {"id": "judge2", "title": "TinyEars-Palabras", "sub": "paso 1: mel de una palabra → palabra", "pathway": "auditivo", "role": "juez",
      "frozen": True, "step": "train_ears_words"},
 ]
 
 PROCESS_EDGES: list[dict] = [
     {"from": "letter", "to": "eyes", "kind": "flow"},
-    {"from": "eyes", "to": "speller", "kind": "flow"},
-    {"from": "speller", "to": "phon", "kind": "flow"},
+    {"from": "eyes", "to": "phon", "kind": "flow"},
     {"from": "phon", "to": "reader", "kind": "flow", "label": "serie"},
     {"from": "reader", "to": "word", "kind": "flow"},
     {"from": "audio_ph", "to": "judge1", "kind": "train", "label": "se entrena primero"},
     {"from": "audio_w", "to": "judge2", "kind": "train", "label": "se entrena primero"},
-    {"from": "judge1", "to": "phon", "kind": "judge", "label": "¿reconoce el fonema?"},
-    {"from": "judge2", "to": "word", "kind": "judge", "label": "¿reconoce la palabra?"},
+    {"from": "judge1", "to": "phon", "kind": "judge", "label": "¿es el sonido por regla?"},
+    {"from": "judge2", "to": "word", "kind": "judge", "label": "¿es la palabra?"},
 ]
+
+# Subsecciones del paper que describen cada paso del modelo
+PAPER_STEPS = ("3.1", "3.2", "3.3", "3.4")
 
 
 def process() -> dict:
-    jue = docs.section("plan_ipa", "jueces")
-    steps = []
-    losses = []
-    if jue:
-        lst = docs.first(jue["blocks"], "list")
-        for it in (lst or {}).get("items", []):
-            steps.append(it)
-            for sent in re.split(r"(?<=\.)\s+", it["body"]):
-                if sent.startswith("Pérdida"):
-                    losses.append({"module": it["label"], "text": sent})
+    """Diagrama + los pasos del modelo tal como los describe el paper (§3.1–3.4)."""
+    from api import paper
+
+    steps, losses = [], []
+    for i, key in enumerate(PAPER_STEPS, start=1):
+        sec = paper.section(key)
+        if not sec:
+            continue
+        label = re.sub(r"^\d+\.\d+\s+", "", sec["title"])
+        paras = [b["text"] for b in sec["blocks"] if b["type"] == "paragraph"]
+        blocks = paper.doc_blocks(sec)
+        first = next((b for b in blocks if b["type"] == "paragraph" and not b.get("caption")), None)
+        steps.append({"n": i, "key": key, "label": label, "body": first["text"] if first else "",
+                      "children": [b for b in blocks if b is not first and not b.get("caption")]})
+        for p in paras:
+            for sent in re.split(r"(?<=\.)\s+", p):
+                if re.search(r"\bpérdida\b", sent, re.I):
+                    losses.append({"module": label, "text": sent})
+    intro = paper.section("3. El modelo")
     return {"nodes": PROCESS_NODES, "edges": PROCESS_EDGES, "steps": steps, "losses": losses,
-            "source": _src("plan_ipa", "jueces")}
+            "intro": next((b["text"] for b in (intro or {}).get("blocks", []) if b["type"] == "paragraph"), None),
+            "source": paper.source("3. El modelo")}
 
 
 # ---------------------------------------------------------------------------
 # Hipótesis
 # ---------------------------------------------------------------------------
+
+
+def paper_hypothesis() -> dict | None:
+    """La hipótesis tal como la escribe el paper (§6.2) y sus predicciones secundarias (§6.3)."""
+    from api import paper
+
+    main, pred = paper.section("6.2"), paper.section("6.3")
+    if not main:
+        return None
+    return {"title": main["title"], "blocks": paper.doc_blocks(main), "source": paper.source("6.2"),
+            "predictions": {"title": pred["title"], "blocks": paper.doc_blocks(pred), "source": paper.source("6.3")} if pred else None}
 
 
 def hypothesis() -> dict:
@@ -126,6 +150,7 @@ def hypothesis() -> dict:
         "decision": decision,
         "opacity_definition": _opacity_definition(),
         "source": _src("plan_ipa", "hipotesis"),
+        "paper": paper_hypothesis(),
     }
 
 
@@ -143,23 +168,23 @@ def _opacity_definition() -> dict | None:
 
 
 def method() -> dict:
-    jue = docs.section("plan_ipa", "jueces")
+    """El método del paper (§3 modelo, §4 materiales, §5 procedimiento, §6 medidas) y los
+    controles de PLAN_IPA.md §5. El texto no se reescribe: se lee de los documentos."""
+    from api import paper
+
     ctl = docs.section("plan_ipa", "controles")
-    hyp = docs.section("plan_ipa", "hipotesis")
-    out: dict = {"process": process()}
-    if jue:
-        paras = [b["text"] for b in jue["blocks"] if b["type"] == "paragraph"]
-        ls = docs.lists(jue["blocks"])
-        out["intro"] = paras[0] if paras else None
-        out["changes_title"] = paras[1] if len(paras) > 1 else None
-        out["changes"] = ls[1]["items"] if len(ls) > 1 else []
-    if hyp:
-        out["variants"] = docs.first(hyp["blocks"], "table")
-        out["effect"] = next((b["text"] for b in hyp["blocks"] if b["type"] == "paragraph" and b["text"].startswith("**Efecto")), None)
+    out: dict = {"process": process(), "paper": paper.outline()["exists"]}
+    proc = out["process"]
+    out["intro"] = proc.get("intro")
+    cond = paper.section("3.4")
+    out["conditions"] = next((b for b in (cond or {}).get("blocks", []) if b["type"] == "table"), None)
+    out["sections"] = [{"title": s["title"], "blocks": paper.doc_blocks(s), "source": paper.source(s["title"].split(" ")[0])}
+                       for key in ("4.1", "4.2", "4.3", "5.", "6.1", "6.2", "6.3", "6.4")
+                       if (s := paper.section(key))]
     if ctl:
         out["controls"] = docs.first(ctl["blocks"], "table")
     out["opacity"] = _opacity_definition()
-    out["sources"] = [_src("plan_ipa", "jueces"), _src("plan_ipa", "hipotesis"), _src("plan_ipa", "controles")]
+    out["sources"] = [paper.source("3. El modelo"), paper.source("3.4"), _src("plan_ipa", "controles")]
     return out
 
 

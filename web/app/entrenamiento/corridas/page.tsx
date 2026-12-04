@@ -9,12 +9,11 @@ import { HistoryCharts, ProgressBar } from "@/components/charts";
 import { RunsTable, useRuns } from "@/components/StepRunner";
 
 function Detail({ id }: { id: string }) {
-  const { meta } = useAppData();
+  const { meta, stepById } = useAppData();
   const [run, setRun] = useState<Run | null>(null);
   const [hist, setHist] = useState<Json[]>([]);
   const [log, setLog] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [blocked, setBlocked] = useState<string | null>(null);
   const load = useCallback(() => {
     apiGet<Run>(`/api/runs/${encodeURIComponent(id)}`)
       .then(setRun)
@@ -34,13 +33,9 @@ function Detail({ id }: { id: string }) {
   async function act(path: string, body: Json = {}) {
     try {
       await apiSend("POST", path, body);
-      setBlocked(null);
       load();
     } catch (e) {
-      const text = e instanceof ApiError ? e.message : String(e);
-      // Juez sin validar: 409; se ofrece promoverlo igual, de forma explícita
-      if (e instanceof ApiError && e.status === 409 && run?.judge_gate) setBlocked(text);
-      else setErr(text);
+      setErr(e instanceof ApiError ? e.message : String(e));
     }
   }
   return (
@@ -52,22 +47,22 @@ function Detail({ id }: { id: string }) {
         <h1 className="font-mono text-lg font-bold break-all">{run.id}</h1>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold">{run.step_label}</span>
+          {run.config ? <code className="text-xs">{run.config}</code> : null}
           <LangPill code={run.language} />
           {run.seed != null ? <span>semilla {run.seed}</span> : null}
           <RunStateBadge status={run.status} />
           <span className="text-muted">cola {run.queue}</span>
-          <JudgeBadge gate={run.judge_gate} forced={!!run.judge_override} />
+          <JudgeBadge gate={run.judge_gate} />
         </div>
-        {run.judge_override ? (
-          <Notice tone="warn">
-            Promovido a oficial sin pasar la compuerta del juez ({run.judge_override.at}): {(run.judge_override as Json).gate?.reason}
-          </Notice>
-        ) : null}
+        <p className="text-xs text-muted">
+          Salidas del lanzador: <code>{run.output_dir ?? "—"}</code>
+          {run.allow_dirty ? <span style={{ color: "#c98a12" }}> · lanzada con --allow-dirty (guarda git_diff.patch)</span> : null}
+        </p>
         {run.unvalidated_judges && Object.keys(run.unvalidated_judges).length ? (
           <Notice tone="warn">
             Usó como entrada jueces sin validar (allow_unvalidated_judge):{" "}
             {Object.entries(run.unvalidated_judges)
-              .map(([mt, j]: [string, Json]) => `${mt} ${j.run_id}`)
+              .map(([k, j]: [string, Json]) => `${k} ${j.dir}`)
               .join(", ")}
             . Sus resultados no se pueden leer como juzgados por un juez válido.
           </Notice>
@@ -81,30 +76,12 @@ function Detail({ id }: { id: string }) {
               Cancelar
             </button>
           ) : null}
-          {run.status === "done" && run.model_type ? (
-            <button type="button" onClick={() => act("/api/models/promote", { ckpt_id: run.id })} className="rounded border px-3 py-1 text-sm" style={{ borderColor: "var(--line)" }}>
-              Promover a oficial
-            </button>
+          {run.status === "done" && stepById(run.step)?.route ? (
+            <Link href={`${stepById(run.step)?.route}/`} className="rounded border px-3 py-1 text-sm" style={{ borderColor: "var(--line)" }}>
+              Ver su informe de test
+            </Link>
           ) : null}
         </div>
-        {blocked ? (
-          <Notice tone="warn">
-            <p>{blocked}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => act("/api/models/promote", { ckpt_id: run.id, allow_unvalidated_judge: true })}
-                className="rounded border px-3 py-1 text-sm"
-                style={{ borderColor: "#c0392b", color: "#c0392b" }}
-              >
-                Promover igual, sin validar
-              </button>
-              <button type="button" onClick={() => setBlocked(null)} className="rounded border px-3 py-1 text-sm" style={{ borderColor: "var(--line)" }}>
-                Cancelar
-              </button>
-            </div>
-          </Notice>
-        ) : null}
       </header>
       <section className="card p-4">
         <h2 className="mb-2 font-semibold">Historial</h2>
@@ -117,7 +94,7 @@ function Detail({ id }: { id: string }) {
         </div>
         <div className="card min-w-0 p-4">
           <h2 className="mb-2 font-semibold">Parámetros, entradas y salidas</h2>
-          <pre className="max-h-96 overflow-auto text-xs">{JSON.stringify({ params: run.params, inputs: run.inputs, split_ratios: run.split_ratios, outputs: run.outputs }, null, 1)}</pre>
+          <pre className="max-h-96 overflow-auto text-xs">{JSON.stringify({ params: run.params, inputs: run.inputs, output_dir: run.output_dir, outputs: run.outputs }, null, 1)}</pre>
         </div>
       </section>
       <section className="card min-w-0 p-4">
@@ -136,7 +113,8 @@ function List() {
       <header>
         <h1 className="text-2xl font-bold">Corridas</h1>
         <p className="mt-1 text-muted">
-          Cola en disco (runs/&lt;id&gt;/), con dos colas de a una tarea: GPU para entrenamientos y CPU para generar datos. Sobrevive a recargar la página.
+          Tareas lanzadas desde la app, en disco (runs/&lt;id&gt;/status.json): cada una corre un lanzador del repo en un proceso aparte, de a una por cola. Sobrevive a
+          recargar la página. Las salidas del lanzador quedan en runs/&lt;paso&gt;/&lt;config&gt;/&lt;idioma&gt;/s&lt;semilla&gt;/.
         </p>
       </header>
       {status && !status.worker_alive ? (

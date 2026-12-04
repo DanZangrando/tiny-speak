@@ -110,7 +110,7 @@ function Field({
       {p.help ? <p className="mt-1 text-xs leading-snug text-muted">{p.help}</p> : null}
       <p className="mt-0.5 text-[11px] text-muted">
         Fuente: {p.source}
-        {origin ? ` · valor ${origin === "config" ? "guardado en master_dataset_config.json" : "por defecto"}` : ""}
+        {origin ? ` · valor ${origin === "app" ? "vigente de la app (runs/app_params.json)" : "por defecto"}` : ""}
       </p>
       {warning ? (
         <p className="mt-1 text-xs font-medium" style={{ color: "#c0392b" }}>

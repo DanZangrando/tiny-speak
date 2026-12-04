@@ -18,7 +18,8 @@ from api.states import LANGUAGE_ORDER
 LEXICON = REPO / "data" / "lexicon"
 AUDIOS = REPO / "data" / "audios"
 VOICE_REGISTRY = REPO / "data" / "voices" / "registry.json"
-KINDS = ("words", "pseudowords", "phonemes", "pool_words", "phonemes_pool")
+# Tipos de audio por idioma (data/audios/<lang>/<tipo>/): Piper y MSWC. La lista vive en api/audio_index.py.
+from api.audio_index import KINDS, SLICED  # noqa: E402
 # Tipo de entrada del diccionario → carpeta de su audio y de sus cortes. «pool» son las palabras del
 # pool fuera del vocabulario que refuerzan las clases chicas, sólo para el juez de fonemas
 # (scripts/augment_rare_phonemes.py).
@@ -298,9 +299,12 @@ def phoneme_samples(lang: str, label: str, voice_id: str | None = None, per_voic
 
 
 def audio_path(lang: str, kind: str, file: str) -> Path:
-    """Archivo de audio de Piper; sólo dentro de data/audios/<lang>/<kind>/ y con extensión .wav."""
+    """Archivo de audio entero; sólo dentro de data/audios/<lang>/<kind>/ y con extensión .wav.
+
+    Los cortes de MSWC no son archivos sino tramos de un clip: se piden por sample_id
+    (api/audio_index.wav_bytes), que los recorta como el entrenamiento."""
     _check_lang(lang)
-    if kind not in KINDS:
+    if kind not in KINDS or kind in SLICED:
         raise KeyError(kind)
     base = (AUDIOS / lang / kind).resolve()
     path = (base / file).resolve()
@@ -323,3 +327,31 @@ def word_marks(lang: str, kind: str, file: str) -> list[tuple[float, float, str]
             continue
         out.append((prm["core_start_ms"], prm["core_end_ms"], r["label"]))
     return out
+
+
+# --- reglas por letra (t_rules) -------------------------------------------------
+
+
+def rules(lang: str, split: str | None = None, q: str | None = None, only_repair: bool = False,
+          limit: int = 100, offset: int = 0) -> dict:
+    """data/lexicon/<lang>/letter_rules.json: la regla de cada letra y, por palabra, la lectura
+    por regla contra la pronunciación real (distancia de reparación)."""
+    _check_lang(lang)
+    path = LEXICON / lang / "letter_rules.json"
+    if not path.exists():
+        return {"lang": lang, "exists": False, "path": f"data/lexicon/{lang}/letter_rules.json"}
+    raw = _cached(path, lambda p: json.loads(p.read_text(encoding="utf-8")))
+    letters = [{"letter": k, **v} for k, v in sorted((raw.get("rules") or {}).items())]
+    words = raw.get("words") or []
+    if split:
+        words = [w for w in words if w.get("split") == split]
+    if q:
+        fq = _fold(q.strip())
+        words = [w for w in words if fq in _fold(w.get("word", ""))]
+    if only_repair:
+        words = [w for w in words if w.get("repair_distance")]
+    return {"lang": lang, "exists": True, "path": f"data/lexicon/{lang}/letter_rules.json",
+            "meta": {k: raw.get(k) for k in ("created", "script", "commit", "dirty", "params", "em_refit_vs_original")},
+            "letters": letters, "letters_without_rule": raw.get("letters_without_rule") or [],
+            "summary": raw.get("summary") or {}, "total": len(words), "offset": offset,
+            "words": words[offset:offset + limit]}

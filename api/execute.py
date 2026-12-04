@@ -9,7 +9,7 @@ import sys
 import time
 import traceback
 
-from api import jobs, runs
+from api import jobs, runs, schema
 
 
 def execute(run_id: str) -> dict:
@@ -19,14 +19,23 @@ def execute(run_id: str) -> dict:
         raise KeyError(run_id)
     started = runs.now()
     runs.update(run_id, status="running", started=started, progress=0.0, message="Empezando", pid=None)
+    step = schema.STEPS_BY_ID.get(st["step"])
+    cfg_folder = {"judge": "judges", "centroids": "judges", "eyes": "eyes", "reader": "reader"}.get(step.runner if step else "", "")
+    try:
+        command = jobs.command_for(st)[0]
+    except KeyError:
+        command = None
     prov = {
         **runs.git_info(),
         "params": st["params"], "language": st.get("language"), "seed": st.get("seed"),
-        "split_ratios": st.get("split_ratios"), "split_seed": 42 if st.get("kind") == "train" else None,
-        "dataset_hash": runs.dataset_hash(),
-        "input_runs": st.get("inputs") or {},
+        "config": st.get("config"), "config_file": f"configs/{cfg_folder}/{st.get('config')}.json" if cfg_folder else None,
+        "config_sha256_16": runs.config_hash(cfg_folder, st.get("config") or "") if cfg_folder else None,
+        "command": command, "output_dir": st.get("output_dir"),
+        "input_dirs": st.get("inputs") or {},
         # Jueces usados sin pasar la compuerta (allow_unvalidated_judge explícito al crear la corrida)
         "unvalidated_judges": st.get("unvalidated_judges") or {},
+        # Árbol de git con cambios permitido explícitamente: el lanzador guarda git_diff.patch
+        "allow_dirty": bool(st.get("allow_dirty")),
         "versions": runs.versions(), "started": started, "finished": None,
     }
     runs.write_json(d / "provenance.json", prov)

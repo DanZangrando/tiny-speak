@@ -13,7 +13,7 @@ export const SECTIONS: Section[] = [
     label: "Método",
     color: "var(--lexicon)",
     items: [
-      { href: "/metodo/", label: "Proceso y jueces" },
+      { href: "/metodo/", label: "Modelo y pasos" },
       { href: "/metodo/pipeline/", label: "Grafo del pipeline" },
     ],
   },
@@ -25,6 +25,7 @@ export const SECTIONS: Section[] = [
     items: [
       { href: "/datos/", label: "Resumen" },
       { href: "/datos/letras/", label: "Letras" },
+      { href: "/datos/reglas/", label: "Reglas por letra" },
       { href: "/datos/audio/", label: "Audio" },
       { href: "/datos/diccionario/", label: "Diccionario y voces" },
       { href: "/datos/fonemas/", label: "Fonemas" },
@@ -37,15 +38,14 @@ export const SECTIONS: Section[] = [
     label: "Entrenamiento",
     color: "var(--ink)",
     items: [
-      { href: "/entrenamiento/", label: "Etapas" },
-      { href: "/entrenamiento/ojo/", label: "1 · Ojo" },
-      { href: "/entrenamiento/juez-fonemas/", label: "2 · Juez 1" },
-      { href: "/entrenamiento/juez-palabras/", label: "3 · Juez 2" },
-      { href: "/entrenamiento/speller/", label: "4 · Speller" },
-      { href: "/entrenamiento/lector/", label: "5 · Lector" },
-      { href: "/entrenamiento/recorrido/", label: "Recorrido" },
+      { href: "/entrenamiento/", label: "Pasos" },
+      { href: "/entrenamiento/juez-fonemas/", label: "1 · Juez de fonemas" },
+      { href: "/entrenamiento/juez-palabras/", label: "1 · Juez de palabras" },
+      { href: "/entrenamiento/compuerta/", label: "1 · Compuerta" },
+      { href: "/entrenamiento/centroides/", label: "1 · Centroides" },
+      { href: "/entrenamiento/ojo/", label: "2 · TinyEyes" },
+      { href: "/entrenamiento/lector/", label: "3 · TinyReader" },
       { href: "/entrenamiento/corridas/", label: "Corridas" },
-      { href: "/entrenamiento/particion/", label: "Partición" },
     ],
   },
   {
@@ -55,7 +55,7 @@ export const SECTIONS: Section[] = [
     color: "var(--fg)",
     items: [
       { href: "/resultados/", label: "Entre idiomas" },
-      { href: "/resultados/modelos/", label: "Modelos" },
+      { href: "/resultados/modelos/", label: "Informes de test" },
     ],
   },
   { key: "plan", href: "/plan/", label: "Plan", color: "var(--fg)", items: [] },

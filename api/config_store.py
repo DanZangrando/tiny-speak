@@ -1,76 +1,64 @@
-"""Lectura y escritura de parámetros en data/master_dataset_config.json.
+"""Valores vigentes de la app: qué configuración se propone por defecto en cada paso.
 
-Es el mismo archivo que usa Streamlit: la app nueva y la vieja ven los mismos
-valores vigentes mientras conviven.
+Viven en `runs/app_params.json` (estado local de la app, no versionado), con una
+clave por paso. No es ciencia: los parámetros de entrenamiento están en las
+configuraciones versionadas (configs/), que la app no escribe. `TINYSPEAK_RUNS_DIR`
+cambia la carpeta (tests).
 """
 from __future__ import annotations
 
 import json
 import os
 import tempfile
+from pathlib import Path
 from typing import Any
 
 from api import schema
-from api.paths import master_config_path
+from api.paths import runs_dir
+
+LANGUAGES = ["es", "fr", "en"]
+
+
+def _path() -> Path:
+    return runs_dir() / "app_params.json"
 
 
 def load() -> dict:
-    p = master_config_path()
+    p = _path()
     if not p.exists():
         return {}
-    with p.open("r", encoding="utf-8") as fh:
-        return json.load(fh)
+    try:
+        with p.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except ValueError:
+        return {}
+    return data if isinstance(data, dict) else {}
 
 
 def save(cfg: dict) -> None:
-    p = master_config_path()
+    p = _path()
     fd, tmp = tempfile.mkstemp(dir=p.parent, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump(cfg, fh, indent=4, ensure_ascii=False)
+        json.dump(cfg, fh, indent=2, ensure_ascii=False)
     os.replace(tmp, p)
 
 
-def _get(cfg: dict, path: str) -> Any:
-    cur: Any = cfg
-    for part in path.split("."):
-        if not isinstance(cur, dict) or part not in cur:
-            return None
-        cur = cur[part]
-    return cur
-
-
-def _set(cfg: dict, path: str, value: Any) -> None:
-    parts = path.split(".")
-    cur = cfg
-    for part in parts[:-1]:
-        cur = cur.setdefault(part, {})
-    cur[parts[-1]] = value
-
-
 def current_values(step_id: str, cfg: dict | None = None) -> dict:
-    """Valores vigentes de un paso, con su origen y avisos de rango.
-
-    Un valor guardado fuera del rango del esquema no se corrige: se muestra
-    con un aviso (ej. volumen 1.7 > 1.5, problema 5 de MIGRACION.md).
-    """
+    """Valores vigentes de un paso, con su origen y avisos (p. ej. una config que ya no existe)."""
     cfg = load() if cfg is None else cfg
     step = schema.STEPS_BY_ID[step_id]
+    stored = cfg.get(step_id) if isinstance(cfg.get(step_id), dict) else {}
     values: dict[str, Any] = {}
     origin: dict[str, str] = {}
     for p in step.params:
-        if p.type == "derived" or p.config_path is None:
+        if p.type == "derived":
             continue
-        if isinstance(p.config_path, list):
-            raw = [_get(cfg, cp) for cp in p.config_path]
-            v = raw if all(x is not None for x in raw) else None
+        if p.key in stored:
+            values[p.key] = stored[p.key]
+            origin[p.key] = "app"
         else:
-            v = _get(cfg, p.config_path)
-        if v is None:
             values[p.key] = p.default
             origin[p.key] = "default"
-        else:
-            values[p.key] = v
-            origin[p.key] = "config"
     _, errors = schema.validate(step_id, values)
     return {"step": step_id, "values": values, "origin": origin, "warnings": errors}
 
@@ -80,24 +68,10 @@ def put_values(step_id: str, values: dict) -> dict:
     if errors:
         raise ValueError(errors)
     cfg = load()
-    step = schema.STEPS_BY_ID[step_id]
-    for p in step.params:
-        if p.key not in clean or p.config_path is None:
-            continue
-        if isinstance(p.config_path, list):
-            for cp, x in zip(p.config_path, clean[p.key]):
-                _set(cfg, cp, x)
-        else:
-            _set(cfg, p.config_path, clean[p.key])
+    cfg[step_id] = clean
     save(cfg)
     return current_values(step_id, cfg)
 
 
-def split_ratios(cfg: dict | None = None) -> dict:
-    cfg = load() if cfg is None else cfg
-    return _get(cfg, "experiment_config.split_ratios") or {}
-
-
 def languages(cfg: dict | None = None) -> list[str]:
-    cfg = load() if cfg is None else cfg
-    return _get(cfg, "experiment_config.languages") or ["es", "en", "fr"]
+    return list(LANGUAGES)

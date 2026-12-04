@@ -1,11 +1,13 @@
 """Esquema declarativo de pasos y parámetros: única fuente de verdad.
 
 La interfaz se dibuja desde `GET /api/steps`; los rangos y textos no se repiten
-en el front end. Rangos tomados de las páginas Streamlit (`pages/00`–`07`) y
-de `pipeline.yaml`; el valor por defecto es el que usa Streamlit cuando la
-configuración está vacía. El valor vigente vive en
-`data/master_dataset_config.json` (`config_path`), el mismo archivo que usa
-Streamlit, y se lee con `GET /api/params`.
+en el front end. Cada paso apunta a un nodo de `pipeline.yaml` (`node_id`) y a
+los nodos que cubre (`nodes`); un test falla si alguno no existe en el grafo.
+
+Los pasos que entrenan no tienen hiperparámetros sueltos: eligen una
+configuración versionada (`configs/<paso>/<nombre>.json`) y la pasan por nombre
+al lanzador del repo (`scripts/run_judge.py`, `scripts/build_centroids.py`,
+`scripts/run_step.py`). Los valores de cada configuración se leen de su archivo.
 """
 from __future__ import annotations
 
@@ -29,7 +31,7 @@ class Param:
     choices: list[str] | str | None = None  # lista fija o nombre de proveedor dinámico
     help: str = ""
     source: str = ""
-    config_path: str | list[str] | None = None  # ruta con puntos; lista para rangos guardados en 2 claves
+    config_path: str | list[str] | None = None  # clave en runs/app_params.json (valor vigente de la app)
     section: str = "entrenamiento"  # entrenamiento | arquitectura | aumentación | experimento
     scale: str = "linear"  # linear | log
     unit: str = ""
@@ -42,193 +44,131 @@ class Step:
     label: str
     group: str
     route: str
-    kind: str  # config | generate | train | eval
+    kind: str  # view (se mira, no se corre desde la app) | train (tarea larga en la cola)
     long: bool = False
     queue: str | None = None  # gpu | cpu
     depends_on: list[str] = field(default_factory=list)
     nodes: list[str] = field(default_factory=list)  # otros nodos de pipeline.yaml que cubre
     params: list[Param] = field(default_factory=list)
-    model_type: str | None = None  # carpeta de data/checkpoints y clave de modelos
-    primary_metric: str | None = None  # métrica de validación que se resume
-    metric_scale: float = 1.0  # 100 si la métrica se registra en %, 1 si en fracción
+    model_type: str | None = None  # qué produce la corrida (clave de /api/reports y de la cola)
+    primary_metric: str | None = None  # métrica de test que se resume (test_report.json)
+    metric_scale: float = 1.0  # 1: la métrica se guarda como fracción
     description: str = ""
     implemented: bool = True
     constraints: list[dict] = field(default_factory=list)
+    runner: str | None = None  # judge | centroids | eyes | reader (api/jobs.command_for)
+    command: str = ""  # cómo se corre a mano, para mostrarlo (sin rutas de esta PC)
+    outputs: str = ""  # dónde quedan las salidas
+
+
+def _config_param(key: str, label: str, default: Any, provider: str, help: str, multi: bool = False) -> Param:
+    return Param(key, label, "multichoice" if multi else "choice", default, choices=provider, help=help,
+                 source=f"{provider.split(':')[0]}/{provider.split(':')[1]}/*.json (versionadas)",
+                 config_path=key, section="experimento")
 
 
 # ---------------------------------------------------------------------------
-# Bloques comunes
-# ---------------------------------------------------------------------------
-
-
-def _training_params(model_key: str, page: str, epochs: int, batch: int, lr: float) -> list[Param]:
-    src = f"{page} (rango y valor por defecto)"
-    tp = f"training_params.{model_key}"
-    return [
-        Param("epochs", "Épocas", "int", epochs, 1, 1000, 1, source=src, config_path=f"{tp}.epochs",
-              help="Se entrenan todas: no hay early stopping. El checkpoint que queda es el de menor val_loss."),
-        Param("batch_size", "Tamaño de lote", "int", batch, 1, 128, 1, source=src, config_path=f"{tp}.batch_size"),
-        Param("lr", "Tasa de aprendizaje", "float", lr, 1e-5, 1e-1, None, source=src, config_path=f"{tp}.lr", scale="log"),
-    ]
-
-
-def _ears_arch(model_key: str, page: str) -> list[Param]:
-    src = f"{page}, pestaña Arquitectura"
-    ap = f"architectures.{model_key}"
-    return [
-        Param("hidden_dim", "Dimensión oculta", "int", 256, 32, 1024, 32, source=src, config_path=f"{ap}.hidden_dim", section="arquitectura",
-              help="Dimensión del embedding auditivo. TinySpeller necesita que coincida con su output_dim."),
-        Param("num_conv_layers", "Capas convolucionales", "int", 3, 1, 10, 1, source=src, config_path=f"{ap}.num_conv_layers", section="arquitectura"),
-        Param("num_transformer_layers", "Capas Transformer", "int", 2, 1, 10, 1, source=src, config_path=f"{ap}.num_transformer_layers", section="arquitectura"),
-        Param("nhead", "Cabezas de atención", "int", 4, 1, 16, 1, source=src, config_path=f"{ap}.nhead", section="arquitectura"),
-    ]
-
-
-def _reader_params(model_key: str, page: str, epochs: int) -> list[Param]:
-    src = f"{page} (rango y valor por defecto)"
-    tp = f"training_params.{model_key}"
-    ap = f"architectures.{model_key}"
-    arch_src = f"{page}, pestaña Arquitectura"
-    return _training_params(model_key, page, epochs, 16, 1e-3) + [
-        Param("w_mse", "Peso estructural (MSE)", "float", 1.0, 0.0, 2.0, 0.1, source=src, config_path=f"{tp}.w_mse",
-              help="Peso de la MSE contra el centroide del juez (del fonema para el speller, de la palabra para el lector)."),
-        Param("w_perceptual", "Peso categórico (entropía cruzada)", "float", 0.5, 0.0, 2.0, 0.1, source=src, config_path=f"{tp}.w_perceptual",
-              help="Peso de la entropía cruzada del clasificador del juez aplicado a lo imaginado."),
-        Param("hidden_dim", "Dimensión oculta", "int", 256, 64, 2048, 64, source=arch_src, config_path=f"{ap}.hidden_dim", section="arquitectura"),
-        Param("output_dim", "Dimensión de salida", "derived", None, source="training/reader_module.py", section="arquitectura",
-              help="No se elige: TinyReaderLightning la toma del hidden_dim de TinyEars. El campo de Streamlit no llegaba al modelo."),
-        Param("num_layers", "Capas", "int", 2, 1, 10, 1, source=arch_src, config_path=f"{ap}.num_layers", section="arquitectura"),
-    ]
-
-
-# ---------------------------------------------------------------------------
-# Pasos, en el orden del proceso: de lo sensorial a lo léxico
+# Pasos, en el orden del método (paper/paper.html §3): datos, jueces, TinyEyes, TinyReader
 # ---------------------------------------------------------------------------
 
 STEPS: list[Step] = [
     Step(
-        id="experiment", node_id="p_split", label="Diccionario y partición (código actual)", group="experimento", route="/entrenamiento/particion",
-        kind="config", nodes=["in_dic", "in_inv"],
-        description="Lo que usa hoy el código: un diccionario traducido entre idiomas y una partición train/val/test dentro de cada clase. "
-                    "El plan lo reemplaza por un vocabulario equiparado por idioma y partición por palabras (PLAN_IPA.md, F1d).",
-        params=[
-            Param("base_dictionary", "Diccionario base", "choice", "animales", choices="dictionaries",
-                  source="pages/00 (selector de diccionario)", config_path="experiment_config.base_dictionary", section="experimento",
-                  help="Mismo diccionario en es, fr y en. La app avisa si no tiene igual cantidad de palabras."),
-            Param("split_train", "Entrenamiento", "float", 0.70, 0.10, 0.90, 0.05, source="pages/00 (10–90 %)",
-                  config_path="experiment_config.split_ratios.train", section="experimento", unit="fracción"),
-            Param("split_val", "Validación", "float", 0.15, 0.05, 0.45, 0.05, source="pages/00 (5–45 %)",
-                  config_path="experiment_config.split_ratios.val", section="experimento", unit="fracción"),
-            Param("split_test", "Test", "float", 0.15, 0.05, 0.45, 0.05, source="pages/00 (5–45 %)",
-                  config_path="experiment_config.split_ratios.test", section="experimento", unit="fracción"),
-        ],
-        constraints=[{"type": "sum", "keys": ["split_train", "split_val", "split_test"], "value": 1.0,
-                      "message": "La partición tiene que sumar 1."}],
+        id="rules", node_id="t_rules", label="Reglas por letra", group="datos", route="/datos/reglas", kind="view",
+        nodes=["d_rules", "t_opacity", "d_opacity"],
+        description="El sonido que cada letra tiene por regla (el trozo más frecuente en las 800 palabras de train) y, por palabra, "
+                    "la lectura por regla contra la pronunciación real: la distancia de reparación que TinyReader tiene que resolver.",
+        command="scripts/build_letter_rules.py", outputs="data/lexicon/<lang>/letter_rules.json",
     ),
     Step(
-        id="generate_audio", node_id="p_tts_words", label="Audio del código actual: gTTS (a reemplazar por Piper)", group="datos", route="/datos/audio",
-        kind="generate", long=True, queue="cpu", nodes=["p_tts_phon", "d_audio_w", "d_audio_ph"],
-        description="Lo que hace hoy el código: gTTS (una voz por idioma, por la red) lee las palabras del diccionario y las unidades del inventario, "
-                    "que son grafemas y no fonemas IPA (probablemente dice el nombre de la letra). Decidido reemplazarlo por Piper multivoz "
-                    "(PLAN_IPA.md §1, decisión 5). Borra data/audios/ antes de generar.",
-        params=[
-            Param("num_variaciones", "Variaciones por palabra", "int", 5, 1, 15, 1, source="pages/00, Aumentación de audio",
-                  config_path="configuracion_audio.num_variaciones", section="aumentación"),
-            Param("pitch", "Tono", "range", [0.8, 1.3], 0.5, 2.0, 0.01, source="pages/00, Aumentación de audio",
-                  config_path="configuracion_audio.rangos.pitch", section="aumentación", unit="factor"),
-            Param("speed", "Velocidad", "range", [0.7, 1.4], 0.5, 2.0, 0.01, source="pages/00, Aumentación de audio",
-                  config_path="configuracion_audio.rangos.speed", section="aumentación", unit="factor"),
-            Param("volume", "Volumen", "range", [0.8, 1.2], 0.5, 1.5, 0.01, source="pages/00, Aumentación de audio",
-                  config_path="configuracion_audio.rangos.volume", section="aumentación", unit="factor"),
-        ],
+        id="audio", node_id="p_mswc_fetch", label="Audio: Piper y MSWC", group="datos", route="/datos/audio", kind="view",
+        nodes=["in_mswc", "d_mswc_w", "p_mswc_align", "d_mswc_ph", "p_equate", "d_equate",
+               "t_voices", "d_voices", "p_piper_words", "d_audio_piper_w", "p_piper_phon", "d_audio_piper_ph"],
+        description="Palabras y fonemas hablados con que se entrenan los jueces: Piper (4 voces por idioma, 2 de test) y clips de MSWC "
+                    "(miles de hablantes, con rol train/val/test por hablante). Los fonemas de MSWC son cortes por alineación forzada.",
+        command="scripts/generate_audio_piper.py · scripts/fetch_mswc.py · scripts/align_mswc_phonemes.py",
+        outputs="data/audios/<lang>/<tipo>/index.tsv",
     ),
     Step(
-        id="render_graphemes", node_id="p_render", label="Letras del código actual: fuentes del sistema", group="datos", route="/datos/letras",
-        kind="generate", long=True, queue="cpu", nodes=["d_img", "in_fonts"],
-        description="Lo que hace hoy el código: renderiza cada grafema del inventario (letras y dígrafos) con fuentes del sistema, rotación y ruido. "
-                    "El plan pasa a letras de Google Fonts partidas por familia, con manuscrito sólo en test (PLAN_DATOS.md §1). Borra data/visual/ antes de generar.",
-        params=[
-            Param("fonts", "Fuentes tipográficas", "multichoice", ["DejaVu Sans"], choices="fonts", source="pages/00 · utils/visual.SYSTEM_FONTS",
-                  config_path="visual_dataset.image_params.fonts", section="aumentación"),
-            Param("variations_per_letter", "Variaciones por grafema", "int", 10, 1, 50, 1, source="pages/00, Aumentación visual",
-                  config_path="visual_dataset.image_params.variations_per_letter", section="aumentación"),
-            Param("font_size", "Tamaño de fuente", "range", [24, 40], 10, 60, 1, source="pages/00, Aumentación visual",
-                  config_path=["visual_dataset.image_params.font_size_min", "visual_dataset.image_params.font_size_max"], section="aumentación", unit="px"),
-            Param("rotation_range", "Rotación máxima", "int", 15, 0, 90, 1, source="pages/00, Aumentación visual",
-                  config_path="visual_dataset.image_params.rotation_range", section="aumentación", unit="°"),
-            Param("noise_level", "Ruido máximo", "float", 0.1, 0.0, 1.0, 0.01, source="pages/00, Aumentación visual",
-                  config_path="visual_dataset.image_params.noise_level", section="aumentación"),
-        ],
+        id="letters", node_id="p_render", label="Letras sueltas", group="datos", route="/datos/letras", kind="view",
+        nodes=["in_fonts", "d_img"],
+        description="Imágenes de letras sueltas en minúscula, con 12 diseños de fuente: 8 de train, 2 de val y 2 de test, nunca vistos.",
+        command="scripts/render_letters.py", outputs="data/visual/letters/index.tsv + manifest.json",
     ),
     Step(
-        id="train_eyes", node_id="t_eyes", label="TinyEyes · el ojo", group="via-visual", route="/entrenamiento/ojo",
-        kind="train", long=True, queue="gpu", model_type="tiny_eyes", primary_metric="val_top1", metric_scale=100.0,
-        nodes=["d_eyes"],
-        description="Imagen de una letra → identidad de la letra. Experto visual: se entrena primero y se congela. Hoy sus clases son los grafemas del inventario (incluye dígrafos).",
-        params=_training_params("tiny_eyes", "pages/05", 50, 32, 1e-3) + [
-            Param("hidden_dim", "Dimensión oculta", "int", 512, 64, 2048, 64, source="pages/05, pestaña Arquitectura",
-                  config_path="architectures.tiny_eyes.hidden_dim", section="arquitectura"),
-        ],
+        id="train_ears_phonemes", node_id="t_ears_ph", label="TinyEars-Fonemas · juez de fonemas", group="via-auditiva",
+        route="/entrenamiento/juez-fonemas", kind="train", long=True, queue="gpu", model_type="judge_phonemes",
+        primary_metric="kappa", nodes=["d_ears_ph"], runner="judge",
+        description="Espectrograma mel de un fonema → fonema. Juez congelado del paso 1: representa lo que el niño ya sabe de oído. "
+                    "Se evalúa una vez en test, con voces de Piper y hablantes de MSWC que nunca escuchó.",
+        params=[_config_param("config", "Configuración", "phonemes_eq3", "configs:judges:phonemes",
+                              "configs/judges/*.json con judge = phonemes. El lanzador no pisa una corrida existente.")],
+        command="scripts/run_judge.py <config> --langs <lang> --seeds <semilla>",
+        outputs="runs/judges/<config>/<lang>/s<semilla>/ (copia en experiments/judges/…)",
     ),
     Step(
-        id="train_ears_phonemes", node_id="t_ears_ph", label="TinyEars-fonemas · juez 1", group="via-auditiva", route="/entrenamiento/juez-fonemas",
-        kind="train", long=True, queue="gpu", model_type="tiny_ears_phonemes", primary_metric="val_top1", metric_scale=100.0,
-        nodes=["d_ears_ph", "t_bank_ph"],
-        description="Espectrograma mel de un fonema → fonema. Se entrena con los cortes de Piper (fonemas IPA de palabras de train, más el pool "
-                    "para las clases chicas) y se congela: juzga los fonemas que imagina TinySpeller, y su espacio oculto es donde viven esos fonemas "
-                    "imaginados. Se evalúa una vez en test, con 2 voces que nunca escuchó: pasa si κ ≥ 0,8 (judge_gate.json).",
-        params=_training_params("tiny_ears_phonemes", "pages/03", 50, 16, 1e-3) + _ears_arch("tiny_ears_phonemes", "pages/03"),
+        id="train_ears_words", node_id="t_ears_w", label="TinyEars-Palabras · juez de palabras", group="via-auditiva",
+        route="/entrenamiento/juez-palabras", kind="train", long=True, queue="gpu", model_type="judge_words",
+        primary_metric="accuracy", nodes=["d_ears_w"], runner="judge",
+        description="Espectrograma mel de una palabra hablada → una de las 1200 palabras del vocabulario. Juez congelado del paso 1: "
+                    "conoce de oído también las 200 palabras de test que TinyReader nunca leyó.",
+        params=[_config_param("config", "Configuración", "words_eq3", "configs:judges:words",
+                              "configs/judges/*.json con judge = words. El lanzador no pisa una corrida existente.")],
+        command="scripts/run_judge.py <config> --langs <lang> --seeds <semilla>",
+        outputs="runs/judges/<config>/<lang>/s<semilla>/ (copia en experiments/judges/…)",
     ),
     Step(
-        id="train_ears_words", node_id="t_ears_w", label="TinyEars-palabras · juez 2", group="via-auditiva", route="/entrenamiento/juez-palabras",
-        kind="train", long=True, queue="gpu", model_type="tiny_ears_words", primary_metric="val_top1", metric_scale=100.0,
-        nodes=["d_ears_w", "t_bank_w"],
-        description="Espectrograma mel de una palabra hablada → palabra. Se entrena con el audio de Piper y se congela: juzga la imagen auditiva "
-                    "de la palabra que arma TinyReader. Conoce las 1200 palabras, porque el niño ya conoce la palabra hablada. Se evalúa una vez en test, "
-                    "con 2 voces que nunca escuchó: pasa con exactitud ≥ 90 % (judge_gate.json).",
-        params=_training_params("tiny_ears_words", "pages/04", 50, 16, 1e-3) + _ears_arch("tiny_ears_words", "pages/04"),
+        id="gate", node_id="t_gate", label="Compuerta de los jueces", group="via-auditiva", route="/entrenamiento/compuerta",
+        kind="view", depends_on=["train_ears_phonemes", "train_ears_words"],
+        description="Ningún paso siguiente debería usar un juez que no pasó su compuerta (judge_gate.json). La app no decide umbrales: "
+                    "lee el veredicto que escribe training/judge_gate.py y, si se usa un juez sin pasarla, lo deja en la procedencia.",
+        outputs="judge_gate.json junto a cada juez",
     ),
     Step(
-        id="train_speller", node_id="t_speller", label="TinySpeller · G2P", group="lectura", route="/entrenamiento/speller",
-        kind="train", long=True, queue="gpu", model_type="tiny_speller", primary_metric="val_phoneme_acc", metric_scale=1.0,
-        depends_on=["train_eyes", "train_ears_phonemes"], nodes=["d_speller"],
-        description="Cada letra pasa por TinyEyes congelado y el speller la proyecta al espacio oculto del juez 1: un fonema imaginado por letra. "
-                    "Se aprende a que el juez 1 reconozca el fonema correcto. Hoy el blanco es un fonema fijo por grafema; el plan lo cambia por el fonema que la letra tiene en esa palabra.",
-        params=_reader_params("tiny_speller", "pages/06", 50),
+        id="centroids", node_id="t_centroids", label="Imágenes auditivas de referencia (centroides)", group="via-auditiva",
+        route="/entrenamiento/centroides", kind="train", long=True, queue="gpu", model_type="centroids",
+        primary_metric="nearest_centroid_test_accuracy", nodes=["d_banks"], runner="centroids",
+        depends_on=["train_ears_phonemes", "train_ears_words"],
+        description="La imagen auditiva de cada clase: el centroide de sus ejemplos de train en la última capa del juez. "
+                    "Son el blanco de TinyEyes (fonemas) y de TinyReader (palabras).",
+        params=[_config_param("config", "Juez", "phonemes_eq3", "configs:judges",
+                              "Configuración del juez cuya carpeta runs/judges/<config>/<lang>/s<semilla> ya tiene best_model.ckpt.")],
+        command="scripts/build_centroids.py runs/judges/<config>/<lang>/s<semilla>",
+        outputs="centroids.pt y centroids.json junto al juez",
     ),
     Step(
-        id="train_reader", node_id="t_reader", label="TinyReader · P2W", group="lectura", route="/entrenamiento/lector",
-        kind="train", long=True, queue="gpu", model_type="tiny_reader", primary_metric="val_word_acc", metric_scale=1.0,
-        depends_on=["train_speller", "train_eyes", "train_ears_words"], nodes=["t_concat", "d_seq", "d_reader", "t_lex", "d_lex"],
-        description="Recibe la serie de fonemas imaginados (speller congelado) y la integra con una BiLSTM en una imagen auditiva de la palabra, "
-                    "en el espacio oculto del juez 2. La lectura acierta si el juez 2 reconoce la palabra.",
-        params=_reader_params("tiny_reader", "pages/07", 100),
+        id="train_eyes", node_id="t_eyes", label="TinyEyes · imagen de una letra → sonido imaginado por regla", group="via-visual",
+        route="/entrenamiento/ojo", kind="train", long=True, queue="gpu", model_type="eyes", primary_metric="letter_accuracy",
+        nodes=["d_eyes", "d_img", "d_rules"], runner="eyes", depends_on=["centroids"],
+        description="Recibe la imagen de una letra suelta y produce, en el espacio del juez de fonemas, el sonido que la letra tiene por regla "
+                    "(una letra muda por regla da silencio; «x» da dos sonidos). Acierta si el juez congelado reconoce cada fonema y la cantidad.",
+        params=[_config_param("config", "Configuración", "rule", "configs:eyes",
+                              "configs/eyes/*.json. phoneme_judge dice qué juez (y qué centroides) usa.")],
+        command="scripts/run_step.py eyes <config> --langs <lang> --seeds <semilla>",
+        outputs="runs/eyes/<config>/<lang>/s<semilla>/ (checkpoint, imagined.pt, test_report.json)",
     ),
     Step(
-        id="read", node_id="t_concat", label="Recorrido de una palabra", group="lectura", route="/entrenamiento/recorrido",
-        kind="eval", nodes=["t_preview"],
-        description="Una palabra escrita, paso a paso, con el código actual: segmentación en grafemas, una imagen por grafema, TinyEyes, fonemas imaginados (TinySpeller) "
-                    "e imagen auditiva de la palabra juzgada por el juez 2.",
+        id="train_reader", node_id="t_reader", label="TinyReader · serie de sonidos imaginados → palabra", group="lectura",
+        route="/entrenamiento/lector", kind="train", long=True, queue="gpu", model_type="reader", primary_metric="judge_acc",
+        nodes=["d_reader"], runner="reader", depends_on=["train_eyes", "centroids"],
+        description="Lee la serie de sonidos imaginados de las letras de una palabra escrita y devuelve una sola imagen auditiva, la de la palabra, "
+                    "en el espacio del juez de palabras. La medida central es la lectura de las 200 palabras de test, que nunca leyó.",
+        params=[_config_param("configs", "Condiciones", ["lectura"], "configs:reader",
+                              "Una corrida por condición × idioma × semilla. input = lectura | regla | oraculo; target = juez | azar.", multi=True)],
+        command="scripts/run_step.py reader <config…> --langs <lang> --seeds <semilla>",
+        outputs="runs/reader/<config>/<lang>/s<semilla>/test_report.json (por palabra)",
     ),
     Step(
         id="transparency", node_id="t_transp", label="Comparación entre idiomas", group="resultados", route="/resultados",
-        kind="eval", implemented=False, nodes=["t_opacity", "d_opacity", "d_transp"],
-        description="Media y dispersión entre semillas por idioma y etapa, al lado de la opacidad medida. Sin p-valores.",
+        kind="view", implemented=False, nodes=["d_transp", "t_opacity", "d_opacity"],
+        description="Media y dispersión entre semillas por idioma y condición, al lado de la opacidad medida. Sin p-valores. "
+                    "El efecto ortográfico (lectura − oráculo entre idiomas) está planificado.",
     ),
 ]
 
 STEPS_BY_ID = {s.id: s for s in STEPS}
 MODEL_TYPES = {s.model_type: s for s in STEPS if s.model_type}
-
-# Qué corrida de entrada usa cada entrenamiento, y con qué argumento del runner
-STEP_INPUTS: dict[str, dict[str, str]] = {
-    "train_speller": {"tiny_eyes": "recognizer", "tiny_ears_phonemes": "listener"},
-    "train_reader": {"tiny_speller": "speller", "tiny_eyes": "recognizer", "tiny_ears_words": "listener"},
-}
-
-# Los jueces (TinyEars-fonemas y TinyEars-palabras): sólo se promueven o se usan
-# como entrada si su corrida pasó la compuerta (judge_gate.json, la escribe training/).
-JUDGE_MODEL_TYPES: tuple[str, ...] = ("tiny_ears_phonemes", "tiny_ears_words")
+# Pasos cuyas corridas dependen de jueces: la compuerta se comprueba al crear la corrida.
+JUDGE_MODEL_TYPES: tuple[str, ...] = ("judge_phonemes", "judge_words")
 
 
 # ---------------------------------------------------------------------------
@@ -237,14 +177,12 @@ JUDGE_MODEL_TYPES: tuple[str, ...] = ("tiny_ears_phonemes", "tiny_ears_words")
 
 
 def resolve_choices(name: str) -> list[str]:
-    if name == "dictionaries":
-        from utils.vocabulary import get_nombres_diccionarios
+    """`configs:<paso>[:<juez>]` → nombres de configs/<paso>/*.json."""
+    parts = name.split(":")
+    if parts[0] == "configs" and len(parts) >= 2:
+        from api import configs
 
-        return list(get_nombres_diccionarios())
-    if name == "fonts":
-        from utils.visual import SYSTEM_FONTS
-
-        return list(SYSTEM_FONTS.keys())
+        return configs.names(parts[1], parts[2] if len(parts) > 2 else None)
     return []
 
 
@@ -261,8 +199,6 @@ def param_dict(p: Param) -> dict:
 def step_dict(s: Step) -> dict:
     d = asdict(s)
     d["params"] = [param_dict(p) for p in s.params]
-    d["inputs"] = [{"model_type": mt, "step": MODEL_TYPES[mt].id, "label": MODEL_TYPES[mt].label}
-                   for mt in STEP_INPUTS.get(s.id, {})]
     return d
 
 

@@ -143,22 +143,6 @@ def test_documentos_de_tesis_y_fonemas(lex):
     assert lex.get("/api/docs/no_existe").status_code == 404
 
 
-def test_gtts_no_borra_el_audio_de_piper(tmp_path, monkeypatch):
-    from api import jobs
-
-    idx = tmp_path / "audios" / "es" / "words" / "index.tsv"
-    idx.parent.mkdir(parents=True)
-    idx.write_text("x\n")
-    monkeypatch.setattr(jobs, "DATA", tmp_path)
-
-    class Ctx:
-        params = {"pitch": [1, 1], "speed": [1, 1], "volume": [1, 1], "num_variaciones": 1}
-
-    with pytest.raises(RuntimeError, match="Piper"):
-        jobs.generate_audio(Ctx())
-    assert idx.exists()
-
-
 def test_palabras_del_pool_y_sus_cortes_van_aparte(lex, tmp_path):
     from api import lexicon
 
@@ -192,3 +176,118 @@ def test_palabras_del_pool_y_sus_cortes_van_aparte(lex, tmp_path):
     assert lex.get("/api/audio/piper", params={"lang": "fr", "kind": "phonemes_pool", "file": c}).status_code == 200
     # el vocabulario no cambia: la palabra del pool no aparece entre las palabras
     assert "chose" not in [w["spelling"] for w in lex.get("/api/lexicon/fr").json()["rows"]]
+
+
+# ---------------------------------------------------------------------------
+# MSWC: palabras (clips enteros) y fonemas (tramos de un clip, recortados como al entrenar)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture()
+def mswc(lex, tmp_path):
+    from api import audio_index
+
+    au = tmp_path / "audios" / "fr"
+    words, cuts = [], []
+    for i, (spk, role) in enumerate((("aa11", "train"), ("bb22", "test"), ("cc33", "val"))):
+        f = f"w_0001/mswc_{i}.wav"
+        _wav(au / "mswc_words" / f, 400)
+        words.append({"sample_id": f[:-4], "unit_id": "w_0001", "label": "chat", "voice": "mswc", "speaker": spk,
+                      "voice_id": f"mswc:{spk}", "split": role, "voice_role": role, "params": _p(gender="MALE"),
+                      "sr": 16000, "dur_ms": 400, "file": f, "run_id": "r"})
+        for pos, (lab, a, b) in enumerate((("ʃ", 60, 160), ("a", 200, 220))):
+            cuts.append({"sample_id": f"ph_0{pos}/w_0001__mswc_{i}__0{pos}", "unit_id": f"ph_0{pos}", "label": lab, "voice": "mswc",
+                         "speaker": spk, "voice_id": f"mswc:{spk}", "split": role, "voice_role": role,
+                         "params": _p(per=0.2, pos=pos, word_id="w_0001"), "start_ms": f"{a:.2f}", "end_ms": f"{b:.2f}",
+                         "source_sample": f"w_0001/mswc_{i}", "sr": 16000, "dur_ms": b - a, "file": f"../mswc_words/{f}", "run_id": "r"})
+    _tsv(au / "mswc_words" / "index.tsv", INDEX_COLS, words)
+    cuts.sort(key=lambda r: r["unit_id"])  # el índice real está agrupado por unidad
+    _tsv(au / "mswc_phonemes" / "index.tsv", INDEX_COLS, cuts)
+    audio_index._cache.clear()
+    return lex
+
+
+def test_tipos_de_audio_incluyen_mswc():
+    from api import audio_index, lexicon
+
+    assert {"mswc_words", "mswc_phonemes"} <= set(lexicon.KINDS)
+    assert lexicon.KINDS == audio_index.KINDS
+
+
+def test_mswc_resumen_por_rol_y_hablantes(mswc):
+    s = mswc.get("/api/audio/summary", params={"lang": "fr", "kind": "mswc_words"}).json()
+    assert s["rows"] == 3 and s["roles"] == {"train": 1, "test": 1, "val": 1}
+    assert s["speakers"] == {"train": 1, "test": 1, "val": 1} and s["voices"] == []
+    p = mswc.get("/api/audio/summary", params={"lang": "fr", "kind": "mswc_phonemes"}).json()
+    assert [u["label"] for u in p["units"]] == ["ʃ", "a"] and p["sliced"] is True
+    w = mswc.get("/api/audio/summary", params={"lang": "fr", "kind": "words"}).json()
+    assert {v["voice_id"]: v["roles"] for v in w["voices"]} == {"fr_A": {"train": 2}, "fr_B": {"test": 2}}
+    assert mswc.get("/api/audio/summary", params={"lang": "xx", "kind": "words"}).status_code == 422
+
+
+def test_mswc_filtra_por_rol_y_unidad(mswc):
+    b = mswc.get("/api/audio/browse", params={"lang": "fr", "kind": "mswc_phonemes", "unit": "ph_01", "role": "test"}).json()
+    assert [s["sample_id"] for s in b["samples"]] == ["ph_01/w_0001__mswc_1__01"]
+    b = mswc.get("/api/audio/browse", params={"lang": "fr", "kind": "mswc_words", "per_unit": 2}).json()
+    assert len(b["samples"]) == 2  # a lo sumo 2 por palabra
+    b = mswc.get("/api/audio/browse", params={"lang": "fr", "kind": "words", "voice": "fr_B"}).json()
+    assert {s["voice_id"] for s in b["samples"]} == {"fr_B"}
+
+
+def test_corte_de_mswc_se_recorta_con_margen_y_minimo(mswc):
+    import io
+
+    import soundfile as sf
+
+    from api import audio_index
+
+    # 60–160 ms ± 20 ms de margen = 140 ms del clip de 400 ms
+    r = mswc.get("/api/audio/sample", params={"lang": "fr", "kind": "mswc_phonemes", "sample_id": "ph_00/w_0001__mswc_0__00"})
+    assert r.status_code == 200 and r.headers["content-type"] == "audio/wav"
+    y, sr = sf.read(io.BytesIO(r.content))
+    assert abs(len(y) / sr * 1000 - 140) < 1
+    # 200–220 ms: 60 ms con margen, justo el mínimo; con 210–220 sería 50 ms y se rellena hasta 60
+    _, row, marks = audio_index.wav_bytes("fr", "mswc_phonemes", "ph_01/w_0001__mswc_0__01")
+    assert marks == [(20.0, 40.0, "a")]
+    import numpy as np
+
+    from training.piper_dataset import slice_cut
+
+    seg = slice_cut(np.zeros(16000, dtype=np.float32), 16000, 210, 220)
+    assert len(seg) == 960  # 60 ms a 16 kHz
+    # el clip entero se pide como palabra; el corte, nunca como archivo
+    assert mswc.get("/api/audio/sample", params={"lang": "fr", "kind": "mswc_words", "sample_id": "w_0001/mswc_0"}).status_code == 200
+    assert mswc.get("/api/audio/piper", params={"lang": "fr", "kind": "mswc_phonemes", "file": "../mswc_words/w_0001/mswc_0.wav"}).status_code == 404
+    assert mswc.get("/api/audio/sample", params={"lang": "fr", "kind": "mswc_phonemes", "sample_id": "ph_00/nada"}).status_code == 404
+    pv = mswc.get("/api/audio/sample/preview", params={"lang": "fr", "kind": "mswc_phonemes", "sample_id": "ph_00/w_0001__mswc_0__00"})
+    assert pv.status_code == 200 and pv.content[:4] == b"\x89PNG"
+
+
+def test_muestra_no_sale_de_data_audios(mswc, tmp_path):
+    from api import audio_index
+
+    au = tmp_path / "audios" / "fr"
+    _tsv(au / "mswc_words" / "index.tsv", INDEX_COLS, [{"sample_id": "w_0001/x", "unit_id": "w_0001", "label": "x", "voice_id": "mswc:z",
+                                                        "voice_role": "train", "split": "train", "params": _p(), "dur_ms": 1,
+                                                        "file": "../../../lexicon/fr/vocab.tsv"}])
+    audio_index._cache.clear()
+    assert mswc.get("/api/audio/sample", params={"lang": "fr", "kind": "mswc_words", "sample_id": "w_0001/x"}).status_code == 404
+
+
+def test_reglas_por_letra(lex, tmp_path):
+    from api import lexicon
+
+    (tmp_path / "lexicon" / "fr" / "letter_rules.json").write_text(json.dumps({
+        "created": "x", "script": "scripts/build_letter_rules.py", "commit": "abc", "dirty": False, "params": {"eps_threshold": 0.5},
+        "rules": {"h": {"phonemes": [], "p": 0.0, "p_silence": 0.9, "n": 10, "counts": {"ε": 9}, "source": "train"},
+                  "a": {"phonemes": ["a"], "p": 1.0, "p_silence": 0.0, "n": 5, "counts": {"a": 5}, "source": "train"}},
+        "letters_without_rule": [], "summary": {"test": {"n_words": 1, "mean_repair_distance": 1.0}},
+        "words": [{"word_id": "w_0001", "word": "chat", "split": "train", "phonemes": ["ʃ", "a"], "rule_reading": ["k", "a", "t"], "repair_distance": 2},
+                  {"word_id": "w_0002", "word": "élève", "split": "test", "phonemes": ["e", "l", "ɛ", "v"], "rule_reading": ["e", "l", "ɛ", "v"], "repair_distance": 0}]}),
+        encoding="utf-8")
+    lexicon._cache.clear()
+    r = lex.get("/api/rules/fr").json()
+    assert [l["letter"] for l in r["letters"]] == ["a", "h"] and r["meta"]["commit"] == "abc"
+    assert lex.get("/api/rules/fr", params={"only_repair": "true"}).json()["total"] == 1
+    assert lex.get("/api/rules/fr", params={"split": "test"}).json()["words"][0]["word"] == "élève"
+    assert lex.get("/api/rules/es").json()["exists"] is False

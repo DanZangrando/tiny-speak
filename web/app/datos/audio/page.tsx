@@ -1,142 +1,13 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Loading, useAppData } from "@/components/AppData";
-import { apiGet, qs, type Json } from "@/components/api";
-import { DataStateBadge, LangPill, Notice } from "@/components/Badges";
+import { qs, type Json } from "@/components/api";
+import { AudioBrowser } from "@/components/AudioBrowser";
+import { LangPill, Notice } from "@/components/Badges";
 import { StepHeader } from "@/components/StepPage";
 import { DocBlocks, DocTable, Inline } from "@/components/Doc";
-import { Card, PageHeader, Pending, SectionTitle, StateBadge, useApi } from "@/components/ui";
-import { RunsTable, StepRunner, useRuns } from "@/components/StepRunner";
-
-function Explorer() {
-  const { meta } = useAppData();
-  const [lang, setLang] = useState("es");
-  const [kind, setKind] = useState<"words" | "units">("words");
-  const [ds, setDs] = useState<Json | null>(null);
-  const [unit, setUnit] = useState<string>("");
-  const [samples, setSamples] = useState<Json[] | null>(null);
-  const [view, setView] = useState<"mel" | "waveform">("mel");
-  const ctl = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    setDs(null);
-    apiGet(`/api/datasets/audio${qs({ lang, kind })}`)
-      .then((d) => {
-        setDs(d);
-        setUnit(d.units[0]?.unit ?? "");
-      })
-      .catch(() => undefined);
-  }, [lang, kind]);
-
-  useEffect(() => {
-    if (!unit) return;
-    ctl.current?.abort(); // una petición vieja no pisa el panel
-    const ac = new AbortController();
-    ctl.current = ac;
-    setSamples(null);
-    apiGet(`/api/datasets/audio/samples${qs({ lang, kind, unit })}`, ac.signal)
-      .then((d) => setSamples(d.samples))
-      .catch(() => undefined);
-  }, [lang, kind, unit]);
-
-  return (
-    <section className="space-y-3">
-      <h3 className="font-semibold">Muestras gTTS en disco</h3>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <div role="radiogroup" aria-label="Idioma" className="flex gap-1">
-          {(meta?.languages ?? []).map((l: Json) => (
-            <button
-              key={l.code}
-              role="radio"
-              aria-checked={lang === l.code}
-              onClick={() => setLang(l.code)}
-              className="rounded-full border px-3 py-1"
-              style={{ borderColor: l.color, background: lang === l.code ? l.color : "transparent", color: lang === l.code ? "white" : l.color }}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
-        <select value={kind} onChange={(e) => setKind(e.target.value as "words" | "units")} aria-label="Tipo">
-          <option value="words">Palabras</option>
-          <option value="units">Unidades del inventario</option>
-        </select>
-      </div>
-      {!ds ? (
-        <Loading />
-      ) : (
-        <>
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            {ds.summary.units} {kind === "words" ? "palabras" : "unidades"} · {ds.summary.files_on_disk}/{ds.summary.files_listed} archivos en disco
-            <DataStateBadge state={ds.summary.state} />
-          </p>
-          {kind === "units" ? (
-            <Notice tone="warn">
-              Las &ldquo;unidades&rdquo; son grafemas leídos por gTTS, no fonemas IPA: probablemente suenan como el nombre de la letra (MIGRACION.md, problema 9).
-            </Notice>
-          ) : null}
-          <div className="grid gap-4 md:grid-cols-[14rem_1fr]">
-            <ul className="ipa max-h-80 overflow-y-auto rounded border text-sm" style={{ borderColor: "var(--line)" }}>
-              {ds.units.map((u: Json) => (
-                <li key={u.unit}>
-                  <button
-                    type="button"
-                    onClick={() => setUnit(u.unit)}
-                    className={`flex w-full justify-between px-2 py-1 text-left ${unit === u.unit ? "font-semibold" : ""}`}
-                    style={unit === u.unit ? { background: "color-mix(in srgb, var(--sound) 15%, transparent)" } : undefined}
-                  >
-                    <span>{u.unit}</span>
-                    <span className="text-xs text-muted">
-                      {u.files_on_disk}/{u.files_listed}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="min-w-0 space-y-2">
-              <div className="flex items-center gap-2 text-sm">
-                Vista:
-                <select value={view} onChange={(e) => setView(e.target.value as "mel" | "waveform")}>
-                  <option value="mel">Espectrograma mel</option>
-                  <option value="waveform">Forma de onda</option>
-                </select>
-              </div>
-              {!samples ? (
-                <Loading />
-              ) : (
-                <ul className="space-y-2">
-                  {samples.map((s) => (
-                    <li key={s.sample_id} className="rounded border p-2 text-sm" style={{ borderColor: "var(--line)" }}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="min-w-0">
-                          #{s.index} · {s.tipo} · {s.duracion_ms} ms · tono {Number(s.pitch_factor).toFixed(2)} · vel. {Number(s.speed_factor).toFixed(2)} · vol.{" "}
-                          {Number(s.volume_factor).toFixed(2)}
-                        </span>
-                        <code className="text-[11px] break-all text-muted">{s.sample_id}</code>
-                      </div>
-                      {s.exists ? (
-                        <div className="mt-2 space-y-1">
-                          <audio controls preload="none" src={`/api/media/audio${qs({ sample_id: s.sample_id })}`} className="w-full" />
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img alt={`${view} de ${unit}`} loading="lazy" className="w-full max-w-xl" src={`/api/series/audio/preview${qs({ sample_id: s.sample_id, view })}`} />
-                        </div>
-                      ) : (
-                        <p className="mt-1 text-xs break-all" style={{ color: "#c0392b" }}>
-                          No está en disco ({s.file_path}): falta generar.
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </>
-      )}
-    </section>
-  );
-}
+import { Card, Pending, SectionTitle, StateBadge, useApi } from "@/components/ui";
 
 function PilotPlayer({ words }: { words: Json[] }) {
   const { meta } = useAppData();
@@ -382,16 +253,36 @@ function PiperData() {
 
 export default function AudioPage() {
   const { stepById } = useAppData();
-  const step = stepById("generate_audio");
-  const { runs, reload } = useRuns("generate_audio");
+  const step = stepById("audio");
   const plan = useApi("/api/data/plan");
   if (!step) return <Loading />;
   const dec = plan.data?.audio_decision;
   return (
     <div className="space-y-12">
-      <PageHeader eyebrow="Datos · 2" color="var(--sound)" title="Audio" lead="Las palabras y los fonemas hablados con que se entrenan los dos jueces (TinyEars) antes de juzgar la lectura.">
+      <StepHeader step={step} accent="var(--sound)" />
+
+      <section>
+        <SectionTitle n={1} title="Escuchar por idioma, tipo y voz o rol" />
+        <Card>
+          <AudioBrowser />
+        </Card>
+        <p className="mt-2 text-sm text-muted">
+          Palabra por palabra y fonema por fonema, con la alineación: <Link className="underline" href="/datos/diccionario/">Diccionario y voces</Link> y{" "}
+          <Link className="underline" href="/datos/fonemas/">Fonemas</Link>.
+        </p>
+      </section>
+
+      <section>
+        <SectionTitle n={2} title="Voces de Piper y audio por idioma" />
+        <PiperData />
+      </section>
+
+      <section id="piloto">
+        <SectionTitle n={3} title="Piloto y validación de Piper">
+          <StateBadge keyName="hecho" />
+        </SectionTitle>
         {dec ? (
-          <Card accent="var(--lexicon)">
+          <Card accent="var(--lexicon)" className="mb-4">
             <div className="mb-1 flex flex-wrap items-center gap-2">
               <StateBadge keyName="hecho" />
               <span className="text-xs text-muted">
@@ -403,46 +294,7 @@ export default function AudioPage() {
             </p>
           </Card>
         ) : null}
-      </PageHeader>
-
-      <section>
-        <SectionTitle n={1} title={plan.data?.audio?.title ?? "Fuente de audio"} />
-        <Card>{plan.data?.audio ? <DocBlocks blocks={plan.data.audio.blocks} /> : <Loading />}</Card>
-        <p className="mt-1 text-xs text-muted">Fuente: PLAN_DATOS.md § {plan.data?.audio?.title}</p>
-      </section>
-
-      <section id="piloto">
-        <SectionTitle n={2} title="Piloto y validación de Piper">
-          <StateBadge keyName="hecho" />
-        </SectionTitle>
         <Pilot />
-      </section>
-
-      <section>
-        <SectionTitle n={3} title="Voces de Piper y audio del experimento (F2)" />
-        <Card accent="var(--sound)" className="mb-4">
-          <p className="text-sm">
-            Para escuchar el audio del experimento palabra por palabra, voz por voz y fonema por fonema: <Link className="underline" href="/datos/diccionario/">Diccionario y voces</Link> y <Link className="underline" href="/datos/fonemas/">Fonemas</Link>.
-          </p>
-        </Card>
-        <PiperData />
-      </section>
-
-      <section className="space-y-4">
-        <SectionTitle n={4} title="Lo que hay hoy en el código: gTTS (a reemplazar)" />
-        <StepHeader step={step} accent="var(--sound)" sub />
-        <details className="card p-4">
-          <summary className="cursor-pointer font-semibold">Explorar y generar el audio gTTS</summary>
-          <div className="mt-3 space-y-4">
-            <Explorer />
-            <Notice tone="warn">
-              Usa la red (gTTS) y tarda. No arranca si <code>data/audios/</code> tiene el audio de Piper (lo borraría), ni mientras haya un entrenamiento corriendo.
-            </Notice>
-            <StepRunner step={step} accent="var(--sound)" onLaunched={reload} />
-            <h3 className="font-semibold">Generaciones</h3>
-            {runs ? <RunsTable runs={runs} /> : <Loading />}
-          </div>
-        </details>
       </section>
     </div>
   );
