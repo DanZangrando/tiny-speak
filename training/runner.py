@@ -34,6 +34,32 @@ from utils.graphemes import get_language_letters, get_phoneme_inventory
 def _setup_run(seed: Optional[int]) -> None:
     if seed is not None:
         pl.seed_everything(int(seed), workers=True)
+    torch.set_float32_matmul_precision("high")  # TF32 en Ampere (RTX 3080): misma exactitud práctica, más rápido
+
+
+PROVENANCE_PACKAGES = ("torch", "torchaudio", "torchvision", "pytorch-lightning", "torchmetrics", "transformers",
+                       "numpy", "librosa", "soundfile", "piper-tts")
+
+
+def run_provenance(output_dir=None) -> Dict[str, Any]:
+    """Commit, estado del árbol, versiones y GPU, tomado al EMPEZAR la corrida. Si el árbol tiene
+    cambios y hay ``output_dir``, guarda el diff completo en ``output_dir/git_diff.patch``."""
+    import platform
+    import subprocess
+
+    from utils.provenance import git_info, package_versions
+
+    g = git_info()
+    out = {"commit": g["commit"], "dirty": g["dirty"], "status": g.get("status", []),
+           "packages": package_versions(PROVENANCE_PACKAGES), "python": platform.python_version(),
+           "host": platform.node(), "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+           "started": datetime.now().isoformat(timespec="seconds")}
+    if g["dirty"] and output_dir is not None:
+        Path(output_dir).mkdir(parents=True, exist_ok=True)
+        diff = subprocess.run(["git", "diff", "HEAD"], capture_output=True, text=True).stdout
+        (Path(output_dir) / "git_diff.patch").write_text(diff)
+        out["diff_file"] = "git_diff.patch"
+    return out
 
 
 def _ckpt_dir(output_dir, default: str) -> str:
@@ -801,6 +827,17 @@ def _judge_predictions(model, loader) -> Dict[str, list]:
     return {"y_true": y_true, "y_pred": y_pred, "meta": meta}
 
 
+def balanced_accuracy(y_true, y_pred) -> float:
+    """Promedio de la exactitud por clase (cada clase pesa igual, sin importar cuántas muestras tenga)."""
+    from collections import defaultdict
+
+    acc = defaultdict(lambda: [0, 0])
+    for t, p in zip(y_true, y_pred):
+        acc[t][0] += t == p
+        acc[t][1] += 1
+    return float(sum(ok / n for ok, n in acc.values()) / len(acc)) if acc else float("nan")
+
+
 def judge_report(pred: Dict[str, list], class_names: List[str], top_confusions: int = 20) -> Dict[str, Any]:
     """κ de Cohen, exactitud, exactitud por clase y por voz, y los pares más confundidos."""
     from collections import Counter, defaultdict
@@ -817,8 +854,16 @@ def judge_report(pred: Dict[str, list], class_names: List[str], top_confusions: 
         by_voice[voice_group(m["voice_id"])][0] += t == p  # MSWC: todos sus hablantes juntos
         by_voice[voice_group(m["voice_id"])][1] += 1
     conf = Counter((class_names[t], class_names[p]) for t, p in zip(yt, yp) if t != p)
+    by_source = defaultdict(lambda: ([], []))
+    for t, p, m in zip(yt, yp, pred["meta"]):
+        src = "mswc" if str(m["voice_id"]).startswith("mswc:") else "piper"
+        by_source[src][0].append(t)
+        by_source[src][1].append(p)
     return {
         "n": len(yt), "kappa": cohen_kappa(yt, yp), "accuracy": accuracy(yt, yp),
+        "balanced_accuracy": balanced_accuracy(yt, yp),
+        "per_source": {s: {"n": len(a), "kappa": cohen_kappa(a, b), "accuracy": accuracy(a, b),
+                           "balanced_accuracy": balanced_accuracy(a, b)} for s, (a, b) in sorted(by_source.items())},
         "chance": 1.0 / len(class_names),
         "per_class": {class_names[c]: {"accuracy": ok / n, "n": n} for c, (ok, n) in sorted(by_class.items())},
         "per_voice": {v: {"accuracy": ok / n, "n": n} for v, (ok, n) in sorted(by_voice.items())},
@@ -843,11 +888,11 @@ def train_judge(
     from training.config import load_master_dataset_config
     from training.judge_gate import make_judge_gate, write_judge_gate
     from training.piper_dataset import build_judge_data
-    from utils.provenance import git_info
 
     if judge not in ("phonemes", "words"):
         raise ValueError(f"juez desconocido: {judge}")
     seed = 0 if seed is None else int(seed)
+    prov = run_provenance(output_dir)
     _setup_run(seed)
     epochs = int(config.get("epochs", 30))
     lr = float(config.get("lr", 1e-3))
@@ -880,7 +925,8 @@ def train_judge(
     sub_dir = arch_type
     ckpt_cb = pl.callbacks.ModelCheckpoint(dirpath=_ckpt_dir(output_dir, f"data/checkpoints/{sub_dir}/{language}"),
                                            filename="best_model", save_top_k=1, monitor="val_loss", mode="min")
-    trainer = pl.Trainer(max_epochs=epochs, accelerator="auto", devices=1,
+    trainer = pl.Trainer(max_epochs=epochs, accelerator="auto", devices=1, precision=config.get("precision", "32-true"),
+                         benchmark=False, deterministic=config.get("deterministic", "warn"),
                          callbacks=[history_cb, ckpt_cb] + _run_callbacks(epochs, progress_callback, history_path),
                          enable_progress_bar=False, default_root_dir=_logs_dir(output_dir, f"experiments/logs/{sub_dir}_{language}"),
                          limit_train_batches=config.get("limit_train_batches"), limit_val_batches=config.get("limit_val_batches"))
@@ -903,12 +949,11 @@ def train_judge(
                            train_voices=summary["voices"]["train"], test_voices=summary["voices"]["test"],
                            language=language, checkpoint=best)
     write_judge_gate(best, gate)
-    g = git_info()
     report = {"judge": judge, "language": language, "seed": seed, "split": "test", "gate": gate, **rep,
-              "data": summary, "config": {"epochs": epochs, "lr": lr, "batch_size": batch_size,
-                                          "speed_perturb": config.get("speed_perturb"),
-                                          "voice_norm": bool(voice_norm), **hparams},
-              "commit": g["commit"], "dirty": g["dirty"], "created": datetime.now().isoformat(timespec="seconds")}
+              "data": summary, "config": {**config, "epochs": epochs, "lr": lr, "batch_size": batch_size,
+                                          "voice_norm": bool(voice_norm), "hparams": hparams},
+              "commit": prov["commit"], "dirty": prov["dirty"], "provenance": prov,
+              "created": datetime.now().isoformat(timespec="seconds")}
     (Path(best).parent / "test_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
 
     meta_config = {"epochs": epochs, "lr": lr, "batch_size": batch_size, "classes": classes, "language": language,
