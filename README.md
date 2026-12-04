@@ -1,6 +1,25 @@
 # TinySpeak
 
-Modelo computacional de la conciencia fonológica y la adquisición de la lectura (español, francés e inglés). Pasantía de grado.
+Modelo computacional de la síntesis fonémica en la adquisición de la lectura, en español, francés e inglés. Pasantía de grado.
+
+**Pregunta:** ¿aprender a pasar de una serie de fonemas imaginados a partir de letras a la imagen auditiva de la palabra cuesta más cuanto más opaca es la ortografía?
+
+**Modelo (cuatro redes, tres pasos):**
+1. **TinyEars-Fonemas** y **TinyEars-Palabras**: jueces auditivos entrenados con habla (Piper + MSWC) y congelados; representan el lenguaje oral previo a la lectura.
+2. **TinyEyes**: imagen de una letra suelta → sonido imaginado por regla, en el espacio del juez de fonemas.
+3. **TinyReader**: serie de sonidos imaginados → imagen auditiva de la palabra, juzgada por el juez de palabras; se mide en 200 palabras que conoce de oído y nunca leyó, frente a una condición con los fonemas reales (oráculo).
+
+| Dónde | Qué |
+|---|---|
+| [`paper/paper.html`](paper/paper.html) ([PDF](paper/paper.pdf)) | El método y su justificación (borrador con la forma final) |
+| [`docs/pasos/`](docs/pasos/README.md) | Un documento por paso: qué representa, datos, variabilidad, balance, entrenamiento, evaluación, controles y estado |
+| [`pipeline.yaml`](pipeline.yaml) | El grafo del experimento con el estado de control de cada nodo |
+| [`PREREGISTRO.md`](PREREGISTRO.md) | La opacidad medida y registrada antes de entrenar |
+| `configs/` | La configuración de cada corrida (jueces, TinyEyes, TinyReader) |
+| `experiments/` | Los informes citables de cada corrida (las cifras salen de acá) |
+| [`referencias.md`](referencias.md) | Bibliografía revisada |
+
+`TESIS.md`, `PLAN_IPA.md`, `PLAN_DATOS.md`, `MIGRACION.md`, `FONEMAS.md` y `walkthrough.md` son registros fechados de decisiones anteriores; lo vigente está en el paper y en `docs/pasos/`.
 
 ## App nueva: Next.js + FastAPI
 
@@ -43,51 +62,3 @@ cd web && npm run dev                                 # http://localhost:3000, /
 
 `app.py`, `pages/` y `components/` quedan en el repo hasta que la app nueva cubra todo, y después se retiran. No se mantienen.
 Streamlit 1.51 pide `pyarrow<22`, que no tiene rueda para Python 3.14: para correrla hace falta Python 3.12 o 3.13 con `pip install -r requirements.txt` y `streamlit run app.py`.
-
----
-
-## Estructura heredada (descripción original)
-
-TinySpeak es un experimento de modelado cognitivo que explora la adquisición del lenguaje y la lectura desde una perspectiva 100% personalizada y modular. Basado en la teoría de la **Codificación Predictiva**, el sistema integra vías auditivas (TinyEars) y visuales (TinyEyes) para simular el aprendizaje de la lectura.
-
-## 🏗️ Estructura del Proyecto (Refactorizada)
-
-La arquitectura ha sido simplificada y centralizada para máxima prolijidad y modularidad:
-
-```text
-.
-├── 📁 components/              # Componentes UI de Streamlit (Premium Aesthetics)
-├── 📁 data/                    # Activos estáticos, Datasets y Configuración
-│   ├── 📁 audios/              # Dataset auditivo (fonemas/palabras)
-│   ├── 📁 checkpoints/         # Pesos de modelos y metadatos (Gros de la IA)
-│   ├── 📁 visual/              # Dataset visual (grafemas)
-│   └── 📄 master_dataset_config.json  # Configuración maestra (Verdad Absoluta)
-├── 📁 experiments/             # Resultados, Métricas y Logs
-│   ├── 📁 logs/                # Logs de entrenamiento (Lightning)
-│   ├── 📁 metrics/             # Reportes JSON de rendimiento
-│   └── 📄 informe_final.md     # Hallazgos y conclusiones
-├── 📁 models/                  # Arquitecturas 100% Custom (No Black-Boxes)
-│   ├── 📄 tiny_ears.py         # Vía Auditiva (V1, V2, Transformer)
-│   ├── 📄 tiny_eyes.py         # Vía Visual (V1, V2, V4, IT)
-│   └── 📄 tiny_reader.py       # Interfaz G2P y P2W (Seq2Seq)
-├── 📁 pages/                   # Módulos de la aplicación Streamlit (01-08)
-├── 📁 training/                # Motor de entrenamiento y lógica de datos
-├── 📁 utils/                   # Herramientas de soporte y procesamiento
-├── 📄 app.py                   # Dashboard Principal (TinyDashboard)
-└── 📄 requirements.txt         # Dependencias del proyecto
-```
-
-## 🧠 Arquitecturas Tiny
-
-- **TinyEars**: Procesa audio bruto y espectrogramas para identificar fonemas y palabras.
-- **TinyEyes**: Procesa imágenes de grafemas simulando el flujo ventral de la corteza visual humana.
-- **TinySpeller (Stage 1 G2P)**: Aprende a asociar grafemas visuales con sus correspondientes "imágenes fonémicas".
-- **TinyReader (Stage 2 P2W)**: Acceso léxico completo. De sonidos imaginados a significados de palabras.
-
-## Cómo empezar con Streamlit (en retiro)
-
-1. Con Python 3.12/3.13: `pip install -r requirements.txt`
-2. `streamlit run app.py`
-
----
-*Este proyecto ya no depende de modelos pre-entrenados como Wav2Vec o CorNet. Todo el aprendizaje ocurre desde cero dentro del ecosistema TinySpeak.*

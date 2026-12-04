@@ -1,5 +1,7 @@
 # Migración de Streamlit a Next.js + FastAPI
 
+> **Registro histórico (2026-12-04).** El diseño vigente está en [`paper/paper.html`](paper/paper.html) y en [`docs/pasos/`](docs/pasos/README.md); este documento se conserva por las decisiones fechadas que registra.
+
 Plan de `pipeline-architect` (2026-11-23). El grafo del proceso está en `pipeline.yaml`; este archivo dice cómo lo muestra la app. Streamlit (`app.py`, `pages/`, `components/`) queda en el repo hasta que la app nueva cubra todo, y después se retira.
 
 ## Rutas

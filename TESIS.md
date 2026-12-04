@@ -1,5 +1,7 @@
 # Marco de tesis: doble ruta y conexionismo en TinySpeak
 
+> **Registro histórico (2026-12-04).** El diseño vigente está en [`paper/paper.html`](paper/paper.html) y en [`docs/pasos/`](docs/pasos/README.md); este documento se conserva por las decisiones fechadas que registra.
+
 Borrador del planteo teórico de la pasantía, escrito el 2026-11-26 a partir de lo que ya está medido (F1, F2) y del diseño de los modelos (`PLAN_IPA.md` §0 y §0b). Ninguna predicción de este documento está probada todavía: los modelos de lectura (F3–F7) no se entrenaron. Los datos bibliográficos de las fuentes marcadas con † se escribieron de memoria y falta cotejarlos con la publicación; las demás ya están en `referencias.md`.
 
 <!-- section:pregunta -->

@@ -1,5 +1,7 @@
 # Plan de datos: grafemas, fonemas y palabras habladas
 
+> **Registro histórico (2026-12-04).** El diseño vigente está en [`paper/paper.html`](paper/paper.html) y en [`docs/pasos/`](docs/pasos/README.md); este documento se conserva por las decisiones fechadas que registra.
+
 Revisión de `methods-evidence-reviewer` (2026-11-23), en dos partes: imágenes de letras y audio. Completa las fases F1 y F2 de `PLAN_IPA.md`. **No implementado.** Las pruebas se hicieron fuera del proyecto, en un directorio temporal.
 
 <!-- section:resumen -->
