@@ -133,61 +133,108 @@ def split_items(items: Sequence[Item], val_variation: int = 4) -> Dict[str, List
     return out
 
 
+def _mswc_role(items: Sequence[Item], role: str) -> List[Item]:
+    return [it for it in items if it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == role]
+
+
 def _mswc_train(items: Sequence[Item]) -> List[Item]:
-    return [it for it in items if it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == "train"]
+    return _mswc_role(items, "train")
 
 
-def mswc_train_speakers(lang: str, n: Optional[int] = None, root: Path | str = AUDIO_ROOT, seed: int = 0) -> List[str]:
-    """Hablantes de MSWC de train del idioma; con ``n``, una muestra al azar (con semilla) de ``n``."""
-    spk = sorted({it.voice_id for it in _mswc_train(judge_items(lang, "words", root, include_mswc=True))})
+def mswc_speakers(lang: str, role: str = "train", n: Optional[int] = None, root: Path | str = AUDIO_ROOT,
+                  seed: int = 0) -> List[str]:
+    """Hablantes de MSWC del idioma con ese rol (train, val, test); con ``n``, una muestra al azar de ``n``."""
+    spk = sorted({it.voice_id for it in _mswc_role(judge_items(lang, "words", root, include_mswc=True), role)})
     if n is None or n >= len(spk):
         return spk
     return sorted(np.random.default_rng(seed).choice(spk, size=n, replace=False).tolist())
 
 
-def mswc_train_counts(lang: str, root: Path | str = AUDIO_ROOT, lexicon_root: Path | str = LEXICON_ROOT,
-                      speakers: Optional[Sequence[str]] = None) -> List[int]:
-    """Clips de MSWC de train por palabra del vocabulario (0 si no tiene), de mayor a menor; con
+def mswc_counts(lang: str, role: str = "train", root: Path | str = AUDIO_ROOT,
+                lexicon_root: Path | str = LEXICON_ROOT, speakers: Optional[Sequence[str]] = None) -> List[int]:
+    """Clips de MSWC con ese rol por palabra del vocabulario (0 si no tiene), de mayor a menor; con
     ``speakers``, sólo los de esos hablantes."""
     keep = set(speakers) if speakers is not None else None
-    c = Counter(it.unit_id for it in _mswc_train(judge_items(lang, "words", root, include_mswc=True))
+    c = Counter(it.unit_id for it in _mswc_role(judge_items(lang, "words", root, include_mswc=True), role)
                 if keep is None or it.voice_id in keep)
     return sorted((c.get(w, 0) for w in word_labels(lang, lexicon_root)), reverse=True)
 
 
-def equate_mswc(langs: Sequence[str], root: Path | str = AUDIO_ROOT, lexicon_root: Path | str = LEXICON_ROOT,
-                seed: int = 0) -> Dict[str, dict]:
-    """Iguala el MSWC de train entre idiomas en dos pasos:
+def mswc_train_speakers(lang: str, n: Optional[int] = None, root: Path | str = AUDIO_ROOT, seed: int = 0) -> List[str]:
+    return mswc_speakers(lang, "train", n, root, seed)
 
-    1. **hablantes:** cada idioma se queda con una muestra al azar de tantos hablantes de train como
-       tenga el idioma con menos;
+
+def mswc_train_counts(lang: str, root: Path | str = AUDIO_ROOT, lexicon_root: Path | str = LEXICON_ROOT,
+                      speakers: Optional[Sequence[str]] = None) -> List[int]:
+    return mswc_counts(lang, "train", root, lexicon_root, speakers)
+
+
+def equate_mswc(langs: Sequence[str], root: Path | str = AUDIO_ROOT, lexicon_root: Path | str = LEXICON_ROOT,
+                seed: int = 0, roles: Sequence[str] = ("train",), phonemes: bool = False) -> Dict[str, dict]:
+    """Iguala MSWC entre idiomas, por separado para cada rol de hablante (``roles``):
+
+    1. **hablantes:** cada idioma se queda con una muestra al azar de tantos hablantes con ese rol
+       como tenga el idioma con menos;
     2. **clips por palabra:** con esos hablantes, en cada rango (la palabra con más clips, la
        segunda, ...) el mínimo entre idiomas. Todos quedan con la misma distribución de clips por
        palabra, incluida la cantidad de palabras sin ningún clip.
+    3. con ``phonemes``, además **cortes de fonema:** de los clips que quedan, cada idioma conserva
+       clips enteros, en orden al azar, hasta llegar al total de cortes del idioma con menos. El
+       filtro de la alineación deja pasar distinta proporción de clips en cada idioma (auditoría
+       2026-12-04: es 136 175, fr 93 880, en 117 340 cortes de train sin este paso).
 
-    Devuelve {idioma: {"speakers": [...], "profile": [...]}} para ``cap_mswc_train``."""
-    n = min(len(mswc_train_speakers(l, None, root)) for l in langs)
-    spk = {l: mswc_train_speakers(l, n, root, seed) for l in langs}
-    counts = [mswc_train_counts(l, root, lexicon_root, spk[l]) for l in langs]
-    if len({len(c) for c in counts}) != 1:
-        raise ValueError(f"los vocabularios no tienen el mismo tamaño: {[len(c) for c in counts]}")
-    profile = [min(col) for col in zip(*counts)]
-    return {l: {"speakers": spk[l], "profile": profile} for l in langs}
+    Devuelve {idioma: {"roles": {rol: {"speakers", "profile"[, "phoneme_clips", "phoneme_cuts"]}},
+    "speakers", "profile"}} (las dos últimas, las de train, por compatibilidad)."""
+    out: Dict[str, dict] = {l: {"roles": {}} for l in langs}
+    for role in roles:
+        n = min(len(mswc_speakers(l, role, None, root)) for l in langs)
+        spk = {l: mswc_speakers(l, role, n, root, seed) for l in langs}
+        counts = [mswc_counts(l, role, root, lexicon_root, spk[l]) for l in langs]
+        if len({len(c) for c in counts}) != 1:
+            raise ValueError(f"los vocabularios no tienen el mismo tamaño: {[len(c) for c in counts]}")
+        profile = [min(col) for col in zip(*counts)]
+        for l in langs:
+            out[l]["roles"][role] = {"speakers": spk[l], "profile": profile}
+    if phonemes:
+        for role in roles:
+            cuts = {}
+            for l in langs:
+                spec = out[l]["roles"][role]
+                words = judge_items(l, "words", root, include_mswc=True)
+                kept = {it.path for it in _mswc_role(cap_mswc(words, spec["profile"], role, 0, spec["speakers"]), role)}
+                c = Counter(it.path for it in _mswc_role(judge_items(l, "phonemes", root, include_pool=False,
+                                                                     include_mswc=True), role) if it.path in kept)
+                cuts[l] = c
+            target = min(sum(c.values()) for c in cuts.values())
+            for l in langs:
+                clips = sorted(cuts[l])
+                order = np.random.default_rng(seed).permutation(len(clips))
+                keep, total = [], 0
+                for k in order:
+                    nk = cuts[l][clips[k]]
+                    if total + nk <= target:
+                        keep.append(clips[k])
+                        total += nk
+                out[l]["roles"][role].update(phoneme_clips=sorted(keep), phoneme_cuts=total)
+    for l in langs:
+        if "train" in out[l]["roles"]:
+            out[l]["speakers"], out[l]["profile"] = out[l]["roles"]["train"]["speakers"], out[l]["roles"]["train"]["profile"]
+    return out
 
 
-def cap_mswc_train(items: Sequence[Item], profile: Sequence[int], seed: int = 0,
-                   speakers: Optional[Sequence[str]] = None) -> List[Item]:
-    """Recorta los clips de MSWC de train al ``profile`` (de mayor a menor). Las palabras se ordenan
-    por cuántos clips tienen, con empates al azar, y la del rango k se queda con ``profile[k]``.
+def cap_mswc(items: Sequence[Item], profile: Sequence[int], role: str = "train", seed: int = 0,
+             speakers: Optional[Sequence[str]] = None) -> List[Item]:
+    """Recorta los clips de MSWC con rol ``role`` al ``profile`` (de mayor a menor). Las palabras se
+    ordenan por cuántos clips tienen, con empates al azar, y la del rango k se queda con ``profile[k]``.
     Dentro de cada palabra se toma primero un clip por hablante, así se conservan la mayor cantidad
-    de hablantes. Con ``speakers``, antes descarta los clips de train de otros hablantes. No toca
-    Piper ni val/test."""
+    de hablantes. Con ``speakers``, antes descarta los clips de ese rol de otros hablantes. No toca
+    Piper ni los otros roles."""
     rng = np.random.default_rng(seed)
     keep = set(speakers) if speakers is not None else None
     by_word: Dict[str, List[Item]] = {}
     rest = []
     for it in items:
-        if it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == "train":
+        if it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == role:
             if keep is None or it.voice_id in keep:
                 by_word.setdefault(it.unit_id, []).append(it)
         else:
@@ -210,17 +257,36 @@ def cap_mswc_train(items: Sequence[Item], profile: Sequence[int], seed: int = 0,
     return rest + kept
 
 
-def equate_mswc_phonemes(items: Sequence[Item], lang: str, mswc_equated: dict,
-                         root: Path | str = AUDIO_ROOT) -> List[Item]:
-    """Juez de fonemas igualado: de MSWC de train quedan sólo los cortes de los clips que el juez
-    de palabras igualado usa (``cap_mswc_train`` con los mismos hablantes y perfil). Los idiomas
-    parten así de los mismos hablantes y clips por palabra; lo que cambia es cuántos fonemas
-    tiene cada palabra y cuántos clips pasan el filtro de la alineación."""
-    words = judge_items(lang, "words", root, include_mswc=True)
-    kept = {it.path for it in cap_mswc_train(words, mswc_equated["profile"], seed=0, speakers=mswc_equated["speakers"])
-            if it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == "train"}
+def cap_mswc_train(items: Sequence[Item], profile: Sequence[int], seed: int = 0,
+                   speakers: Optional[Sequence[str]] = None) -> List[Item]:
+    return cap_mswc(items, profile, "train", seed, speakers)
+
+
+def equate_mswc_phonemes(items: Sequence[Item], lang: str, mswc_equated: dict, root: Path | str = AUDIO_ROOT,
+                         role: str = "train") -> List[Item]:
+    """Juez de fonemas igualado: de MSWC con ese rol quedan sólo los cortes de los clips que el juez
+    de palabras igualado usa; si ``equate_mswc(..., phonemes=True)`` ya eligió los clips para igualar
+    el total de cortes (``phoneme_clips``), sólo esos."""
+    spec = mswc_equated["roles"][role] if "roles" in mswc_equated else mswc_equated
+    if "phoneme_clips" in spec:
+        kept = set(spec["phoneme_clips"])
+    else:
+        words = judge_items(lang, "words", root, include_mswc=True)
+        kept = {it.path for it in _mswc_role(cap_mswc(words, spec["profile"], role, 0, spec["speakers"]), role)}
     return [it for it in items
-            if not (it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == "train") or it.path in kept]
+            if not (it.voice_id.startswith(MSWC_PREFIX) and it.voice_role == role) or it.path in kept]
+
+
+def apply_mswc_equate(items: Sequence[Item], judge: str, lang: str, mswc_equated: dict,
+                      root: Path | str = AUDIO_ROOT) -> List[Item]:
+    """Aplica ``equate_mswc`` a todos los roles que trae (semilla fija: misma partición en cada réplica)."""
+    roles = mswc_equated.get("roles") or {"train": mswc_equated}
+    for role, spec in roles.items():
+        if judge == "words":
+            items = cap_mswc(items, spec["profile"], role, 0, spec["speakers"])
+        else:
+            items = equate_mswc_phonemes(items, lang, mswc_equated, root, role)
+    return items
 
 
 def word_labels(lang: str, lexicon_root: Path | str = LEXICON_ROOT) -> Dict[str, str]:
@@ -241,15 +307,39 @@ def slice_cut(audio: np.ndarray, sr: int, start_ms: float, end_ms: float) -> np.
     return seg
 
 
+def augment_waveform(wav: torch.Tensor, sr: int, cfg: dict, rng: Optional[np.random.Generator] = None) -> torch.Tensor:
+    """Aumento de un enunciado (ver JudgeAudioDataset): tono y ruido, cada uno con su probabilidad."""
+    rng = rng or np.random.default_rng(int(torch.randint(0, 2**31 - 1, ())))
+    x = wav.numpy()
+    if cfg.get("pitch_semitones") and rng.random() < float(cfg.get("p_pitch", 0.5)):
+        import librosa
+
+        lo, hi = cfg["pitch_semitones"]
+        if len(x) >= 512:
+            x = librosa.effects.pitch_shift(x, sr=sr, n_steps=float(rng.uniform(lo, hi)), n_fft=512)
+    if cfg.get("noise_snr_db") and rng.random() < float(cfg.get("p_noise", 0.5)):
+        lo, hi = cfg["noise_snr_db"]
+        power = float(np.mean(x ** 2)) + 1e-12
+        noise_power = power / (10 ** (float(rng.uniform(lo, hi)) / 10))
+        x = x + rng.normal(0, np.sqrt(noise_power), x.shape).astype(np.float32)
+    return torch.from_numpy(np.ascontiguousarray(x, dtype=np.float32))
+
+
 class JudgeAudioDataset(Dataset):
     """Carga cada wav del disco al pedirlo y lo pasa a ``target_sr`` (mono, float32)."""
 
     def __init__(self, items: Sequence[Item], class_names: Sequence[str], target_sr: int = AUDIO_SR,
-                 speed_perturb: Optional[Tuple[float, float]] = None) -> None:
+                 speed_perturb: Optional[Tuple[float, float]] = None, augment: Optional[dict] = None) -> None:
         """``speed_perturb`` = (mín, máx): cada vez que se lee, el audio se acelera o se frena por un
         factor al azar en ese rango, como si se grabara más rápido o más lento: cambia a la vez la
-        duración, el tono y los formantes (Ko et al. 2015). Sólo para train."""
+        duración, el tono y los formantes (Ko et al. 2015). Sólo para train.
+
+        ``augment`` (sólo train), cada transformación con su probabilidad:
+        - ``pitch_semitones`` = [mín, máx], ``p_pitch``: cambio de tono sin cambiar la duración
+          (librosa.effects.pitch_shift), como un hablante de voz más aguda o más grave;
+        - ``noise_snr_db`` = [mín, máx], ``p_noise``: ruido blanco a una relación señal/ruido al azar."""
         self.items = list(items)
+        self.augment = augment or {}
         self.class_names = list(class_names)
         self.class_to_idx = {c: i for i, c in enumerate(self.class_names)}
         self.target_sr = target_sr
@@ -276,6 +366,8 @@ class JudgeAudioDataset(Dataset):
             src = int(round(sr * factor / 50)) * 50  # tasa redonda: el remuestreo racional queda chico
         if src != self.target_sr:
             wav = AF.resample(wav, src, self.target_sr)
+        if self.augment:
+            wav = augment_waveform(wav, self.target_sr, self.augment)
         return {"waveform": wav, "label": self.class_to_idx[it.label], "word": it.label,
                 "metadata": {"voice_id": it.voice_id, "voice_role": it.voice_role, "unit_id": it.unit_id,
                              "source": it.source, "variation": it.variation}}
@@ -333,16 +425,14 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
                      include_pool: bool = True, include_mswc: bool = False, seed: int = 0,
                      speed_perturb: Optional[Tuple[float, float]] = None, root: Path | str = AUDIO_ROOT,
                      lexicon_root: Path | str = LEXICON_ROOT,
-                     mswc_equated: Optional[dict] = None) -> Tuple[List[str], Dict[str, DataLoader], dict]:
+                     mswc_equated: Optional[dict] = None,
+                     augment: Optional[dict] = None) -> Tuple[List[str], Dict[str, DataLoader], dict]:
     """Clases, DataLoaders (train/val/test) y un resumen de la partición para la procedencia.
     ``mswc_equated`` ({"speakers", "profile"} de ``equate_mswc``) recorta el MSWC de train para
     igualar idiomas."""
     items = judge_items(lang, judge, root, include_pool=include_pool, include_mswc=include_mswc)
-    if mswc_equated is not None:  # semilla fija: misma partición en cada réplica
-        if judge == "words":
-            items = cap_mswc_train(items, mswc_equated["profile"], seed=0, speakers=mswc_equated["speakers"])
-        else:
-            items = equate_mswc_phonemes(items, lang, mswc_equated, root)
+    if mswc_equated is not None:
+        items = apply_mswc_equate(items, judge, lang, mswc_equated, root)
     splits = split_items(items, val_variation)
     shared = {it.voice_id for it in splits["train"]} & {it.voice_id for it in splits["test"]}
     if shared:
@@ -358,7 +448,8 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
     for s in SPLITS:
         if not splits[s]:
             raise ValueError(f"la partición '{s}' quedó vacía para {lang}/{judge}")
-    loaders = {s: DataLoader(JudgeAudioDataset(splits[s], classes, speed_perturb=speed_perturb if s == "train" else None),
+    loaders = {s: DataLoader(JudgeAudioDataset(splits[s], classes, speed_perturb=speed_perturb if s == "train" else None,
+                                               augment=augment if s == "train" else None),
                              batch_sampler=LengthBatchSampler([it.dur_ms for it in splits[s]], batch_size,
                                                               shuffle=(s == "train"), seed=seed),
                              num_workers=num_workers, collate_fn=judge_collate, pin_memory=torch.cuda.is_available(),
@@ -375,7 +466,8 @@ def build_judge_data(lang: str, judge: str, *, batch_size: int = 32, num_workers
                "voices": voices, "val_variation": val_variation, "include_pool": include_pool, "include_mswc": include_mswc,
                "n_mswc": {sp: sum(it.voice_id.startswith(MSWC_PREFIX) for it in splits[sp]) for sp in SPLITS},
                "mswc_equated": mswc_equated is not None,
-               "speed_perturb": list(speed_perturb) if speed_perturb else None,
+               "mswc_equated_roles": sorted((mswc_equated.get("roles") or {"train": 0})) if mswc_equated else [],
+               "speed_perturb": list(speed_perturb) if speed_perturb else None, "augment": augment,
                "n_pool": sum(1 for it in items if "phonemes_pool" in it.path),
                "n_mswc_clips_train": len({it.path for it in splits["train"] if it.voice_id.startswith(MSWC_PREFIX)}),
                "smallest_classes_train": dict(sorted(((c, train_counts.get(c, 0)) for c in classes), key=lambda x: x[1])[:10]),

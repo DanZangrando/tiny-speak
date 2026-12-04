@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import wave
 from collections import Counter
 
@@ -259,3 +260,50 @@ def test_fonemas_de_mswc_se_recortan_del_clip(roots):
     kept = equate_mswc_phonemes(judge_items("es", "phonemes", au, include_mswc=True), "es", eq, au)
     ms = [it for it in kept if it.voice_id.startswith("mswc:")]
     assert {(it.voice_id, it.voice_role) for it in ms} == {("mswc:s1", "train"), ("mswc:s3", "test")}
+
+
+def test_igualar_mswc_por_rol_y_cortes(roots):
+    """Igualación de val/test (por rol) y del total de cortes de fonema entre dos idiomas."""
+    from training.piper_dataset import equate_mswc
+
+    au, lx = roots
+    shutil.copytree(lx / "es", lx / "xx")
+    for kind in ("words", "phonemes"):
+        shutil.copytree(au / "es" / kind, au / "xx" / kind)
+    for lang, n_spk in (("es", 3), ("xx", 2)):
+        words, cuts = [], []
+        for k in range(n_spk):
+            for role in ("train", "test"):
+                spk = f"{role}{k}"
+                f = f"w_0001/mswc_{spk}.wav"
+                _wav(au / lang / "mswc_words" / f, 300, sr=16000)
+                words.append({"sample_id": f[:-4], "unit_id": "w_0001", "label": "paz", "voice_id": f"mswc:{spk}",
+                              "voice_role": role, "split": "train", "params": {}, "dur_ms": 300, "file": f})
+                n_cuts = 3 if lang == "es" else 2  # el filtro deja más fonemas en es
+                for pos in range(n_cuts):
+                    cuts.append({"sample_id": f"ph/{spk}__{pos:02d}", "unit_id": "ph", "label": "a", "voice_id": f"mswc:{spk}",
+                                 "voice_role": role, "split": "train", "params": {}, "start_ms": 10 * pos,
+                                 "end_ms": 10 * pos + 10, "source_sample": f[:-4], "dur_ms": 10, "file": "../mswc_words/" + f})
+        _index(au / lang / "mswc_words", words)
+        _index(au / lang / "mswc_phonemes", cuts)
+    eq = equate_mswc(["es", "xx"], au, lx, roles=("train", "test"), phonemes=True)
+    for role in ("train", "test"):
+        assert len(eq["es"]["roles"][role]["speakers"]) == len(eq["xx"]["roles"][role]["speakers"]) == 2
+        # xx: 2 clips × 2 cortes = 4 (el mínimo); es se queda con clips enteros sin pasarse: 1 × 3
+        assert eq["xx"]["roles"][role]["phoneme_cuts"] == 4 and eq["es"]["roles"][role]["phoneme_cuts"] == 3
+    assert eq["es"]["speakers"] == eq["es"]["roles"]["train"]["speakers"]
+
+
+def test_aumento_ruido_y_tono():
+    from training.piper_dataset import augment_waveform
+
+    sr = 16000
+    x = torch.from_numpy(np.sin(2 * np.pi * 200 * np.arange(sr // 2) / sr).astype(np.float32))
+    rng = np.random.default_rng(0)
+    y = augment_waveform(x, sr, {"noise_snr_db": [10, 10], "p_noise": 1.0}, rng)
+    snr = 10 * np.log10(float((x ** 2).mean()) / float(((y - x) ** 2).mean()))
+    assert y.shape == x.shape and abs(snr - 10) < 0.5
+    z = augment_waveform(x, sr, {"pitch_semitones": [12, 12], "p_pitch": 1.0}, rng)
+    spec = np.abs(np.fft.rfft(z.numpy()))
+    assert z.shape == x.shape and abs(np.argmax(spec) * sr / len(z) - 400) < 10  # una octava arriba
+    assert torch.equal(augment_waveform(x, sr, {}, rng), x)

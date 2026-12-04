@@ -880,13 +880,14 @@ def judge_data(language: str, judge: str, config: Dict[str, Any], seed: int):
     if config.get("mswc_equate"):  # lista de idiomas: igualar el MSWC de train (hablantes y clips por palabra)
         from training.piper_dataset import equate_mswc
 
-        mswc_equated = equate_mswc(list(config["mswc_equate"]))[language]
+        mswc_equated = equate_mswc(list(config["mswc_equate"]), roles=tuple(config.get("mswc_equate_roles", ["train"])),
+                                   phonemes=judge == "phonemes" and bool(config.get("mswc_equate_cuts", False)))[language]
     classes, loaders, summary = build_judge_data(
         language, judge, batch_size=int(config.get("batch_size", 32)), num_workers=int(config.get("num_workers", 4)),
         val_variation=int(config.get("val_variation", 4)), include_pool=bool(config.get("include_pool", True)),
         include_mswc=bool(config.get("include_mswc", False)), seed=seed,
         speed_perturb=tuple(config["speed_perturb"]) if config.get("speed_perturb") else None,
-        mswc_equated=mswc_equated)
+        mswc_equated=mswc_equated, augment=config.get("augment"))
     if mswc_equated is not None:
         summary["mswc_equate"] = list(config["mswc_equate"])
     voice_norm = None

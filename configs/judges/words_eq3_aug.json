@@ -1,0 +1,32 @@
+{
+ "_doc": "Igual que words_eq3 con aumento de tono y ruido (decisión 4: queda sólo si mejora).",
+ "judge": "words",
+ "epochs": 10,
+ "lr": 0.0003,
+ "augment": {
+  "pitch_semitones": [
+   -2,
+   2
+  ],
+  "p_pitch": 0.5,
+  "noise_snr_db": [
+   10,
+   30
+  ],
+  "p_noise": 0.5
+ },
+ "voice_norm": true,
+ "include_mswc": true,
+ "mswc_equate": [
+  "es",
+  "fr",
+  "en"
+ ],
+ "mswc_equate_roles": [
+  "train",
+  "val",
+  "test"
+ ],
+ "num_workers": 8,
+ "batch_size": 64
+}
