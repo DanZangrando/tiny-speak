@@ -50,3 +50,25 @@ def test_dataset_y_blancos_al_azar():
     r = random_targets(mu, 0)
     assert r.shape == mu.shape and not torch.allclose(r, mu) and torch.equal(r, random_targets(mu, 0))
 
+
+def test_orden_barajado_conserva_los_sonidos_y_cambia_el_orden():
+    long = {"alignment": [(g, (g,)) for g in "aolkas"]}
+    src = LetterSource("oraculo", PHON, RULES, None, shuffle=True)
+    a = src.series(long, "train", np.random.default_rng(0))
+    b = src.series(long, "train", np.random.default_rng(1))
+    plain = LetterSource("oraculo", PHON, RULES, None).series(long, "train", np.random.default_rng(0))
+    key = lambda t: sorted(map(tuple, t.tolist()))
+    assert key(a) == key(plain) == key(b) and not (torch.equal(a, plain) and torch.equal(b, plain))
+    x = LetterSource("regla", PHON, RULES, None, shuffle=True).series(
+        {"alignment": [("x", ("k", "s")), ("a", ("a",))]}, "train", np.random.default_rng(3))
+    mu, ix = PHON["centroids"], PHON["index"]
+    pair = torch.stack([mu[ix["k"]], mu[ix["s"]]])
+    assert torch.equal(x[:2], pair) or torch.equal(x[1:], pair)  # los fonemas de una letra quedan juntos
+
+
+def test_techo_por_anagramas():
+    from scripts.eval_order_probe import anagram_ceiling
+    words = [{"alignment": [("l", ("l",)), ("a", ("a",))]}, {"alignment": [("a", ("a",)), ("l", ("l",))]},
+             {"alignment": [("o", ("o",))]}, {"alignment": [("h", ()), ("a", ("a",))]}]
+    out = anagram_ceiling(words, "oraculo", RULES)
+    assert out["words_sharing_multiset"] == 0.5 and out["ceiling_without_order"] == 0.75

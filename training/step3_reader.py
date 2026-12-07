@@ -8,6 +8,15 @@ condición (``input``):
 - ``oraculo``: los centroides de los fonemas REALES de cada letra en esa palabra (alineación de
   align.tsv; una letra muda es ``sil``). Mismo largo que la lectura: la diferencia es sólo ortográfica.
 
+Orden (``order``, control nulo, 2026-12-07):
+- ``normal``: las letras en el orden de la palabra.
+- ``barajado``: las letras en un orden al azar, distinto en cada acceso (los fonemas de una misma
+  letra quedan juntos). TinyReader recibe qué sonidos hay pero no en qué orden: si llegara igual a
+  la palabra, la medida no exigiría síntesis (unir en orden), sólo reconocer un conjunto.
+
+Sin entrenar (``untrained``, control nulo): se evalúa TinyReader con sus pesos iniciales al azar.
+Muestra que la lectura de palabras nuevas sale del aprendizaje y no de la arquitectura o del juez.
+
 Blanco (``target``):
 - ``juez``: el centroide de la palabra en el banco del juez de palabras (congelado).
 - ``azar``: un vector al azar por palabra con la misma media y desvío por dimensión que los
@@ -41,6 +50,7 @@ from utils.g2p_align import parse_alignment
 
 ROOT = Path(__file__).resolve().parents[1]
 INPUTS = ("lectura", "regla", "oraculo")
+ORDERS = ("normal", "barajado")
 TARGETS = ("juez", "azar")
 
 
@@ -62,8 +72,9 @@ def vocab(lang: str) -> List[dict]:
 class LetterSource:
     """Arma, para una palabra y una condición, la serie (T, D) de imágenes auditivas de fonemas."""
 
-    def __init__(self, cond: str, phon_bank: dict, rules: dict, imagined: dict | None):
+    def __init__(self, cond: str, phon_bank: dict, rules: dict, imagined: dict | None, shuffle: bool = False):
         self.cond, self.mu, self.idx, self.rules, self.imagined = cond, phon_bank["centroids"].float(), phon_bank["index"], rules, imagined
+        self.shuffle = shuffle
 
     def _cent(self, phs) -> torch.Tensor:
         phs = list(phs) or [SILENCE]
@@ -79,6 +90,8 @@ class LetterSource:
             else:
                 pool = self.imagined[split][g]
                 parts.append(pool[int(rng.integers(len(pool)))])
+        if self.shuffle:  # control de orden: se barajan las letras, cada una con sus fonemas
+            parts = [parts[k] for k in rng.permutation(len(parts))]
         return torch.cat(parts)
 
 
@@ -182,9 +195,10 @@ def train_reader(lang: str, config: dict, output_dir: Path, seed: int = 0, histo
     from training.callbacks import JsonlHistoryCallback
     from training.runner import _setup_run, run_provenance
 
-    cond, target = config["input"], config.get("target", "juez")
-    if cond not in INPUTS or target not in TARGETS:
-        raise ValueError(f"condición desconocida: input={cond} target={target}")
+    cond, target, order = config["input"], config.get("target", "juez"), config.get("order", "normal")
+    if cond not in INPUTS or target not in TARGETS or order not in ORDERS:
+        raise ValueError(f"condición desconocida: input={cond} target={target} order={order}")
+    untrained = bool(config.get("untrained", False))
     ce = config.get("ce", "juez" if target == "juez" else "prototipo")
     if target == "azar" and ce == "juez":
         raise ValueError("con blancos al azar el clasificador del juez no tiene sentido: ce = prototipo")
@@ -207,10 +221,10 @@ def train_reader(lang: str, config: dict, output_dir: Path, seed: int = 0, histo
     if cond == "lectura":
         imagined = torch.load(Path(config["eyes"].format(lang=lang)) / "imagined.pt", weights_only=False)
     targets = wbank["centroids"].float() if target == "juez" else random_targets(wbank["centroids"].float(), seed)
-    src = LetterSource(cond, phon, rules, imagined)
+    src = LetterSource(cond, phon, rules, imagined, shuffle=order == "barajado")
     by = {s: [w for w in words if w["split"] == s] for s in ("train", "val", "test")}
     lab = {s: [widx[w["word_id"]] for w in by[s]] for s in by}
-    draws = int(config.get("eval_draws", 5 if cond == "lectura" else 1))
+    draws = int(config.get("eval_draws", 5 if cond == "lectura" or order == "barajado" else 1))
     bs, nw = int(config.get("batch_size", 64)), int(config.get("num_workers", 0))
     loaders = {
         "train": DataLoader(WordSeries(by["train"], lab["train"], src, "train", seed), batch_size=bs, shuffle=True,
@@ -231,12 +245,17 @@ def train_reader(lang: str, config: dict, output_dir: Path, seed: int = 0, histo
     trainer = pl.Trainer(max_epochs=epochs, accelerator="auto", devices=1, callbacks=cbs, enable_progress_bar=False,
                          deterministic=config.get("deterministic", "warn"), benchmark=False, log_every_n_steps=5,
                          default_root_dir=str(Path(output_dir) / "lightning_logs"))
-    trainer.fit(module, loaders["train"], loaders["val"])
-    state = torch.load(ckpt.best_model_path, map_location="cpu", weights_only=False)
-    module.load_state_dict(state["state_dict"])
+    if untrained:  # control nulo: los pesos iniciales (con la semilla de la corrida), sin ajuste
+        best_epoch, best_val = -1, None
+    else:
+        trainer.fit(module, loaders["train"], loaders["val"])
+        state = torch.load(ckpt.best_model_path, map_location="cpu", weights_only=False)
+        module.load_state_dict(state["state_dict"])
+        best_epoch, best_val = int(state["epoch"]), float(ckpt.best_model_score)
     module.to("cuda" if torch.cuda.is_available() else "cpu").eval()
     report = {"language": lang, "seed": seed, "config": config, "input": cond, "target": target, "ce": ce,
-              "select": select, "best_epoch": int(state["epoch"]), "best_val": float(ckpt.best_model_score),
+              "order": order, "untrained": untrained,
+              "select": select, "best_epoch": best_epoch, "best_val": best_val,
               "eval_draws": draws, "phoneme_judge_sha256": phon.get("judge_sha256"),
               "word_judge_sha256": wbank.get("judge_sha256"), "judge_gates": gates, "provenance": prov}
     for split in ("val", "test"):

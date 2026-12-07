@@ -80,8 +80,11 @@ def restricted_acc(clf, Z, labels, cand):
     return float((logits.argmax(1) == local).float().mean())
 
 
-def reader_outputs(run_dir: Path, lang: str, dev):
-    """Salidas de un TinyReader ya entrenado sobre sus series de test (las mismas que en su informe)."""
+def reader_outputs(run_dir: Path, lang: str, dev, shuffle: bool = False, draws: int | None = None):
+    """Salidas de un TinyReader ya entrenado sobre sus series de test (las mismas que en su informe).
+
+    ``shuffle`` baraja el orden de las letras de cada serie (sonda de orden, scripts/eval_order_probe.py).
+    """
     import torch
     from torch.utils.data import DataLoader
 
@@ -99,10 +102,11 @@ def reader_outputs(run_dir: Path, lang: str, dev):
     imagined = None
     if cfg["input"] == "lectura":
         imagined = torch.load(Path(cfg["eyes"].format(lang=lang)) / "imagined.pt", weights_only=False)
-    src = LetterSource(cfg["input"], phon, rules, imagined)
+    src = LetterSource(cfg["input"], phon, rules, imagined, shuffle=shuffle)
     test = [w for w in words if w["split"] == "test"]
     lab = [wbank["index"][w["word_id"]] for w in test]
-    draws = int(cfg.get("eval_draws", 5 if cfg["input"] == "lectura" else 1))
+    if draws is None:
+        draws = int(cfg.get("eval_draws", 5 if cfg["input"] == "lectura" else 1))
     loader = DataLoader(WordSeries(test, lab, src, "test", seed + 2, draws), batch_size=256, collate_fn=collate)
     state = torch.load(run_dir / "best_model.ckpt", map_location="cpu", weights_only=False)
     hp = state["hyper_parameters"]
