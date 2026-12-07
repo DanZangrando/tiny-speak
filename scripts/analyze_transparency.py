@@ -10,9 +10,13 @@ experiments/transparency/summary.json y figuras PNG.
 3. Curvas de aprendizaje (val judge_acc por época) y épocas hasta un criterio relativo a la
    asíntota del oráculo del mismo idioma (90 % de su máximo en val), censuradas en la última época.
 4. Por palabra (exploratorio): acierto medio entre semillas frente a la distancia de reparación,
-   por idioma; regresión logística (efectos fijos, IRLS) acierto ~ distancia + n_letras + idioma,
-   con las palabras de las tres lenguas. El modelo mixto prerregistrable necesita statsmodels
-   (no instalado).
+   por idioma; regresión logística (efectos fijos, IRLS) acierto ~ distancia + n_letras + idioma.
+5. Modelo mixto (§6.4 del paper; statsmodels): cada serie de prueba (palabra × semilla × serie)
+   es un acierto o un error;
+   acierto ~ idioma × condición + n_letras + distancia + acierto del juez en la palabra
+             + (1 | semilla) + (1 | palabra), palabra anidada en idioma,
+   con condición ∈ {oráculo, lectura}. BinomialBayesMixedGLM (Bayes variacional) y, como
+   chequeo, un GLM binomial con errores robustos por palabra.
 
 Uso: .venv/bin/python scripts/analyze_transparency.py
 """
@@ -79,6 +83,47 @@ def logistic(X, y, iters=50):
     p = 1 / (1 + np.exp(-X @ beta))
     cov = np.linalg.inv(X.T @ (X * (p * (1 - p))[:, None]))
     return beta, np.sqrt(np.diag(cov))
+
+
+def mixed_model(data) -> dict:
+    import pandas as pd
+    import statsmodels.api as sm
+    import statsmodels.formula.api as smf
+    from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
+
+    judge_acc = {l: {w: v["accuracy"] for w, v in json.loads(
+        (ROOT / "experiments" / "judges" / "words_eq3" / l / "s0" / "test_report.json").read_text())["per_class"].items()}
+        for l in LANGS}
+    rows = []
+    for cond in ("oraculo", "lectura"):
+        for l in LANGS:
+            for r in data[cond][l]:
+                draws = int(r["rep"].get("eval_draws", 1))
+                for w in r["rep"]["test"]["per_word"]:
+                    k = int(round(w["judge_acc"] * draws))
+                    for d in range(draws):
+                        rows.append({"y": int(d < k), "lang": l, "cond": cond, "seed": f"{l}{r['seed']}",
+                                     "word": f"{l}:{w['word_id']}", "n_letters": w["n_letters"],
+                                     "distance": w["repair_distance"], "judge_word": judge_acc[l].get(w["word_id"], np.nan),
+                                     "w": 1.0 / draws})
+    df = pd.DataFrame(rows)
+    df["lang"] = pd.Categorical(df["lang"], LANGS)
+    df["cond"] = pd.Categorical(df["cond"], ["oraculo", "lectura"])
+    for c in ("n_letters", "distance", "judge_word"):
+        df[c + "_z"] = (df[c] - df[c].mean()) / df[c].std()
+    formula = "y ~ C(lang) * C(cond) + n_letters_z + distance_z + judge_word_z"
+    vb = BinomialBayesMixedGLM.from_formula(formula, {"seed": "0 + C(seed)", "word": "0 + C(word)"}, df).fit_vb()
+    fe = {n: {"mean": float(m), "sd": float(s)} for n, m, s in zip(vb.model.exog_names, vb.fe_mean, vb.fe_sd)}
+    vc = {n: float(np.exp(m)) for n, m in zip(vb.model.vcp_names, vb.vcp_mean)}
+    glm = smf.glm(formula, df, family=sm.families.Binomial(), freq_weights=df["w"]).fit(
+        cov_type="cluster", cov_kwds={"groups": pd.factorize(df["word"])[0]})
+    keys = [k for k in glm.params.index if ":" in k or k in ("C(cond)[T.lectura]", "distance_z", "n_letters_z", "judge_word_z")]
+    return {"formula": formula + " + (1|semilla) + (1|palabra)", "n_obs": int(len(df)), "n_words": int(df["word"].nunique()),
+            "covariables_estandarizadas": True,
+            "bayes_vb": {"fixed": fe, "random_sd": vc},
+            "glm_cluster_palabra": {k: {"coef": float(glm.params[k]), "se": float(glm.bse[k]),
+                                        "ci95": [float(x) for x in glm.conf_int().loc[k]]} for k in keys},
+            "nota": "Interacciones C(lang)[T.fr/en]:C(cond)[T.lectura] = efecto ortográfico en escala logit, respecto del español."}
 
 
 def main():
@@ -175,12 +220,16 @@ def main():
     names = ["intercepto", "distancia_reparacion", "n_letras", "idioma_fr", "idioma_en"]
     out["logistic_exploratorio"] = {"formula": "acierto ~ distancia + n_letras + idioma (efectos fijos; semillas como observaciones)",
                                     "coef": dict(zip(names, map(float, beta))), "se": dict(zip(names, map(float, se)))}
+    out["mixed_model"] = mixed_model(data)
     (od / "summary.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps({"accuracy": {c: {l: round(v["mean"], 4) for l, v in d.items()} for c, d in out["accuracy"].items()},
                       "effect": out["effect"], "epochs": {l: {c: v[c]["median"] for c in ("oraculo", "regla", "lectura")}
                                                           for l, v in out["epochs_to_criterion"].items()},
                       "per_word": {l: v["spearman_r"] for l, v in out["per_word"].items()},
-                      "logistic": out["logistic_exploratorio"]["coef"]}, ensure_ascii=False, indent=1))
+                      "logistic": out["logistic_exploratorio"]["coef"],
+                      "mixed_fixed": {k: v for k, v in out["mixed_model"]["bayes_vb"]["fixed"].items()},
+                      "mixed_random_sd": out["mixed_model"]["bayes_vb"]["random_sd"],
+                      "glm_cluster": out["mixed_model"]["glm_cluster_palabra"]}, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":
