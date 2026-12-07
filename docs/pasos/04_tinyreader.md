@@ -38,7 +38,9 @@ Con las 200 palabras de test como candidatas (azar = 0,5 %):
 - **Blancos al azar** (`lectura_azar`, `oraculo_azar`): si generalizara igual, el espacio del juez no aportaría y la medida no diría nada.
 - Oráculo alineado a letras (mismo largo que la lectura).
 - Pérdidas comparables: `lectura_proto` y `oraculo_proto` usan la misma pérdida que los controles al azar.
-- Pendiente: TinyReader con pesos al azar y con letras barajadas.
+- **Sin entrenar** (`oraculo_sin_entrenar`, `lectura_sin_entrenar`): TinyReader con sus pesos iniciales. Prerregistrado: ≈ 1/200.
+- **Orden barajado** (`oraculo_barajado`, `lectura_barajado`): las letras en orden al azar en cada acceso (cada una con sus fonemas), en entrenamiento y evaluación. Prerregistrado: por debajo del orden normal. Si llegara igual, la medida no exigiría síntesis sino reconocer un conjunto de sonidos.
+- **Sonda de orden** (`scripts/eval_order_probe.py`): los modelos ya entrenados en orden normal, evaluados con la misma serie barajada. Calcula también el techo por anagramas (palabras de test con el mismo multiconjunto de sonidos que otra).
 
 ## Estado: corridas definitivas (2026-12-04)
 Jueces `words_eq3` y `phonemes_eq3` (pasan la compuerta por centroides), TinyEyes `rule`, 150 épocas, 5 semillas por idioma y condición, todo desde commits limpios. `judge_acc` en las 200 palabras de test (azar 0,5 %), media ± desvío entre semillas:
@@ -50,9 +52,17 @@ Jueces `words_eq3` y `phonemes_eq3` (pasan la compuerta por centroides), TinyEye
 | lectura (TinyEyes) | 95,0 ± 1,3 % | 87,3 ± 0,6 % | 81,5 ± 1,1 % |
 | lectura, blancos al azar (`nearest_acc`) | 0,8 % | 0,3 % | 0,2 % |
 | oráculo, blancos al azar (`nearest_acc`) | 1,1 % | 0,6 % | 0,5 % |
+| oráculo sin entrenar | 0,5 % | 0,4 % | 0,5 % |
+| lectura sin entrenar | 0,5 % | 0,5 % | 0,4 % |
+| oráculo, entrenado y evaluado con orden barajado | 42,2 ± 2,4 % | 42,5 ± 2,6 % | 48,8 ± 1,5 % |
+| lectura, entrenada y evaluada con orden barajado | 39,4 ± 2,2 % | 24,1 ± 1,0 % | 25,7 ± 1,6 % |
+| oráculo entrenado en orden, evaluado barajado (sonda) | 14,7 ± 0,5 % | 15,3 ± 1,0 % | 14,7 ± 0,3 % |
+| lectura entrenada en orden, evaluada barajada (sonda) | 13,8 ± 1,1 % | 7,7 ± 0,4 % | 8,8 ± 1,0 % |
 
 - **Compuerta funcional:** el oráculo pasa (≥ 85 % en cada idioma, 0,7 puntos entre idiomas; `experiments/reader/oraculo/oracle_gate.json`).
 - **Control nulo:** con blancos al azar no hay generalización en ningún idioma.
+- **Sin entrenar:** azar (0,5 %), como se prerregistró. La lectura de palabras nuevas sale del aprendizaje, no de la arquitectura ni del juez.
+- **Orden (síntesis):** ninguna palabra de test comparte sus sonidos con otra (techo por anagramas 100 %), así que en principio el conjunto de sonidos alcanzaría. Aun así, entrenado sin orden el oráculo llega a 42–49 %, la mitad que en orden; y los modelos entrenados en orden caen a ~15 % si se les baraja la serie. TinyReader une los sonidos en orden: la medida exige síntesis, como se prerregistró (corridas del 2026-12-07, `runs/nulls_20261207.log`, `experiments/reader/order_probe/summary.json`).
 - **TinyEyes** (`experiments/eyes/rule`): 99,9 / 99,8 / 99,5 % de las letras bien en fuentes nunca vistas.
 - El efecto ortográfico y el análisis por palabra están en [05_comparacion.md](05_comparacion.md).
 

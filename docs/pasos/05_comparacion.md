@@ -76,4 +76,4 @@ El efecto ortográfico y su orden se mantienen con un juez que nunca participó 
 Si se cumple, la estadística del mapeo ortográfico alcanza para producir en este aprendiz diferencias en la síntesis y reparación que van en la misma dirección que en niños. No se puede afirmar un mecanismo de la conciencia fonológica humana, ni que la diferencia entre idiomas reales sea sólo ortográfica si el oráculo también difiere.
 
 ## Estado
-Corridas definitivas hechas el 2026-12-04 (5 semillas), con modelo por palabra y juez independiente. Pendiente: nulos adicionales (pesos al azar, letras barajadas) y más semillas de los jueces.
+Corridas definitivas hechas el 2026-12-04 (5 semillas), con modelo por palabra y juez independiente. Los nulos adicionales (sin entrenar, orden barajado) se corrieron el 2026-12-07 y salieron como se prerregistró ([04_tinyreader.md](04_tinyreader.md)). Pendiente: más semillas de los jueces.

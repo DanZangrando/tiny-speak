@@ -284,6 +284,20 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td><b>Lectura − oráculo</b></td><td><b>−0,9</b></td><td><b>−7,9</b></td><td><b>−19,5</b></td></tr>
 </table>
 <p>El efecto ortográfico y su orden se mantienen con el juez independiente; en inglés es incluso mayor.</p>
+<p><b>¿Es síntesis?</b> Que TinyReader llegue a la palabra no prueba por sí solo que una los sonidos en orden: podría reconocer el conjunto de sonidos de cada palabra. En el vocabulario de prueba ninguna palabra comparte su conjunto de sonidos con otra, así que, en principio, el conjunto alcanzaría para acertar todas. Se prerregistraron dos controles nulos: TinyReader sin entrenar debería quedar en el azar, y con las letras en orden barajado debería quedar por debajo del orden normal. Se agregó una sonda: los modelos ya entrenados, evaluados con la misma serie barajada (cada letra conserva sus fonemas).</p>
+<table>
+<caption>Tabla 10. Controles de síntesis: exactitud en las 200 palabras de prueba (media ± desvío entre 5 semillas; azar 0,5 %).</caption>
+<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
+<tr><td>Oráculo, en orden (tabla 6)</td><td>95,2 %</td><td>95,9 %</td><td>95,3 %</td></tr>
+<tr><td>Oráculo sin entrenar</td><td>0,5 %</td><td>0,4 %</td><td>0,5 %</td></tr>
+<tr><td>Oráculo entrenado y evaluado con orden barajado</td><td>42,2 ± 2,4 %</td><td>42,5 ± 2,6 %</td><td>48,8 ± 1,5 %</td></tr>
+<tr><td>Oráculo entrenado en orden, evaluado barajado</td><td>14,7 ± 0,5 %</td><td>15,3 ± 1,0 %</td><td>14,7 ± 0,3 %</td></tr>
+<tr><td>Lectura, en orden (tabla 6)</td><td>95,0 %</td><td>87,3 %</td><td>81,5 %</td></tr>
+<tr><td>Lectura sin entrenar</td><td>0,5 %</td><td>0,5 %</td><td>0,4 %</td></tr>
+<tr><td>Lectura entrenada y evaluada con orden barajado</td><td>39,4 ± 2,2 %</td><td>24,1 ± 1,0 %</td><td>25,7 ± 1,6 %</td></tr>
+<tr><td>Lectura entrenada en orden, evaluada barajada</td><td>13,8 ± 1,1 %</td><td>7,7 ± 0,4 %</td><td>8,8 ± 1,0 %</td></tr>
+</table>
+<p>Los dos nulos salen como se prerregistró. Sin entrenar, TinyReader queda en el azar: la lectura de palabras nuevas sale del aprendizaje, no de la arquitectura ni del espacio del juez por sí solo. Sin orden, aun con un techo teórico del 100 %, el oráculo llega a menos de la mitad que en orden; y los modelos entrenados en orden pierden 80 puntos si se les baraja la serie. TinyReader une los sonidos en el orden en que llegan, y la medida exige esa síntesis. Con el orden barajado la pérdida por ortografía persiste (francés e inglés quedan 18 a 23 puntos por debajo de su oráculo, el español 3): la opacidad cambia qué sonidos llegan, no sólo cómo se ordenan.</p>
 <figure><img src="../experiments/transparency/curvas.png" style="width:100%">
 <figcaption><b>Figura 4.</b> Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad.</figcaption></figure>
 <h3>7.4 Análisis por palabra (exploratorio)</h3>
@@ -316,7 +330,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <ul>
 <li><b>Sólo la ruta fonológica.</b> El modelo no tiene semántica ni ruta directa de letras a palabra, así que no puede mostrar cómo se reparte el trabajo entre rutas.</li>
 <li><b>Transcripción y habla.</b> La transcripción es la de las reglas de espeak-ng, con una variedad por idioma. Las palabras van aisladas, sin <i>liaison</i> ni reducción de habla corrida.</li>
-<li><b>Instrumentos.</b> Los jueces todavía no pasan su compuerta, y su calidad no es idéntica entre idiomas.</li>
+<li><b>Instrumentos.</b> Los jueces pasan la compuerta por centroides, pero sobre audio nuevo no llegan al criterio inicial y su calidad no es idéntica entre idiomas (el de fonemas del inglés es el más débil). Hay dos semillas del juez de palabras y una del de fonemas.</li>
 <li><b>Un modelo no es un niño.</b> Los resultados son un argumento de plausibilidad computacional, no una medición del desarrollo.</li>
 </ul>
 

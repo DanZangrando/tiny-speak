@@ -227,7 +227,7 @@ graph:
         - {key: input, default: lectura, help: "lectura (TinyEyes) | regla (centroides por regla) | oraculo (fonemas reales, mismo largo)"}
         - {key: target, default: juez, help: "juez | azar (control nulo)"}
         - {key: ce, default: juez, help: "juez (clasificador congelado restringido a train) | prototipo"}
-      control: {status: parcial, detail: "Corridas definitivas (2026-12-04, 5 semillas, 150 épocas, commits limpios): judge_acc en test es/fr/en, oráculo 95,2 / 95,9 / 95,3 %; regla 94,7 / 85,4 / 80,2 %; lectura 95,0 / 87,3 / 81,5 %; blancos al azar ≤ 1,1 %. Compuerta funcional del oráculo pasada. Juez independiente: el efecto se mantiene (experiments/reader/independent_judge). Falta: nulos con pesos al azar y letras barajadas."}
+      control: {status: parcial, detail: "Corridas definitivas (2026-12-04, 5 semillas, 150 épocas, commits limpios): judge_acc en test es/fr/en, oráculo 95,2 / 95,9 / 95,3 %; regla 94,7 / 85,4 / 80,2 %; lectura 95,0 / 87,3 / 81,5 %; blancos al azar ≤ 1,1 %. Compuerta funcional del oráculo pasada. Juez independiente: el efecto se mantiene (experiments/reader/independent_judge). Nulos (2026-12-07): sin entrenar ≈ 0,5 %; con orden barajado el oráculo baja a 42–49 % y los modelos entrenados en orden caen a ~15 % si se baraja la serie (techo por anagramas 100 %): TinyReader une en orden (experiments/reader/order_probe)."}
     - {id: d_reader, type: dato, label: "runs/reader/<cfg>/<lang>/s<seed>/ (test_report.json con resultado por palabra)", track: cuantificacion}
     - id: t_transp
       type: herramienta
@@ -326,10 +326,8 @@ oversight:
   - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Procedencia (commit limpio, semilla, versiones), particiones y controles antes de los pasos que dependen de ellos"}
   - {agent: scientific-reviewer, when: antes de aceptar una conclusión, checks: "Que el orden es < fr < en se sostenga sobre semillas y palabras nunca leídas, descontado el oráculo"}
 missing_controls:
-  - "Jueces que pasen la compuerta antes de los pasos 2 y 3 (hoy ninguno la pasa)"
-  - "≥ 5 semillas de TinyReader por idioma y condición; varianza de los jueces"
+  - "Varianza de los jueces: más semillas (hoy 2 de palabras, 1 de fonemas)"
   - "Exactitud del juez de palabras sobre las 200 palabras de test de TinyReader, por idioma"
   - "Cortes de silencio de MSWC (los bordes de los clips): la clase sil cae con MSWC"
   - "Escucha de muestras: Piper, cortes de fonema, cortes de MSWC de las clases que caen"
   - "Patrón oro de la alineación: 30 palabras por idioma corregidas a mano"
-  - "Lector con pesos al azar y con letras barajadas como nulos adicionales"
