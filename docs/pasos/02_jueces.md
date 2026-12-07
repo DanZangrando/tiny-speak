@@ -38,7 +38,8 @@ Los umbrales de centroides se fijaron después de ver los jueces del 2026-12-04 
 ## Controles
 - Test con voces y hablantes nunca escuchados; hablantes disjuntos verificados.
 - Igualación entre idiomas (hablantes, clips, cortes) en todos los roles.
-- Pendiente: un segundo juez de otra semilla, nunca usado en la pérdida, para evaluar sin circularidad; la varianza entre semillas de los jueces; la exactitud del juez de palabras sobre las 200 palabras de test de TinyReader.
+- Juez de palabras independiente (`words_eq3`, semilla 1): κ 0,67 / 0,76 / 0,73 (juez 1: 0,69 / 0,77 / 0,77), pasa la compuerta por centroides; se usa sólo para evaluar a TinyReader ([05_comparacion.md](05_comparacion.md)). Es también la primera medida de la variación entre semillas de un juez (1–3 puntos de κ).
+- Pendiente: más semillas de los jueces de fonemas; la exactitud del juez de palabras sobre las 200 palabras de test de TinyReader.
 
 ## Estado (corridas del 2026-12-04 con el lanzador, 1 semilla)
 Igualación en train, val y test (y de cortes de fonema): los tres idiomas tienen exactamente los mismos clips de MSWC por rol (palabras: 78 214 / 8974 / 12 529; fonemas: ≈ 93 880 / 9562 / 14 390 cortes).

@@ -56,7 +56,19 @@ acierto ~ idioma × condición + n_letras + distancia de reparación + acierto d
 - El acierto del juez sobre el audio de la palabra predice mucho el acierto de lectura. Es esperable (el mismo juez mide), y es la razón para evaluar con un segundo juez independiente.
 - El ajuste bayesiano variacional con efectos aleatorios de semilla y palabra (`BinomialBayesMixedGLM`) da los mismos signos para las interacciones (fr −3,27, en −3,54), pero está mal escalado: casi todas las palabras se aciertan siempre (desvío de la palabra 6,9 en logit, intercepto 13,8), así que sus magnitudes y desvíos no son interpretables. Se informa el GLM robusto como estimación principal.
 
-**Pendiente:** un segundo juez de otra semilla para evaluar sin circularidad; la varianza de los jueces; la condición contexto (±1 letra).
+**Juez independiente** (`scripts/eval_independent_judge.py` → `experiments/reader/independent_judge/`). Un segundo juez de palabras (`words_eq3`, semilla 1, nunca usado en ninguna pérdida; κ 0,67 / 0,76 / 0,73, contra 0,69 / 0,77 / 0,77 del juez 1) evalúa las mismas corridas. Las salidas de TinyReader se traducen al espacio del juez 2 con un mapa lineal (ridge) ajustado con pares de imágenes auditivas del mismo audio, **sólo de palabras de train**. La traducción es fiel: con audio de test de las palabras de test, el juez 2 acierta casi igual sobre la imagen traducida del juez 1 que sobre la suya (es 79,4 vs 79,4 %; fr 90,6 vs 93,2 %; en 85,0 vs 85,6 %; R² de train 0,78–0,81).
+
+| Juez 2 (independiente), 200 palabras de test | es | fr | en |
+|---|---|---|---|
+| Oráculo | 94,4 ± 0,8 % | 92,3 ± 1,4 % | 93,8 ± 0,8 % |
+| Regla | 94,2 ± 1,0 % | 79,5 ± 2,5 % | 72,8 ± 1,1 % |
+| Lectura | 93,5 ± 0,6 % | 84,4 ± 0,8 % | 74,3 ± 1,4 % |
+| **Lectura − oráculo (juez 2)** | **−0,9** | **−7,9** | **−19,5** |
+| Lectura − oráculo (juez 1) | −0,2 | −8,6 | −13,8 |
+
+El efecto ortográfico y su orden se mantienen con un juez que nunca participó del entrenamiento; en inglés es incluso mayor. El recálculo con el juez 1 reproduce exactamente las cifras de los informes (chequeo del procedimiento).
+
+**Pendiente:** la condición contexto (±1 letra); más semillas de los jueces.
 
 ## Interpretación permitida
 Si se cumple, la estadística del mapeo ortográfico alcanza para producir en este aprendiz diferencias en la síntesis y reparación que van en la misma dirección que en niños. No se puede afirmar un mecanismo de la conciencia fonológica humana, ni que la diferencia entre idiomas reales sea sólo ortográfica si el oráculo también difiere.

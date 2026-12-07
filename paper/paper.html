@@ -277,6 +277,15 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Inglés − francés</td><td>−5,2 [−8,6; −1,8]</td></tr>
 </table>
 <p>Con los fonemas reales los tres idiomas leen igual. Leyendo por regla, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos, en el orden de su opacidad y con intervalos lejos de cero. Con blancos al azar no hay generalización: lo que TinyReader aprende se apoya en la estructura fonológica del espacio del juez. La lectura queda igual o por encima de la regla con centroides exactos, así que el error visual de TinyEyes no explica la pérdida.</p>
+<p><b>Juez independiente.</b> Para descartar que el resultado dependa del juez con el que se entrenó TinyReader, un segundo juez de palabras (misma configuración, otra semilla, nunca usado en ninguna pérdida) evaluó las mismas corridas. Como cada juez tiene su propio espacio, las salidas de TinyReader se tradujeron al del juez 2 con un mapa lineal ajustado sólo con audio de palabras de entrenamiento. La traducción es fiel: sobre audio de prueba, el juez 2 acierta casi lo mismo con la imagen traducida que con la suya (79 vs 79 %, 91 vs 93 %, 85 vs 86 %).</p>
+<table>
+<caption>Tabla 9. Lectura de las 200 palabras de prueba según el juez independiente (media ± desvío entre 5 semillas).</caption>
+<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
+<tr><td>Oráculo</td><td>94,4 ± 0,8 %</td><td>92,3 ± 1,4 %</td><td>93,8 ± 0,8 %</td></tr>
+<tr><td>Lectura</td><td>93,5 ± 0,6 %</td><td>84,4 ± 0,8 %</td><td>74,3 ± 1,4 %</td></tr>
+<tr><td><b>Lectura − oráculo</b></td><td><b>−0,9</b></td><td><b>−7,9</b></td><td><b>−19,5</b></td></tr>
+</table>
+<p>El efecto ortográfico y su orden se mantienen con el juez independiente; en inglés es incluso mayor.</p>
 <figure><img src="../experiments/transparency/curvas.png" style="width:100%">
 <figcaption><b>Figura 4.</b> Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad.</figcaption></figure>
 <h3>7.4 Análisis por palabra (exploratorio)</h3>
@@ -293,7 +302,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Número de letras</td><td>−0,03 [−0,32; 0,27]</td></tr>
 <tr><td>Acierto del juez en la palabra</td><td>+0,98 [0,74; 1,22]</td></tr>
 </table>
-<p>Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso falta evaluar con un segundo juez independiente. El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal.</p>
+<p>Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso se evaluó también con un juez independiente (tabla 9). El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal.</p>
 <h3>7.5 Tamaño de grano</h3>
 <div class="ph">Figura 6 · Ganancia de la condición contexto sobre la de lectura, por idioma (pendiente).</div>
 
