@@ -141,3 +141,62 @@ def summarize(rows) -> dict:
             "recoverability_within_split": round(1 - sum(bool(r["collides_within_split"]) for r in rs) / n, 4),
         }
     return out
+
+
+# ---------------------------------------------------------------------------
+# Reglas con contexto (condición contexto, paper §3.4 y §6.3: tamaño de grano)
+# ---------------------------------------------------------------------------
+BOUNDARY = "#"
+
+
+def context_keys(word: str) -> list[str]:
+    """Clave «anterior|letra|siguiente» de cada letra (``#`` en los bordes de la palabra)."""
+    return [f"{word[i - 1] if i else BOUNDARY}|{word[i]}|{word[i + 1] if i + 1 < len(word) else BOUNDARY}"
+            for i in range(len(word))]
+
+
+def fit_context_rules(train_alignments, eps_threshold: float = 0.5) -> dict:
+    """{«anterior|letra|siguiente»: regla} con el mismo criterio que ``fit_rules`` (muda si calla en
+    más de ``eps_threshold``; si no, el trozo más frecuente), sobre las palabras de train."""
+    table: dict[str, Counter] = defaultdict(Counter)
+    for al in train_alignments:
+        word = "".join(g for g, _ in al)
+        for key, (_, p) in zip(context_keys(word), al):
+            table[key][chunk_str(p)] += 1
+    return {k: _rule(c, eps_threshold, "train") for k, c in table.items()}
+
+
+def read_by_context_rule(word: str, ctx_rules: dict, rules: dict) -> tuple[list[list[str]], int]:
+    """Por letra, la regla de su contexto ±1; si ese contexto no apareció en train, la regla de la
+    letra sola. Devuelve (fonemas por letra, cuántas letras usaron la regla sin contexto)."""
+    out, fallback = [], 0
+    for key, ch in zip(context_keys(word), word):
+        r = ctx_rules.get(key)
+        if r is None:
+            fallback += 1
+            r = rules.get(ch)
+            if r is None or r["phonemes"] is None:
+                raise KeyError(f"la letra {ch!r} de {word!r} no tiene regla")
+        out.append(list(r["phonemes"]))
+    return out, fallback
+
+
+def add_context(rows, ctx_rules: dict, rules: dict) -> None:
+    """Agrega a cada fila de ``word_table`` la lectura con contexto y su distancia de reparación."""
+    for r in rows:
+        per, fb = read_by_context_rule(r["word"], ctx_rules, rules)
+        rr = flatten(per)
+        r["context_reading"] = rr
+        r["context_repair_distance"] = edit_distance(rr, r["phonemes"])
+        r["context_fallback_letters"] = fb
+
+
+def summarize_context(rows) -> dict:
+    out = {}
+    for split in sorted({r["split"] for r in rows}) + ["all"]:
+        rs = [r for r in rows if split == "all" or r["split"] == split]
+        n, letters = len(rs), sum(len(r["word"]) for r in rs)
+        out[split] = {"mean_repair_distance": round(sum(r["context_repair_distance"] for r in rs) / n, 4),
+                      "pct_exact_by_rule": round(100 * sum(r["context_repair_distance"] == 0 for r in rs) / n, 2),
+                      "pct_letters_without_context": round(100 * sum(r["context_fallback_letters"] for r in rs) / letters, 2)}
+    return out

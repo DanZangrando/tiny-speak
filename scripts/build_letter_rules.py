@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from utils.g2p_align import align, parse_alignment  # noqa: E402
-from utils.letter_rules import fit_rules, summarize, word_table  # noqa: E402
+from utils.letter_rules import add_context, fit_context_rules, fit_rules, summarize, summarize_context, word_table  # noqa: E402
 from utils.provenance import git_info, sha256_file  # noqa: E402
 
 ALIGN_PARAMS = {"max_g": 1, "max_p": 2, "allow_eps": True, "n_iter": 50, "n_restarts": 5, "seed": 0}
@@ -66,6 +66,8 @@ def build(lang: str, eps_threshold: float, g: dict) -> dict:
 
     entries = [(v["word_id"], v["word"], v["phonemes"].split(), v["split"]) for v in vocab]
     rows = word_table(entries, rules)
+    ctx_rules = fit_context_rules([new_al[w] for w in train_words], eps_threshold)
+    add_context(rows, ctx_rules, rules)
     return {
         "lang": lang, "created": datetime.now().isoformat(timespec="seconds"),
         "script": "scripts/build_letter_rules.py", "commit": g["commit"], "dirty": g["dirty"],
@@ -77,6 +79,8 @@ def build(lang: str, eps_threshold: float, g: dict) -> dict:
         "rules": rules,
         "letters_without_rule": [g for g in letters if rules[g]["source"] == "sin_regla"],
         "summary": summarize(rows),
+        "context_rules": {k: {"phonemes": r["phonemes"], "p": r["p"], "n": r["n"]} for k, r in sorted(ctx_rules.items())},
+        "context_summary": summarize_context(rows),
         "words": rows,
     }
 
@@ -93,7 +97,7 @@ def main(argv=None):
         (ROOT / "data" / "lexicon" / lang / "letter_rules.json").write_text(
             json.dumps(out, ensure_ascii=False, indent=1), encoding="utf8")
         summary[lang] = {k: out[k] for k in ("created", "commit", "dirty", "inputs", "params", "em_refit_vs_original",
-                                             "letters_without_rule", "summary")}
+                                             "letters_without_rule", "summary", "context_summary")}
         summary[lang]["rules"] = {g: {"phonemes": r["phonemes"], "p": r["p"], "p_silence": r["p_silence"],
                                       "source": r["source"]} for g, r in out["rules"].items()}
         s = out["summary"]
@@ -103,6 +107,7 @@ def main(argv=None):
               f"sin regla: {out['letters_without_rule']}")
         for sp in ("train", "test", "all"):
             print(f"   {sp}: {s[sp]}")
+        print(f"   contexto: {out['context_summary']}")
     d = ROOT / "experiments" / "letter_rules"
     d.mkdir(parents=True, exist_ok=True)
     (d / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf8")

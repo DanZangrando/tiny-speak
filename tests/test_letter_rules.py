@@ -51,3 +51,16 @@ def test_lectura_distancia_y_colisiones():
 
 def test_letra_base():
     assert base_letter("ú") == "u" and base_letter("ç") == "c" and base_letter("œ") == "œ"
+
+
+def test_reglas_con_contexto():
+    from utils.letter_rules import context_keys, fit_context_rules, read_by_context_rule
+
+    assert context_keys("ca") == ["#|c|a", "c|a|#"]
+    ctx = fit_context_rules(TRAIN)
+    rules = fit_rules(TRAIN, list("hoalyixtce"))
+    assert ctx["#|c|e"]["phonemes"] == ["s"] and ctx["#|c|a"]["phonemes"] == ["k"]  # c ante e suena /s/
+    per, fb = read_by_context_rule("ce", ctx, rules)
+    assert per == [["s"], ["e"]] and fb == 0
+    per, fb = read_by_context_rule("ci", ctx, rules)  # «#|c|i» no está en train: regla de la letra
+    assert per[0] == ["k"] and fb == 2
