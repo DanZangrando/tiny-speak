@@ -88,7 +88,6 @@ def logistic(X, y, iters=50):
 def mixed_model(data) -> dict:
     import pandas as pd
     import statsmodels.api as sm
-    import statsmodels.formula.api as smf
     from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
 
     judge_acc = {l: {w: v["accuracy"] for w, v in json.loads(
@@ -115,8 +114,15 @@ def mixed_model(data) -> dict:
     vb = BinomialBayesMixedGLM.from_formula(formula, {"seed": "0 + C(seed)", "word": "0 + C(word)"}, df).fit_vb()
     fe = {n: {"mean": float(m), "sd": float(s)} for n, m, s in zip(vb.model.exog_names, vb.fe_mean, vb.fe_sd)}
     vc = {n: float(np.exp(m)) for n, m in zip(vb.model.vcp_names, vb.vcp_mean)}
-    glm = smf.glm(formula, df, family=sm.families.Binomial(), freq_weights=df["w"]).fit(
-        cov_type="cluster", cov_kwds={"groups": pd.factorize(df["word"])[0]})
+    # GLM binomial con k aciertos de n series por palabra × semilla × condición (no pesos fraccionarios)
+    import patsy
+
+    agg = df.groupby(["lang", "cond", "seed", "word"], observed=True).agg(
+        k=("y", "sum"), n=("y", "size"), n_letters_z=("n_letters_z", "first"), distance_z=("distance_z", "first"),
+        judge_word_z=("judge_word_z", "first")).reset_index()
+    X = patsy.dmatrix(formula.split("~")[1], agg, return_type="dataframe")
+    glm = sm.GLM(np.column_stack([agg["k"], agg["n"] - agg["k"]]), X, family=sm.families.Binomial()).fit(
+        cov_type="cluster", cov_kwds={"groups": pd.factorize(agg["word"])[0]})
     keys = [k for k in glm.params.index if ":" in k or k in ("C(cond)[T.lectura]", "distance_z", "n_letters_z", "judge_word_z")]
     return {"formula": formula + " + (1|semilla) + (1|palabra)", "n_obs": int(len(df)), "n_words": int(df["word"].nunique()),
             "covariables_estandarizadas": True,
