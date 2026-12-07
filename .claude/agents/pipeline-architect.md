@@ -32,7 +32,7 @@ Devolvé: el diagrama, qué agentes y skills hacen falta, las preguntas sin resp
 Diseño acordado con el usuario (detalle en `paper/paper.html`); `pipeline.yaml` todavía no lo refleja:
 - Paso 1: jueces TinyEars-Fonemas y TinyEars-Palabras por idioma (es, fr, en), CNN sobre mel, Piper + MSWC igualado + aumento de audio; luego congelados. Imagen auditiva = centroide de clase.
 - Paso 2: TinyEyes, letra suelta (sin dígrafos) → sonido imaginado por regla (fonema más frecuente en train; mudas → silencio; 2 fonemas → dos imágenes), juzgado por el juez de fonemas.
-- Paso 3: TinyReader, serie de sonidos imaginados → palabra imaginada, juzgada por el juez de palabras. Train 800, val 200, test 200 nunca leídas (medida central). Condiciones: lectura, oráculo (control), contexto ±1. ≥ 5 semillas. Efecto ortográfico = (lectura − oráculo) entre idiomas.
+- Paso 3: TinyReader, serie de sonidos imaginados → palabra imaginada, juzgada por el juez de palabras. Train 800, val 200, test 200 nunca leídas (medida central). Condiciones: lectura, regla y oráculo (controles), blancos al azar (nulo). ≥ 5 semillas. Efecto ortográfico = (lectura − oráculo) entre idiomas.
 - Se retira el nombre TinySpeller. PyTorch Lightning.
 - Los `id` de nodos son contrato con `api/schema.py` (`node_id`, `nodes`) y `api/project.py` (`PHASE_NODES`).
 

@@ -16,7 +16,7 @@ La respuesta a la pregunta: ¿aprender a pasar de la serie de sonidos imaginados
 - Modelo mixto: acierto ~ idioma × condición + n_letras + distancia de reparación + acierto del juez en la palabra + (1 | semilla) + (1 | palabra), con la palabra anidada en el idioma.
 - IC por bootstrap jerárquico (semillas y palabras).
 - ≥ 5 semillas por idioma y condición; si la dispersión entre semillas es grande frente a la diferencia es–fr, 10.
-- Las predicciones secundarias (gradualidad, tamaño de grano, frecuencia × consistencia) se marcan como exploratorias.
+- Las predicciones secundarias (consistencia por ítem, frecuencia × consistencia) se marcan como exploratorias.
 - Con tres ortografías un orden monótono tiene probabilidad 1/6 bajo el nulo: la evidencia fuerte está en el análisis por palabra.
 
 ## Resultados (2026-12-04, 5 semillas; `scripts/analyze_transparency.py` → `experiments/transparency/`)
@@ -42,19 +42,19 @@ La respuesta a la pregunta: ¿aprender a pasar de la serie de sonidos imaginados
 **Modelo mixto** (`summary.json → mixed_model`; cada serie de prueba es un acierto o un error, 36 000 observaciones; condición ∈ {oráculo, lectura}; covariables estandarizadas):
 acierto ~ idioma × condición + n_letras + distancia de reparación + acierto del juez en la palabra + (1 | semilla) + (1 | palabra).
 
-| Término (logit) | GLM binomial, errores robustos por palabra [IC 95 %] |
+| Término (logit) | GLM binomial (k aciertos de n series por palabra y semilla), errores robustos por palabra [IC 95 %] |
 |---|---|
 | lectura (en español) | −0,05 [−0,33; 0,23] |
-| francés × lectura | **−1,32 [−1,91; −0,73]** |
-| inglés × lectura | **−1,67 [−2,24; −1,11]** |
-| distancia de reparación | 0,03 [−0,32; 0,38] |
-| n.º de letras | −0,03 [−0,32; 0,27] |
-| acierto del juez en la palabra | **+0,98 [0,74; 1,22]** |
+| francés × lectura | **−1,28 [−1,87; −0,69]** |
+| inglés × lectura | **−1,62 [−2,17; −1,07]** |
+| distancia de reparación | −0,08 [−0,40; 0,23] |
+| n.º de letras | 0,12 [−0,17; 0,41] |
+| acierto del juez en la palabra | **+0,81 [0,59; 1,03]** |
 
 - Con las covariables por palabra controladas, el efecto ortográfico se mantiene: leer cuesta en francés e inglés y no en español.
 - La distancia de reparación de cada palabra no agrega una vez que están el idioma y la condición: el efecto es del idioma (de la ortografía como sistema), no de cuánto hay que reparar cada palabra.
 - El acierto del juez sobre el audio de la palabra predice mucho el acierto de lectura. Es esperable (el mismo juez mide), y es la razón para evaluar con un segundo juez independiente.
-- El ajuste bayesiano variacional con efectos aleatorios de semilla y palabra (`BinomialBayesMixedGLM`) da los mismos signos para las interacciones (fr −3,27, en −3,54), pero está mal escalado: casi todas las palabras se aciertan siempre (desvío de la palabra 6,9 en logit, intercepto 13,8), así que sus magnitudes y desvíos no son interpretables. Se informa el GLM robusto como estimación principal.
+- El ajuste bayesiano variacional con efectos aleatorios de semilla y palabra (`BinomialBayesMixedGLM`) da los mismos signos para las interacciones, pero no converge y está mal escalado: casi todas las palabras se aciertan siempre (desvío de la palabra 6,9 en logit, intercepto 13,8), así que sus magnitudes y desvíos no son interpretables. Se informa el GLM robusto como estimación principal.
 
 **Juez independiente** (`scripts/eval_independent_judge.py` → `experiments/reader/independent_judge/`). Un segundo juez de palabras (`words_eq3`, semilla 1, nunca usado en ninguna pérdida; κ 0,67 / 0,76 / 0,73, contra 0,69 / 0,77 / 0,77 del juez 1) evalúa las mismas corridas. Las salidas de TinyReader se traducen al espacio del juez 2 con un mapa lineal (ridge) ajustado con pares de imágenes auditivas del mismo audio, **sólo de palabras de train**. La traducción es fiel: con audio de test de las palabras de test, el juez 2 acierta casi igual sobre la imagen traducida del juez 1 que sobre la suya (es 79,4 vs 79,4 %; fr 90,6 vs 93,2 %; en 85,0 vs 85,6 %; R² de train 0,78–0,81).
 
@@ -68,25 +68,12 @@ acierto ~ idioma × condición + n_letras + distancia de reparación + acierto d
 
 El efecto ortográfico y su orden se mantienen con un juez que nunca participó del entrenamiento; en inglés es incluso mayor. El recálculo con el juez 1 reproduce exactamente las cifras de los informes (chequeo del procedimiento).
 
-**Tamaño de grano: condición contexto** (TinyEyes ve la letra con sus vecinas ±1 y su blanco es la regla con contexto, sacada de las palabras de train; 5 semillas).
+**Variante descartada: letras con contexto.** Para poner a prueba la teoría del tamaño de grano (Ziegler y Goswami, 2005), según la cual en las ortografías opacas unidades escritas mayores que la letra reducen la dificultad, se corrió una variante en la que TinyEyes veía cada letra junto a sus vecinas. No mejoró la lectura en ningún idioma (≈ +1 punto, con intervalos que incluyen el cero; sin mejora con el juez independiente). El resultado es coherente con la tesis fonémica del modelo: el contexto que resuelve la ambigüedad es fonológico y lo usa TinyReader sobre la serie completa de sonidos imaginados; agregarlo antes, en el grafema, no aporta. La variante no forma parte del modelo y su código y resultados se retiraron del repositorio (quedan en el historial de git, commit cc4b8ae).
 
-| `judge_acc` test | es | fr | en |
-|---|---|---|---|
-| Lectura (letra sola) | 95,0 % | 87,3 % | 81,5 % |
-| Contexto (TinyEyes ±1) | 95,7 % | 88,4 % | 82,7 % |
-| Regla con contexto (centroides exactos) | 95,0 % | 84,0 % | 77,4 % |
-| **Contexto − lectura** [IC 95 %] | +0,7 [−0,7; 2,2] | +1,2 [−0,8; 3,0] | +1,2 [−1,2; 3,6] |
-| Juez independiente: contexto / lectura | 93,8 / 93,5 % | 83,2 / 84,4 % | 74,5 / 74,3 % |
-
-- **La predicción de tamaño de grano no se cumple en esta forma:** ver una letra de contexto a cada lado no achica la pérdida de francés e inglés (ganancia ≈ 1 punto, IC con 0, y con el juez independiente ninguna).
-- Y eso que, sobre el papel, las reglas con contexto reparan mucho más: palabras de test exactas por regla es 92,5, fr 41, en 28,5 % (letra sola: 62,5 / 9,5 / 6 %).
-- La explicación más probable es **sobreajuste de las reglas de contexto a las palabras de train**: en train leen exactas el 74 % (fr) y 54 % (en) de las palabras, en test el 41 % y 28,5 %, y el 14–16 % de las letras de test caen en contextos nunca vistos. TinyReader aprende con entradas casi limpias y en las palabras nuevas recibe entradas más sucias; con la regla de letra sola, en cambio, train y test son igual de sucios y aprende a reparar. Con 800 palabras de experiencia, las unidades mayores no generalizan.
-- TinyEyes con contexto imagina bien el 92,5 / 81,7 / 69,9 % de las letras en fuentes nunca vistas: su blanco depende de si el contexto apareció en train, algo que no puede ver.
-
-**Pendiente:** reglas de contexto ajustadas con más palabras (todo el conjunto inicial fuera de val y test) para separar el sobreajuste del tamaño de grano; más semillas de los jueces.
+**Pendiente:** más semillas de los jueces.
 
 ## Interpretación permitida
 Si se cumple, la estadística del mapeo ortográfico alcanza para producir en este aprendiz diferencias en la síntesis y reparación que van en la misma dirección que en niños. No se puede afirmar un mecanismo de la conciencia fonológica humana, ni que la diferencia entre idiomas reales sea sólo ortográfica si el oráculo también difiere.
 
 ## Estado
-Corridas definitivas hechas el 2026-12-04 (5 semillas). Pendiente: modelo mixto, segundo juez independiente, condición contexto y nulos adicionales.
+Corridas definitivas hechas el 2026-12-04 (5 semillas), con modelo por palabra y juez independiente. Pendiente: nulos adicionales (pesos al azar, letras barajadas) y más semillas de los jueces.

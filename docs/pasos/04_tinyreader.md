@@ -38,7 +38,7 @@ Con las 200 palabras de test como candidatas (azar = 0,5 %):
 - **Blancos al azar** (`lectura_azar`, `oraculo_azar`): si generalizara igual, el espacio del juez no aportaría y la medida no diría nada.
 - Oráculo alineado a letras (mismo largo que la lectura).
 - Pérdidas comparables: `lectura_proto` y `oraculo_proto` usan la misma pérdida que los controles al azar.
-- Pendiente: ≥ 5 semillas; TinyReader con pesos al azar y con letras barajadas; condición contexto (±1 letra).
+- Pendiente: TinyReader con pesos al azar y con letras barajadas.
 
 ## Estado: corridas definitivas (2026-12-04)
 Jueces `words_eq3` y `phonemes_eq3` (pasan la compuerta por centroides), TinyEyes `rule`, 150 épocas, 5 semillas por idioma y condición, todo desde commits limpios. `judge_acc` en las 200 palabras de test (azar 0,5 %), media ± desvío entre semillas:

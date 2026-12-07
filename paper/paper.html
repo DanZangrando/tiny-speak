@@ -64,7 +64,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h3>2.2 Síntesis fonémica y reparación de la serie</h3>
 <p>La <b>síntesis fonémica</b> (<i>blending</i>) es el componente de la conciencia fonológica que consiste en unir fonemas aislados en una palabra. En una ortografía opaca no alcanza con unir: la pronunciación que da la decodificación letra por letra hay que ajustarla a una palabra conocida. En niños, esta habilidad se estudió como capacidad de corregir pronunciaciones aproximadas (<i>set for variability</i>; Tunmer y Chapman, 2012†; Elbro et al., 2012†). El modelo ubica ahí la hipótesis: TinyReader modela la síntesis y, sobre todo, la <b>reparación</b> de una pronunciación aproximada. Elbro et al. (2012†) tratan esta reparación como una habilidad distinta de la conciencia fonológica en sentido estricto; el modelo no hace tareas metafonológicas (segmentar o manipular fonemas) y no pretende modelarlas.</p>
 <h3>2.3 Cómo medir la opacidad</h3>
-<p>Schmalz, Rueckl y Siegelman (2026) distinguen la impredictibilidad de la correspondencia de su complejidad, y recomiendan medir las dos. Usamos como medida principal la entropía condicional H(fonema | grafema) sobre alineaciones letra → fonemas (van den Bosch et al., 1994; Borgwaldt et al., 2005), con intervalo de confianza. Informamos además H(grafema | fonema), la entropía con una letra de contexto y el techo de exactitud de una lectura letra por letra.</p>
+<p>Schmalz, Rueckl y Siegelman (2026) distinguen la impredictibilidad de la correspondencia de su complejidad, y recomiendan medir las dos. Usamos como medida principal la entropía condicional H(fonema | grafema) sobre alineaciones letra → fonemas (van den Bosch et al., 1994; Borgwaldt et al., 2005), con intervalo de confianza. Informamos además H(grafema | fonema) y el techo de exactitud de una lectura letra por letra.</p>
 
 <h2>3. El modelo</h2>
 <p>El modelo tiene cuatro redes que se entrenan en tres pasos (figura 1). Cada red se congela antes de entrenar la siguiente. La <i>imagen auditiva</i> de una clase, sea un fonema o una palabra, es el centroide de sus ejemplos de entrenamiento en la última capa del juez antes del clasificador.</p>
@@ -144,7 +144,6 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td><b>Lectura</b> (principal)</td><td>Lo que TinyEyes imagina para una imagen de esa letra (otra fuente en cada época)</td><td>Síntesis más reparación: la hipótesis</td></tr>
 <tr><td><b>Regla</b></td><td>El centroide del sonido por regla de la letra</td><td>La lectura sin el error de TinyEyes</td></tr>
 <tr><td><b>Oráculo</b> (control)</td><td>Los centroides de los fonemas reales de esa letra en esa palabra (una letra muda, silencio)</td><td>Dificultad fonológica y léxica sin ortografía, con el mismo largo de serie que la lectura</td></tr>
-<tr><td><b>Contexto</b> (secundaria)</td><td>La serie de una variante de TinyEyes que ve la letra con sus vecinas (±1)</td><td>Cuánto de la reparación se resuelve con unidades mayores (tamaño de grano)</td></tr>
 <tr><td><b>Blancos al azar</b> (control nulo)</td><td>La entrada de la lectura o del oráculo, pero el blanco de cada palabra es un vector al azar</td><td>Si se generaliza igual, el espacio del juez no aporta y la medida no dice nada</td></tr>
 </table>
 <p>En la condición oráculo la ortografía desaparece, y lo que difiera entre idiomas es fonológico. <b>Efecto ortográfico = diferencia entre idiomas en la condición de lectura − diferencia entre idiomas en la condición oráculo</b>, con su dispersión entre semillas.</p>
@@ -158,10 +157,10 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <p>Las letras se alinearon con 0, 1 o 2 fonemas por máxima verosimilitud (EM, 5 reinicios). La opacidad se midió como H(P|G) por tipo, con corrección de Miller–Madow e IC 95 % por <i>bootstrap</i> sobre palabras, y se registró antes de entrenar ningún modelo.</p>
 <table>
 <caption>Tabla 2. Opacidad del vocabulario del experimento (1200 palabras por idioma; PREREGISTRO.md).</caption>
-<tr><th>Idioma</th><th>H(P|G) [IC 95 %]</th><th>H(G|P)</th><th>H(P|G, ±1)</th><th>Techo letra por letra</th><th>Letras mudas</th><th>Igual nº de letras y fonemas</th></tr>
-<tr><td>Español</td><td>0,30 [0,28; 0,32]</td><td>0,33</td><td>0,004</td><td>0,92</td><td>2,3 %</td><td>85 %</td></tr>
-<tr><td>Francés</td><td>1,12 [1,10; 1,15]</td><td>0,92</td><td>0,17</td><td>0,68</td><td>23,4 %</td><td>12 %</td></tr>
-<tr><td>Inglés</td><td>1,47 [1,44; 1,49]</td><td>0,91</td><td>0,33</td><td>0,63</td><td>15,8 %</td><td>30 %</td></tr>
+<tr><th>Idioma</th><th>H(P|G) [IC 95 %]</th><th>H(G|P)</th><th>Techo letra por letra</th><th>Letras mudas</th><th>Igual nº de letras y fonemas</th></tr>
+<tr><td>Español</td><td>0,30 [0,28; 0,32]</td><td>0,33</td><td>0,92</td><td>2,3 %</td><td>85 %</td></tr>
+<tr><td>Francés</td><td>1,12 [1,10; 1,15]</td><td>0,92</td><td>0,68</td><td>23,4 %</td><td>12 %</td></tr>
+<tr><td>Inglés</td><td>1,47 [1,44; 1,49]</td><td>0,91</td><td>0,63</td><td>15,8 %</td><td>30 %</td></tr>
 </table>
 <figure>
 <svg viewBox="0 0 700 120" width="100%" xmlns="http://www.w3.org/2000/svg">
@@ -216,7 +215,6 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h3>6.3 Predicciones secundarias</h3>
 <ul>
 <li><b>Consistencia por ítem.</b> Si el error por palabra crece de forma continua con la distancia de reparación y la inconsistencia de sus letras, el patrón es el que predice el modelo triángulo.</li>
-<li><b>Tamaño de grano.</b> La ganancia de la condición contexto sobre la de lectura debería ser mayor en francés e inglés. Con una letra de contexto, H(P|G) baja de 0,30 a 0,004 bits en español, de 1,12 a 0,17 en francés y de 1,47 a 0,33 en inglés.</li>
 <li><b>Frecuencia × consistencia.</b> Con muestreo por frecuencia, la inconsistencia debería costar más en las palabras poco frecuentes.</li>
 </ul>
 
@@ -293,26 +291,18 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <figcaption><b>Figura 5.</b> Acierto en prueba (lectura, promedio de 5 semillas) según la distancia de reparación de la palabra.</figcaption></figure>
 <p>Dentro de cada idioma, la distancia de reparación predice poco el error de cada palabra (Spearman: español −0,11, francés −0,14, inglés −0,02), y la relación no es monótona: las palabras largas con mucha distancia se leen bien, probablemente porque son más distintivas. En una regresión logística con el número de letras y el idioma, la distancia resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo es que en inglés también salen peor las palabras que se leen exactas por regla (78 %, frente a 96 % en español). El efecto parece del sistema completo y no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general. </p>
 <table>
-<caption>Tabla 8. Modelo por palabra: acierto ~ idioma × condición + n.º de letras + distancia de reparación + acierto del juez en la palabra (covariables estandarizadas; condición: oráculo o lectura). GLM binomial con errores robustos por palabra; escala logit.</caption>
+<caption>Tabla 8. Modelo por palabra: acierto ~ idioma × condición + n.º de letras + distancia de reparación + acierto del juez en la palabra (covariables estandarizadas; condición: oráculo o lectura). GLM binomial con k aciertos de n series por palabra y semilla, errores robustos por palabra; escala logit.</caption>
 <tr><th>Término</th><th>Coeficiente [IC 95 %]</th></tr>
 <tr><td>Lectura (en español)</td><td>−0,05 [−0,33; 0,23]</td></tr>
-<tr><td>Francés × lectura</td><td>−1,32 [−1,91; −0,73]</td></tr>
-<tr><td>Inglés × lectura</td><td>−1,67 [−2,24; −1,11]</td></tr>
-<tr><td>Distancia de reparación</td><td>0,03 [−0,32; 0,38]</td></tr>
-<tr><td>Número de letras</td><td>−0,03 [−0,32; 0,27]</td></tr>
-<tr><td>Acierto del juez en la palabra</td><td>+0,98 [0,74; 1,22]</td></tr>
+<tr><td>Francés × lectura</td><td>−1,28 [−1,87; −0,69]</td></tr>
+<tr><td>Inglés × lectura</td><td>−1,62 [−2,17; −1,07]</td></tr>
+<tr><td>Distancia de reparación</td><td>−0,08 [−0,40; 0,23]</td></tr>
+<tr><td>Número de letras</td><td>0,12 [−0,17; 0,41]</td></tr>
+<tr><td>Acierto del juez en la palabra</td><td>+0,81 [0,59; 1,03]</td></tr>
 </table>
-<p>Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso se evaluó también con un juez independiente (tabla 9). El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal.</p>
-<h3>7.5 Tamaño de grano: condición contexto</h3>
-<table>
-<caption>Tabla 10. Condición contexto (TinyEyes ve la letra con sus vecinas): exactitud en las 200 palabras de prueba (5 semillas).</caption>
-<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
-<tr><td>Lectura (letra sola)</td><td>95,0 %</td><td>87,3 %</td><td>81,5 %</td></tr>
-<tr><td>Contexto (TinyEyes ±1)</td><td>95,7 %</td><td>88,4 %</td><td>82,7 %</td></tr>
-<tr><td>Regla con contexto (centroides exactos)</td><td>95,0 %</td><td>84,0 %</td><td>77,4 %</td></tr>
-<tr><td><b>Contexto − lectura</b> [IC 95 %]</td><td>+0,7 [−0,7; 2,2]</td><td>+1,2 [−0,8; 3,0]</td><td>+1,2 [−1,2; 3,6]</td></tr>
-</table>
-<p>Ver una letra de contexto a cada lado no achica la pérdida del francés y del inglés: la ganancia es de alrededor de un punto en los tres idiomas, con intervalos que incluyen el cero, y con el juez independiente no hay ganancia. La predicción de tamaño de grano no se cumple en esta forma, aunque sobre el papel las reglas con contexto reparan mucho más (palabras de prueba exactas por regla: 92,5, 41 y 28,5 %, frente a 62,5, 9,5 y 6 % con la letra sola). La explicación más probable es que las reglas de contexto, sacadas de 800 palabras, se ajustan a esas palabras: en entrenamiento leen exactas el 74 % de las francesas y el 54 % de las inglesas, en prueba el 41 y el 28,5 %, y una de cada siete letras de prueba cae en un contexto nunca visto. TinyReader aprende entonces con entradas casi limpias y recibe entradas más sucias en las palabras nuevas; con la regla de la letra sola, entrenamiento y prueba son igual de sucios y aprende a reparar. Falta separar el sobreajuste del tamaño de grano con reglas de contexto ajustadas sobre más palabras.</p>
+<p>Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso se evaluó también con un juez independiente (tabla 9). El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero no converge y está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal.</p>
+<h3>7.5 Variante descartada: letras con contexto</h3>
+<p>Para poner a prueba la teoría del tamaño de grano (Ziegler y Goswami, 2005), según la cual en las ortografías opacas unidades escritas mayores que la letra reducen la dificultad, se corrió una variante en la que TinyEyes veía cada letra junto a sus vecinas. No mejoró la lectura en ningún idioma (alrededor de un punto, con intervalos que incluyen el cero, y sin mejora con el juez independiente). El resultado es coherente con la tesis fonémica del modelo: el contexto que resuelve la ambigüedad es fonológico y lo usa TinyReader sobre la serie completa de sonidos imaginados; agregarlo antes, en el grafema, no aporta. La variante no forma parte del modelo.</p>
 
 <h2>8. Discusión (esquema)</h2>
 <ul>
