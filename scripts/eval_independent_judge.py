@@ -97,13 +97,12 @@ def reader_outputs(run_dir: Path, lang: str, dev):
     wbank = load_bank(cfg["word_judge"].format(lang=lang))
     words, rules = vocab(lang)
     imagined = None
-    if cfg["input"] in ("lectura", "contexto"):
+    if cfg["input"] == "lectura":
         imagined = torch.load(Path(cfg["eyes"].format(lang=lang)) / "imagined.pt", weights_only=False)
-    ctx = json.loads((ROOT / "data" / "lexicon" / lang / "letter_rules.json").read_text(encoding="utf8")).get("context_rules")
-    src = LetterSource(cfg["input"], phon, rules, imagined, ctx)
+    src = LetterSource(cfg["input"], phon, rules, imagined)
     test = [w for w in words if w["split"] == "test"]
     lab = [wbank["index"][w["word_id"]] for w in test]
-    draws = int(cfg.get("eval_draws", 5 if cfg["input"] in ("lectura", "contexto") else 1))
+    draws = int(cfg.get("eval_draws", 5 if cfg["input"] == "lectura" else 1))
     loader = DataLoader(WordSeries(test, lab, src, "test", seed + 2, draws), batch_size=256, collate_fn=collate)
     state = torch.load(run_dir / "best_model.ckpt", map_location="cpu", weights_only=False)
     hp = state["hyper_parameters"]

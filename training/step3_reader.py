@@ -7,9 +7,6 @@ condición (``input``):
 - ``regla``: los centroides del sonido por regla de cada letra (lectura sin el error de TinyEyes).
 - ``oraculo``: los centroides de los fonemas REALES de cada letra en esa palabra (alineación de
   align.tsv; una letra muda es ``sil``). Mismo largo que la lectura: la diferencia es sólo ortográfica.
-- ``contexto``: lo que imagina TinyEyes con contexto (training/step2_eyes_context.py, letra con sus
-  vecinas ±1) para esa palabra, una de sus series al azar.
-- ``regla_ctx``: los centroides de la regla con contexto de cada letra (sin el error de TinyEyes).
 
 Blanco (``target``):
 - ``juez``: el centroide de la palabra en el banco del juez de palabras (congelado).
@@ -43,7 +40,7 @@ from training.step2_eyes import SILENCE, load_bank
 from utils.g2p_align import parse_alignment
 
 ROOT = Path(__file__).resolve().parents[1]
-INPUTS = ("lectura", "regla", "oraculo", "contexto", "regla_ctx")
+INPUTS = ("lectura", "regla", "oraculo")
 TARGETS = ("juez", "azar")
 
 
@@ -65,26 +62,15 @@ def vocab(lang: str) -> List[dict]:
 class LetterSource:
     """Arma, para una palabra y una condición, la serie (T, D) de imágenes auditivas de fonemas."""
 
-    def __init__(self, cond: str, phon_bank: dict, rules: dict, imagined: dict | None, ctx_rules: dict | None = None):
+    def __init__(self, cond: str, phon_bank: dict, rules: dict, imagined: dict | None):
         self.cond, self.mu, self.idx, self.rules, self.imagined = cond, phon_bank["centroids"].float(), phon_bank["index"], rules, imagined
-        self.ctx_rules = ctx_rules or {}
 
     def _cent(self, phs) -> torch.Tensor:
         phs = list(phs) or [SILENCE]
         return self.mu[[self.idx[p] for p in phs]]
 
     def series(self, word: dict, split: str, rng: np.random.Generator) -> torch.Tensor:
-        if self.cond == "contexto":
-            pool = self.imagined[split][word["word_id"]]
-            return pool[int(rng.integers(len(pool)))]
         parts = []
-        if self.cond == "regla_ctx":
-            from utils.letter_rules import context_keys
-
-            text = "".join(g for g, _ in word["alignment"])
-            for key, g in zip(context_keys(text), text):
-                parts.append(self._cent((self.ctx_rules.get(key) or self.rules[g])["phonemes"]))
-            return torch.cat(parts)
         for g, chunk in word["alignment"]:
             if self.cond == "oraculo":
                 parts.append(self._cent(chunk))
@@ -218,14 +204,13 @@ def train_reader(lang: str, config: dict, output_dir: Path, seed: int = 0, histo
     if wbank["classifier_weight"].size(0) != len(wbank["classes"]):
         raise ValueError("el clasificador del juez de palabras no coincide con su banco")
     imagined = None
-    if cond in ("lectura", "contexto"):
+    if cond == "lectura":
         imagined = torch.load(Path(config["eyes"].format(lang=lang)) / "imagined.pt", weights_only=False)
-    ctx_rules = json.loads((ROOT / "data" / "lexicon" / lang / "letter_rules.json").read_text(encoding="utf8")).get("context_rules")
     targets = wbank["centroids"].float() if target == "juez" else random_targets(wbank["centroids"].float(), seed)
-    src = LetterSource(cond, phon, rules, imagined, ctx_rules)
+    src = LetterSource(cond, phon, rules, imagined)
     by = {s: [w for w in words if w["split"] == s] for s in ("train", "val", "test")}
     lab = {s: [widx[w["word_id"]] for w in by[s]] for s in by}
-    draws = int(config.get("eval_draws", 5 if cond in ("lectura", "contexto") else 1))
+    draws = int(config.get("eval_draws", 5 if cond == "lectura" else 1))
     bs, nw = int(config.get("batch_size", 64)), int(config.get("num_workers", 0))
     loaders = {
         "train": DataLoader(WordSeries(by["train"], lab["train"], src, "train", seed), batch_size=bs, shuffle=True,

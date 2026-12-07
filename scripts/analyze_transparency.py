@@ -32,7 +32,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 LANGS = ("es", "fr", "en")
-CONDS = ("oraculo", "regla", "lectura", "lectura_azar", "oraculo_azar", "contexto", "regla_ctx")
+CONDS = ("oraculo", "regla", "lectura", "lectura_azar", "oraculo_azar")
 B = 5000
 
 
@@ -164,15 +164,6 @@ def main():
     d = hboot(a_n, b_n, rng, 2000) - hboot(a_f, b_f, rng, 2000)
     out["effect"]["en_menos_fr"] = {"value": float((a_n - b_n).mean() - (a_f - b_f).mean()),
                                     "ci95": [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))]}
-    # tamaño de grano: ganancia de la condición contexto sobre la lectura letra por letra
-    out["grain_size"] = {}
-    for l in LANGS:
-        a, ids = word_matrix(data["contexto"][l], "judge_acc")
-        b, ids2 = word_matrix(data["lectura"][l], "judge_acc")
-        assert ids == ids2
-        bs = hboot(a, b, rng, 2000)
-        out["grain_size"][l] = {"contexto_menos_lectura": float((a - b).mean()),
-                                "ci95": [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))]}
     # curvas y épocas hasta criterio
     fig, axes = plt.subplots(1, 3, figsize=(12, 3.4), sharey=True)
     colors = {"oraculo": "#1f8a70", "regla": "#c98a12", "lectura": "#534AB7"}
@@ -232,7 +223,7 @@ def main():
     out["mixed_model"] = mixed_model(data)
     (od / "summary.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps({"accuracy": {c: {l: round(v["mean"], 4) for l, v in d.items()} for c, d in out["accuracy"].items()},
-                      "effect": out["effect"], "grain_size": out["grain_size"], "epochs": {l: {c: v[c]["median"] for c in ("oraculo", "regla", "lectura")}
+                      "effect": out["effect"], "epochs": {l: {c: v[c]["median"] for c in ("oraculo", "regla", "lectura")}
                                                           for l, v in out["epochs_to_criterion"].items()},
                       "per_word": {l: v["spearman_r"] for l, v in out["per_word"].items()},
                       "logistic": out["logistic_exploratorio"]["coef"],

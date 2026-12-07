@@ -37,7 +37,7 @@ def resolve(cfg: dict) -> dict:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("step", choices=["eyes", "eyes_context", "reader"])
+    ap.add_argument("step", choices=["eyes", "reader"])
     ap.add_argument("configs", nargs="+")
     ap.add_argument("--langs", nargs="+", default=["es", "fr", "en"])
     ap.add_argument("--seeds", nargs="+", type=int, default=[0])
@@ -47,8 +47,6 @@ def main(argv=None):
     require_clean(args.allow_dirty)
     if args.step == "eyes":
         from training.step2_eyes import train_eyes as train
-    elif args.step == "eyes_context":
-        from training.step2_eyes_context import train_eyes_context as train
     else:
         from training.step3_reader import train_reader as train
     for name in args.configs:
@@ -64,8 +62,7 @@ def main(argv=None):
                        "seconds": round(time.time() - t0), "finished": datetime.now().isoformat(timespec="seconds")}
                 (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
                 publish(out, rec, COPY)
-                eyes_key = lambda r: {s: round(r[s]["letter_accuracy"], 4) for s in ("val", "test")}  # noqa: E731
-                key = {"eyes": eyes_key, "eyes_context": eyes_key,
+                key = {"eyes": lambda r: {s: round(r[s]["letter_accuracy"], 4) for s in ("val", "test")},
                        "reader": lambda r: {s: {k: round(v, 4) for k, v in r[s].items() if k != "per_word"}
                                             for s in ("val", "test")}}[args.step]
                 print("DONE", json.dumps({"step": args.step, "name": name, "lang": lang, "seed": seed,

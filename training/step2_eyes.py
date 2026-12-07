@@ -96,13 +96,11 @@ def collate(batch):
 
 class EyesModule(pl.LightningModule):
     def __init__(self, bank: dict, lr: float = 1e-3, w_mse: float = 1.0, w_ce: float = 1.0, w_count: float = 1.0,
-                 hidden_dim: int = 256, max_slots: int = 2, dropout: float = 0.1, weight_decay: float = 1e-4,
-                 in_channels: int = 1):
+                 hidden_dim: int = 256, max_slots: int = 2, dropout: float = 0.1, weight_decay: float = 1e-4):
         super().__init__()
         self.save_hyperparameters(ignore=["bank"])
         D = bank["centroids"].size(1)
-        self.model = TinyEyesImaginer(D, hidden_dim=hidden_dim, max_slots=max_slots, dropout=dropout,
-                                      in_channels=in_channels)
+        self.model = TinyEyesImaginer(D, hidden_dim=hidden_dim, max_slots=max_slots, dropout=dropout)
         self.register_buffer("centroids", bank["centroids"].float())
         self.register_buffer("clf_w", bank["classifier_weight"].float())  # juez congelado: no son parámetros
         self.register_buffer("clf_b", bank["classifier_bias"].float())
