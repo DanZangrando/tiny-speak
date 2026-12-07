@@ -1,0 +1,34 @@
+{
+ "step": "eyes_context",
+ "name": "context",
+ "lang": "fr",
+ "seed": 0,
+ "config_file": "configs/eyes_context/context.json",
+ "config": {
+  "_doc": "Paso 2, condición contexto: TinyEyes ve la letra con sus vecinas (±1) e imagina el sonido de su regla con contexto (paper §3.4, §6.3).",
+  "phoneme_judge": "runs/judges/phonemes_eq3/{lang}/s0",
+  "epochs": 30,
+  "lr": 0.001,
+  "batch_size": 128,
+  "num_workers": 0,
+  "w_mse": 1.0,
+  "w_ce": 1.0,
+  "w_count": 1.0,
+  "hidden_dim": 256,
+  "dropout": 0.1,
+  "train_draws": 10,
+  "eval_draws": 5
+ },
+ "argv": [
+  "eyes_context",
+  "context",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0"
+ ],
+ "seconds": 35,
+ "finished": "2026-12-07T10:21:17"
+}

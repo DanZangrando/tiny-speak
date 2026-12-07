@@ -303,8 +303,16 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Acierto del juez en la palabra</td><td>+0,98 [0,74; 1,22]</td></tr>
 </table>
 <p>Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso se evaluó también con un juez independiente (tabla 9). El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal.</p>
-<h3>7.5 Tamaño de grano</h3>
-<div class="ph">Figura 6 · Ganancia de la condición contexto sobre la de lectura, por idioma (pendiente).</div>
+<h3>7.5 Tamaño de grano: condición contexto</h3>
+<table>
+<caption>Tabla 10. Condición contexto (TinyEyes ve la letra con sus vecinas): exactitud en las 200 palabras de prueba (5 semillas).</caption>
+<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
+<tr><td>Lectura (letra sola)</td><td>95,0 %</td><td>87,3 %</td><td>81,5 %</td></tr>
+<tr><td>Contexto (TinyEyes ±1)</td><td>95,7 %</td><td>88,4 %</td><td>82,7 %</td></tr>
+<tr><td>Regla con contexto (centroides exactos)</td><td>95,0 %</td><td>84,0 %</td><td>77,4 %</td></tr>
+<tr><td><b>Contexto − lectura</b> [IC 95 %]</td><td>+0,7 [−0,7; 2,2]</td><td>+1,2 [−0,8; 3,0]</td><td>+1,2 [−1,2; 3,6]</td></tr>
+</table>
+<p>Ver una letra de contexto a cada lado no achica la pérdida del francés y del inglés: la ganancia es de alrededor de un punto en los tres idiomas, con intervalos que incluyen el cero, y con el juez independiente no hay ganancia. La predicción de tamaño de grano no se cumple en esta forma, aunque sobre el papel las reglas con contexto reparan mucho más (palabras de prueba exactas por regla: 92,5, 41 y 28,5 %, frente a 62,5, 9,5 y 6 % con la letra sola). La explicación más probable es que las reglas de contexto, sacadas de 800 palabras, se ajustan a esas palabras: en entrenamiento leen exactas el 74 % de las francesas y el 54 % de las inglesas, en prueba el 41 y el 28,5 %, y una de cada siete letras de prueba cae en un contexto nunca visto. TinyReader aprende entonces con entradas casi limpias y recibe entradas más sucias en las palabras nuevas; con la regla de la letra sola, entrenamiento y prueba son igual de sucios y aprende a reparar. Falta separar el sobreajuste del tamaño de grano con reglas de contexto ajustadas sobre más palabras.</p>
 
 <h2>8. Discusión (esquema)</h2>
 <ul>

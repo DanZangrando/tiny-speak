@@ -35,3 +35,12 @@ Una letra está bien si el juez etiqueta cada imagen producida como el fonema de
 | | es | fr | en |
 |---|---|---|---|
 | Letras bien en fuentes nunca vistas | 99,9 % | 100 % | 99,8 % |
+
+## Condición contexto (`training/step2_eyes_context.py`, `configs/eyes_context/context.json`)
+Entrada: la letra y sus vecinas (anterior y siguiente; en blanco en los bordes) como tres canales. Ejemplos: cada letra de cada palabra de la partición, con las fuentes de esa partición. Blanco: la regla con contexto (`context_rules` de `letter_rules.json`), o la de la letra si el contexto no apareció en train. Exporta lo imaginado por palabra (10 series en train, 5 en val y test).
+
+| | es | fr | en |
+|---|---|---|---|
+| Letras bien en fuentes nunca vistas (contexto) | 92,5 % | 81,7 % | 69,9 % |
+
+Más bajo que sin contexto porque el blanco depende de si el contexto apareció en train, algo que la red no puede ver (`experiments/eyes_context/context/`).

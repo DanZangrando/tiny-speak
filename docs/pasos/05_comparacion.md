@@ -68,7 +68,22 @@ acierto ~ idioma × condición + n_letras + distancia de reparación + acierto d
 
 El efecto ortográfico y su orden se mantienen con un juez que nunca participó del entrenamiento; en inglés es incluso mayor. El recálculo con el juez 1 reproduce exactamente las cifras de los informes (chequeo del procedimiento).
 
-**Pendiente:** la condición contexto (±1 letra); más semillas de los jueces.
+**Tamaño de grano: condición contexto** (TinyEyes ve la letra con sus vecinas ±1 y su blanco es la regla con contexto, sacada de las palabras de train; 5 semillas).
+
+| `judge_acc` test | es | fr | en |
+|---|---|---|---|
+| Lectura (letra sola) | 95,0 % | 87,3 % | 81,5 % |
+| Contexto (TinyEyes ±1) | 95,7 % | 88,4 % | 82,7 % |
+| Regla con contexto (centroides exactos) | 95,0 % | 84,0 % | 77,4 % |
+| **Contexto − lectura** [IC 95 %] | +0,7 [−0,7; 2,2] | +1,2 [−0,8; 3,0] | +1,2 [−1,2; 3,6] |
+| Juez independiente: contexto / lectura | 93,8 / 93,5 % | 83,2 / 84,4 % | 74,5 / 74,3 % |
+
+- **La predicción de tamaño de grano no se cumple en esta forma:** ver una letra de contexto a cada lado no achica la pérdida de francés e inglés (ganancia ≈ 1 punto, IC con 0, y con el juez independiente ninguna).
+- Y eso que, sobre el papel, las reglas con contexto reparan mucho más: palabras de test exactas por regla es 92,5, fr 41, en 28,5 % (letra sola: 62,5 / 9,5 / 6 %).
+- La explicación más probable es **sobreajuste de las reglas de contexto a las palabras de train**: en train leen exactas el 74 % (fr) y 54 % (en) de las palabras, en test el 41 % y 28,5 %, y el 14–16 % de las letras de test caen en contextos nunca vistos. TinyReader aprende con entradas casi limpias y en las palabras nuevas recibe entradas más sucias; con la regla de letra sola, en cambio, train y test son igual de sucios y aprende a reparar. Con 800 palabras de experiencia, las unidades mayores no generalizan.
+- TinyEyes con contexto imagina bien el 92,5 / 81,7 / 69,9 % de las letras en fuentes nunca vistas: su blanco depende de si el contexto apareció en train, algo que no puede ver.
+
+**Pendiente:** reglas de contexto ajustadas con más palabras (todo el conjunto inicial fuera de val y test) para separar el sobreajuste del tamaño de grano; más semillas de los jueces.
 
 ## Interpretación permitida
 Si se cumple, la estadística del mapeo ortográfico alcanza para producir en este aprendiz diferencias en la síntesis y reparación que van en la misma dirección que en niños. No se puede afirmar un mecanismo de la conciencia fonológica humana, ni que la diferencia entre idiomas reales sea sólo ortográfica si el oráculo también difiere.
