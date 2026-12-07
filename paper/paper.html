@@ -282,7 +282,18 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h3>7.4 Análisis por palabra (exploratorio)</h3>
 <figure><img src="../experiments/transparency/por_palabra.png" style="width:62%;display:block;margin:0 auto">
 <figcaption><b>Figura 5.</b> Acierto en prueba (lectura, promedio de 5 semillas) según la distancia de reparación de la palabra.</figcaption></figure>
-<p>Dentro de cada idioma, la distancia de reparación predice poco el error de cada palabra (Spearman: español −0,11, francés −0,14, inglés −0,02), y la relación no es monótona: las palabras largas con mucha distancia se leen bien, probablemente porque son más distintivas. En una regresión logística con el número de letras y el idioma, la distancia resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo es que en inglés también salen peor las palabras que se leen exactas por regla (78 %, frente a 96 % en español). El efecto parece del sistema completo y no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general. El modelo mixto previsto (§6.4) queda pendiente.</p>
+<p>Dentro de cada idioma, la distancia de reparación predice poco el error de cada palabra (Spearman: español −0,11, francés −0,14, inglés −0,02), y la relación no es monótona: las palabras largas con mucha distancia se leen bien, probablemente porque son más distintivas. En una regresión logística con el número de letras y el idioma, la distancia resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo es que en inglés también salen peor las palabras que se leen exactas por regla (78 %, frente a 96 % en español). El efecto parece del sistema completo y no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general. </p>
+<table>
+<caption>Tabla 8. Modelo por palabra: acierto ~ idioma × condición + n.º de letras + distancia de reparación + acierto del juez en la palabra (covariables estandarizadas; condición: oráculo o lectura). GLM binomial con errores robustos por palabra; escala logit.</caption>
+<tr><th>Término</th><th>Coeficiente [IC 95 %]</th></tr>
+<tr><td>Lectura (en español)</td><td>−0,05 [−0,33; 0,23]</td></tr>
+<tr><td>Francés × lectura</td><td>−1,32 [−1,91; −0,73]</td></tr>
+<tr><td>Inglés × lectura</td><td>−1,67 [−2,24; −1,11]</td></tr>
+<tr><td>Distancia de reparación</td><td>0,03 [−0,32; 0,38]</td></tr>
+<tr><td>Número de letras</td><td>−0,03 [−0,32; 0,27]</td></tr>
+<tr><td>Acierto del juez en la palabra</td><td>+0,98 [0,74; 1,22]</td></tr>
+</table>
+<p>Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso falta evaluar con un segundo juez independiente. El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal.</p>
 <h3>7.5 Tamaño de grano</h3>
 <div class="ph">Figura 6 · Ganancia de la condición contexto sobre la de lectura, por idioma (pendiente).</div>
 

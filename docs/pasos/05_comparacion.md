@@ -39,7 +39,24 @@ La respuesta a la pregunta: ¿aprender a pasar de la serie de sonidos imaginados
 
 **Por palabra (exploratorio, `por_palabra.png`):** dentro de cada idioma, la distancia de reparación de la palabra predice poco su error (Spearman es −0,11, fr −0,14, en −0,02). La curva no es monótona: las palabras largas y con mucha distancia se leen bien (son más distintivas). En una regresión logística con el n.º de letras y el idioma, la distancia sí resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo: en inglés, **las palabras que se leen exactas por regla también salen peor** (78 %, frente a 96 % en español). El efecto parece del sistema completo, no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general.
 
-**Pendiente:** el modelo mixto prerregistrable (necesita `statsmodels`, no instalado); un segundo juez de otra semilla para evaluar sin circularidad; la varianza de los jueces; la condición contexto (±1 letra).
+**Modelo mixto** (`summary.json → mixed_model`; cada serie de prueba es un acierto o un error, 36 000 observaciones; condición ∈ {oráculo, lectura}; covariables estandarizadas):
+acierto ~ idioma × condición + n_letras + distancia de reparación + acierto del juez en la palabra + (1 | semilla) + (1 | palabra).
+
+| Término (logit) | GLM binomial, errores robustos por palabra [IC 95 %] |
+|---|---|
+| lectura (en español) | −0,05 [−0,33; 0,23] |
+| francés × lectura | **−1,32 [−1,91; −0,73]** |
+| inglés × lectura | **−1,67 [−2,24; −1,11]** |
+| distancia de reparación | 0,03 [−0,32; 0,38] |
+| n.º de letras | −0,03 [−0,32; 0,27] |
+| acierto del juez en la palabra | **+0,98 [0,74; 1,22]** |
+
+- Con las covariables por palabra controladas, el efecto ortográfico se mantiene: leer cuesta en francés e inglés y no en español.
+- La distancia de reparación de cada palabra no agrega una vez que están el idioma y la condición: el efecto es del idioma (de la ortografía como sistema), no de cuánto hay que reparar cada palabra.
+- El acierto del juez sobre el audio de la palabra predice mucho el acierto de lectura. Es esperable (el mismo juez mide), y es la razón para evaluar con un segundo juez independiente.
+- El ajuste bayesiano variacional con efectos aleatorios de semilla y palabra (`BinomialBayesMixedGLM`) da los mismos signos para las interacciones (fr −3,27, en −3,54), pero está mal escalado: casi todas las palabras se aciertan siempre (desvío de la palabra 6,9 en logit, intercepto 13,8), así que sus magnitudes y desvíos no son interpretables. Se informa el GLM robusto como estimación principal.
+
+**Pendiente:** un segundo juez de otra semilla para evaluar sin circularidad; la varianza de los jueces; la condición contexto (±1 letra).
 
 ## Interpretación permitida
 Si se cumple, la estadística del mapeo ortográfico alcanza para producir en este aprendiz diferencias en la síntesis y reparación que van en la misma dirección que en niños. No se puede afirmar un mecanismo de la conciencia fonológica humana, ni que la diferencia entre idiomas reales sea sólo ortográfica si el oráculo también difiere.

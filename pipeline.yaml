@@ -237,7 +237,7 @@ graph:
       needs: [d_reader, d_opacity, d_rules]
       track: cuantificacion
       params: []
-      control: {status: parcial, detail: "scripts/analyze_transparency.py (experiments/transparency/summary.json): lectura − oráculo es −0,2 [−1,6; 1,3], fr −8,6 [−10,7; −6,6], en −13,8 [−16,4; −11,3] puntos (IC por bootstrap jerárquico); en − fr −5,2 [−8,6; −1,8]. La diferencia está en la asíntota, no en la velocidad. Por palabra, la distancia de reparación predice poco dentro de cada idioma. Falta el modelo mixto (statsmodels) y prerregistrar el análisis antes de nuevas corridas."}
+      control: {status: parcial, detail: "scripts/analyze_transparency.py (experiments/transparency/summary.json): lectura − oráculo es −0,2 [−1,6; 1,3], fr −8,6 [−10,7; −6,6], en −13,8 [−16,4; −11,3] puntos (IC por bootstrap jerárquico); en − fr −5,2 [−8,6; −1,8]. La diferencia está en la asíntota, no en la velocidad. Modelo por palabra (GLM robusto por palabra): fr × lectura −1,32 [−1,91; −0,73], en × lectura −1,67 [−2,24; −1,11] (logit); la distancia de reparación no agrega; el acierto del juez en la palabra sí (+0,98). El mixto bayesiano está mal escalado (casi separación). Falta un juez independiente."}
     - {id: d_transp, type: dato, label: "experiments/transparency/", track: cuantificacion}
 
     # --- App -----------------------------------------------------------------
