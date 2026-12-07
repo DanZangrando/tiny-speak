@@ -49,3 +49,14 @@ def test_dataset_y_blancos_al_azar():
     mu = torch.randn(50, 8)
     r = random_targets(mu, 0)
     assert r.shape == mu.shape and not torch.allclose(r, mu) and torch.equal(r, random_targets(mu, 0))
+
+
+def test_condiciones_con_contexto():
+    rng = np.random.default_rng(0)
+    mu, ix = PHON["centroids"], PHON["index"]
+    ctx = {"#|h|o": {"phonemes": ["k"]}}  # una regla de contexto que pisa a la de la letra
+    s = LetterSource("regla_ctx", PHON, RULES, None, ctx).series(WORD, "train", rng)
+    assert torch.equal(s[0], mu[ix["k"]]) and torch.equal(s[1], mu[ix["o"]])  # el resto, regla de la letra
+    imagined = {"val": {"w1": [torch.zeros(3, 6), torch.ones(5, 6)]}}
+    c = LetterSource("contexto", PHON, RULES, imagined).series(WORD, "val", rng)
+    assert c.shape in ((3, 6), (5, 6))

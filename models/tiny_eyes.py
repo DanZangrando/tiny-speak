@@ -77,14 +77,16 @@ class TinyEyesImaginer(nn.Module):
     Entrada (B, 1, 64, 64) en gris; salida (slots (B, max_slots, out_dim), count_logits (B, max_slots)).
     """
 
-    def __init__(self, out_dim: int, hidden_dim: int = 256, max_slots: int = 2, dropout: float = 0.1) -> None:
+    def __init__(self, out_dim: int, hidden_dim: int = 256, max_slots: int = 2, dropout: float = 0.1,
+                 in_channels: int = 1) -> None:
+        """``in_channels`` = 3 en la condición contexto: letra anterior, letra y siguiente como canales."""
         super().__init__()
         self.out_dim, self.max_slots = out_dim, max_slots
 
         def block(i: int, o: int) -> nn.Sequential:
             return nn.Sequential(nn.Conv2d(i, o, 3, padding=1), nn.BatchNorm2d(o), nn.ReLU(inplace=True), nn.MaxPool2d(2))
 
-        self.features = nn.Sequential(block(1, 32), block(32, 64), block(64, 128), block(128, hidden_dim))
+        self.features = nn.Sequential(block(in_channels, 32), block(32, 64), block(64, 128), block(128, hidden_dim))
         self.pool = nn.AdaptiveAvgPool2d((1, 1))
         self.head = nn.Sequential(nn.Linear(hidden_dim, 512), nn.ReLU(inplace=True), nn.Dropout(dropout),
                                   nn.Linear(512, out_dim * max_slots))
