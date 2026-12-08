@@ -488,56 +488,46 @@
   },
   {
    "level": 3,
-   "title": "7.2 Piloto de TinyEyes y TinyReader (no confirmatorio)",
+   "title": "7.2 TinyEyes: el sonido de cada letra por regla",
    "blocks": [
     {
      "type": "paragraph",
-     "text": "Con los jueces piloto (que no pasan su compuerta), una semilla y 80 épocas, se corrieron los pasos 2 y 3 en los tres idiomas. TinyEyes imaginó bien el sonido por regla del 99,9, 100 y 99,8 % de las letras en fuentes nunca vistas (español, francés, inglés). La tabla 5 muestra la exactitud de lectura de TinyReader en las 200 palabras de prueba."
+     "text": "TinyEyes se entrenó una vez por idioma (semilla 0, 30 épocas) con el juez de fonemas que pasó la compuerta. En las imágenes de letras con los dos diseños de fuente reservados para test, imagina casi siempre el sonido por regla de la letra: el juez de fonemas reconoce cada fonema imaginado y su cantidad (tabla 5). El error visual es entonces chico frente al costo de la lectura (§7.3): la diferencia entre las condiciones regla y lectura no viene de letras mal vistas."
     },
     {
      "type": "table",
      "header": [
-      "Condición",
+      "",
       "Español",
       "Francés",
       "Inglés"
      ],
      "rows": [
       [
-       "Oráculo (fonemas reales)",
-       "94,5 %",
-       "94,5 %",
-       "94,5 %"
+       "Letras del idioma",
+       "33",
+       "38",
+       "26"
       ],
       [
-       "Regla (centroides por regla)",
-       "93,0 %",
-       "82,0 %",
-       "78,5 %"
+       "Imágenes de test",
+       "792",
+       "912",
+       "624"
       ],
       [
-       "Lectura (TinyEyes)",
-       "94,0 %",
-       "85,2 %",
-       "79,2 %"
+       "Letras bien imaginadas",
+       "99,9 %",
+       "99,8 %",
+       "99,5 %"
       ],
       [
-       "Lectura con blancos al azar",
-       "0,7 %",
-       "0,5 %",
-       "0,0 %"
-      ],
-      [
-       "**Lectura − oráculo**",
-       "**−0,5**",
-       "**−9,3**",
-       "**−15,3**"
+       "Error cuadrático medio contra el centroide por regla",
+       "0,058",
+       "0,053",
+       "0,054"
       ]
      ]
-    },
-    {
-     "type": "paragraph",
-     "text": "Tres observaciones, todas preliminares. Con blancos al azar TinyReader no generaliza, así que su lectura de palabras nuevas se apoya en la estructura fonológica del juez. Con los fonemas reales los tres idiomas quedan iguales, de modo que la dificultad fonológica y léxica está bien equiparada. Con la lectura por regla aparece el orden español < francés < inglés que predice la hipótesis. Falta repetirlo con jueces que pasen su compuerta, con más épocas (en francés e inglés el mejor modelo apareció al final) y con varias semillas."
     }
    ]
   },
@@ -880,7 +870,7 @@
       [
        "Errores de TinyReader (lectura): distancia de edición a la palabra correcta (palabra al azar)",
        "0,49 (0,84)",
-       "0,72 (0,91)",
+       "0,72 (0,90)",
        "0,72 (0,91)"
       ],
       [

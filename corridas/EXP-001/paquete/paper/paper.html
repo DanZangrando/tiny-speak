@@ -232,7 +232,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h2>7. Resultados</h2>
 <h3>7.1 Validación de los instrumentos (preliminar)</h3>
 <table>
-<caption>Tabla 3. Jueces en prueba, igualados en entrenamiento, validación y prueba (1 semilla; experiments/judges/).</caption>
+<caption>Tabla 3. Jueces en prueba, igualados en entrenamiento, validación y prueba (semilla 0; corridas/EXP-001/experiments/judges/).</caption>
 <tr><th></th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
 <tr><td>Palabras: hablantes nuevos de MSWC</td><td>81,2 %</td><td>85,8 %</td><td>81,8 %</td></tr>
 <tr><td>Palabras: voces de Piper de prueba</td><td>57,4 %</td><td>68,8 %</td><td>71,6 %</td></tr>
@@ -242,18 +242,16 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Centroides bien clasificados (fonemas / palabras)</td><td>92 / 99,7 %</td><td>83 / 99,8 %</td><td>93 / 99,5 %</td></tr>
 </table>
 <p>En hablantes reales los jueces de palabras quedan parejos entre idiomas. Ninguno llega al criterio inicial sobre audio nuevo (κ ≥ 0,8 o 90 %), y el de fonemas del inglés es el más débil. Los seis pasan la compuerta por centroides (§6.1): los de palabras, que son el blanco de TinyReader, el juez los reconoce casi sin error en los tres idiomas.</p>
-<h3>7.2 Piloto de TinyEyes y TinyReader (no confirmatorio)</h3>
-<p>Con los jueces piloto (que no pasan su compuerta), una semilla y 80 épocas, se corrieron los pasos 2 y 3 en los tres idiomas. TinyEyes imaginó bien el sonido por regla del 99,9, 100 y 99,8 % de las letras en fuentes nunca vistas (español, francés, inglés). La tabla 5 muestra la exactitud de lectura de TinyReader en las 200 palabras de prueba.</p>
+<h3>7.2 TinyEyes: el sonido de cada letra por regla</h3>
+<p>TinyEyes se entrenó una vez por idioma (semilla 0, 30 épocas) con el juez de fonemas que pasó la compuerta. En las imágenes de letras con los dos diseños de fuente reservados para test, imagina casi siempre el sonido por regla de la letra: el juez de fonemas reconoce cada fonema imaginado y su cantidad (tabla 5). El error visual es entonces chico frente al costo de la lectura (§7.3): la diferencia entre las condiciones regla y lectura no viene de letras mal vistas.</p>
 <table>
-<caption>Tabla 5. Piloto de TinyReader: exactitud en las 200 palabras de prueba nunca leídas (azar 0,5 %; 1 semilla).</caption>
-<tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
-<tr><td>Oráculo (fonemas reales)</td><td>94,5 %</td><td>94,5 %</td><td>94,5 %</td></tr>
-<tr><td>Regla (centroides por regla)</td><td>93,0 %</td><td>82,0 %</td><td>78,5 %</td></tr>
-<tr><td>Lectura (TinyEyes)</td><td>94,0 %</td><td>85,2 %</td><td>79,2 %</td></tr>
-<tr><td>Lectura con blancos al azar</td><td>0,7 %</td><td>0,5 %</td><td>0,0 %</td></tr>
-<tr><td><b>Lectura − oráculo</b></td><td><b>−0,5</b></td><td><b>−9,3</b></td><td><b>−15,3</b></td></tr>
+<caption>Tabla 5. TinyEyes en fuentes nunca vistas: letras con el sonido por regla bien imaginado (1 semilla).</caption>
+<tr><th></th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
+<tr><td>Letras del idioma</td><td>33</td><td>38</td><td>26</td></tr>
+<tr><td>Imágenes de test</td><td>792</td><td>912</td><td>624</td></tr>
+<tr><td>Letras bien imaginadas</td><td>99,9 %</td><td>99,8 %</td><td>99,5 %</td></tr>
+<tr><td>Error cuadrático medio contra el centroide por regla</td><td>0,058</td><td>0,053</td><td>0,054</td></tr>
 </table>
-<p>Tres observaciones, todas preliminares. Con blancos al azar TinyReader no generaliza, así que su lectura de palabras nuevas se apoya en la estructura fonológica del juez. Con los fonemas reales los tres idiomas quedan iguales, de modo que la dificultad fonológica y léxica está bien equiparada. Con la lectura por regla aparece el orden español &lt; francés &lt; inglés que predice la hipótesis. Falta repetirlo con jueces que pasen su compuerta, con más épocas (en francés e inglés el mejor modelo apareció al final) y con varias semillas.</p>
 <h3>7.3 TinyReader: resultados definitivos</h3>
 <p>Con los jueces que pasan la compuerta por centroides, TinyEyes entrenado (99,9, 99,8 y 99,5 % de letras bien en fuentes nunca vistas), 150 épocas y 5 semillas por idioma y condición. El oráculo pasa la compuerta funcional: 95–96 % en los tres idiomas, con 0,7 puntos de diferencia entre ellos.</p>
 <table>
@@ -338,7 +336,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Palabras: distancia ~ distancia de edición (ρ)</td><td>0,33</td><td>0,22</td><td>0,23</td></tr>
 <tr><td>Palabras: vecinos con el mismo primer fonema (azar)</td><td>27 % (7 %)</td><td>27 % (6 %)</td><td>28 % (5 %)</td></tr>
 <tr><td>Palabras: vecinos con el mismo último fonema (azar)</td><td>53 % (17 %)</td><td>37 % (8 %)</td><td>41 % (9 %)</td></tr>
-<tr><td>Errores de TinyReader (lectura): distancia de edición a la palabra correcta (palabra al azar)</td><td>0,49 (0,84)</td><td>0,72 (0,91)</td><td>0,72 (0,91)</td></tr>
+<tr><td>Errores de TinyReader (lectura): distancia de edición a la palabra correcta (palabra al azar)</td><td>0,49 (0,84)</td><td>0,72 (0,90)</td><td>0,72 (0,91)</td></tr>
 <tr><td>Errores de la lectura que se parecen más a la lectura por regla que la palabra correcta</td><td>0 %</td><td>0 %</td><td>3,6 %</td></tr>
 </table>
 <p><b>Errores de TinyReader.</b> Cuando TinyReader elige otra palabra, en general elige una que suena más parecida a la correcta que una palabra cualquiera (tabla 11). Casi nunca elige una palabra que se parezca más a la lectura por regla que la correcta. En inglés pasa en el 3,6 % de los errores (por ejemplo, <i>weighing</i> → <i>wedding</i>); el azar da 0,1 %. Es decir, los errores no son, en general, una «regularización» que toma literalmente la serie por regla. Lo que muestran es un acercamiento incompleto: la reparación llega a la zona correcta del léxico, pero no a la palabra.</p>
