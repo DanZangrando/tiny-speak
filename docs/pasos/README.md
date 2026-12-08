@@ -12,6 +12,25 @@ Un documento por paso, todos con la misma plantilla: **qué representa · datos 
 | — | [05_comparacion.md](05_comparacion.md) | — | El efecto de la ortografía entre idiomas |
 | — | [06_espacios_latentes.md](06_espacios_latentes.md) | — | Complementario: cómo organizan los jueces fonemas y palabras, y a dónde van los errores de TinyReader |
 
+## El experimento: una corrida de punta a punta
+
+Los resultados que se citan (paper, app, reuniones) salen **sólo** de una corrida completa del experimento, con número:
+
+```bash
+.venv/bin/python scripts/run_experiment.py            # EXP-NNN: configs/experiment/completo.json, ~3 h en la RTX 3080
+.venv/bin/python scripts/run_experiment.py --prueba   # PRUEBA-NNN: pocas épocas, sólo para ver que todo corre (no se cita)
+```
+
+- Exige el árbol de git limpio; el commit queda en `corridas/<ID>/manifest.json`, junto con las huellas de las entradas y de cada configuración.
+- Corre todas las etapas en orden (reglas → letras → jueces → centroides y compuertas → TinyEyes → TinyReader y controles → compuerta del oráculo → análisis → espacios latentes → paquete), cada una en su proceso, dentro de `corridas/<ID>/`. Ninguna etapa lee resultados de otra corrida ni de la exploración (`workspace.py`).
+- Durante la corrida, cada lanzador comprueba que el código y las configuraciones sean los del commit de inicio. Se pueden commitear documentos o la app; no código.
+- Si una etapa falla, la corrida queda `fallida` y no se retoma: se corrige y se corre una nueva. Nunca hay dos a la vez; una que se cortó queda `interrumpida`.
+- Al final publica el paquete de resultados (tablas, comparaciones, espacios latentes, figuras y paper) para mirarlo en cualquier computadora sin GPU.
+
+## Exploración: cada paso por separado
+
+Para reentrenar con otros parámetros y probar, siguen los lanzadores de cada paso (y la app en modo procesamiento). Escriben en `runs/` y `experiments/` del repo, fuera de las corridas del experimento, y **no se citan**.
+
 ## Cómo se corre cada cosa
 
 Todas las corridas registran commit, versiones de paquetes, GPU y semilla, y se niegan a correr con cambios sin commitear (salvo `--allow-dirty`, que guarda el diff). Los checkpoints van a `runs/` (no versionado) y la copia citable a `experiments/` (versionada).
