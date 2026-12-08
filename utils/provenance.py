@@ -24,7 +24,7 @@ def _git(args, cwd) -> str:
     return subprocess.check_output(["git", *args], cwd=cwd, text=True, stderr=subprocess.DEVNULL)
 
 
-OUTPUT_DIRS = ("experiments/",)
+OUTPUT_DIRS = ("experiments/", "corridas/")
 
 
 def git_info(cwd: Path | str = ROOT) -> dict:

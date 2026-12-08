@@ -138,12 +138,14 @@ def main(argv=None):
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     prov = run_provenance()
-    out_dir = ROOT / "experiments" / "reader" / "independent_judge"
+    from workspace import records_root, runs_root
+
+    out_dir = records_root() / "reader" / "independent_judge"
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {}
     for lang in args.langs:
-        j1_dir = ROOT / "runs" / "judges" / args.judge_config / lang / "s0"
-        j2_dir = ROOT / "runs" / "judges" / args.judge_config / lang / f"s{args.judge2_seed}"
+        j1_dir = runs_root() / "judges" / args.judge_config / lang / "s0"
+        j2_dir = runs_root() / "judges" / args.judge_config / lang / f"s{args.judge2_seed}"
         jrun = json.loads((j1_dir / "run.json").read_text())
         jcfg = {k: v for k, v in jrun["config"].items() if not k.startswith("_") and k != "judge"}
         classes, loaders, _, _ = judge_data(lang, "words", jcfg, 0)
@@ -169,7 +171,7 @@ def main(argv=None):
         print(f"[{lang}] traducción: {fid}", flush=True)
         for cond in args.conds:
             vals = []
-            for run_dir in sorted((ROOT / "runs" / "reader" / cond / lang).glob("s*")):
+            for run_dir in sorted((runs_root() / "reader" / cond / lang).glob("s*")):
                 y, l, c, seed = reader_outputs(run_dir, lang, dev)
                 with torch.no_grad():
                     a2 = restricted_acc(clf2, apply_map(W, y), l, c)

@@ -79,7 +79,10 @@ def main(argv=None):
         gate = apply_centroid_gate(json.loads((jd / GATE_FILE).read_text()), rep)
         (jd / GATE_FILE).write_text(json.dumps(gate, ensure_ascii=False, indent=1))
         print(f"compuerta por centroides: {'pasa' if gate['passed'] else 'no pasa'} {gate['reasons']}")
-    rec = ROOT / "experiments" / "judges" / jd.relative_to(ROOT / "runs" / "judges") if jd.is_relative_to(ROOT / "runs" / "judges") else None
+    from workspace import records_root, runs_root
+
+    jroot = runs_root() / "judges"
+    rec = records_root() / "judges" / jd.relative_to(jroot) if jd.is_relative_to(jroot) else None
     if rec is not None:
         rec.mkdir(parents=True, exist_ok=True)
         for f in ("centroids.json", "judge_gate.json"):
@@ -94,8 +97,10 @@ def gate_only(jd: Path) -> None:
 
     gate = apply_centroid_gate(json.loads((jd / GATE_FILE).read_text()), json.loads((jd / "centroids.json").read_text()))
     (jd / GATE_FILE).write_text(json.dumps(gate, ensure_ascii=False, indent=1))
-    if jd.is_relative_to(ROOT / "runs" / "judges"):
-        rec = ROOT / "experiments" / "judges" / jd.relative_to(ROOT / "runs" / "judges")
+    from workspace import records_root, runs_root
+
+    if jd.is_relative_to(runs_root() / "judges"):
+        rec = records_root() / "judges" / jd.relative_to(runs_root() / "judges")
         rec.mkdir(parents=True, exist_ok=True)
         shutil.copy2(jd / GATE_FILE, rec / GATE_FILE)
     print(f"{jd.relative_to(ROOT)}: {'pasa' if gate['passed'] else 'no pasa'} "

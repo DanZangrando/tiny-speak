@@ -7,10 +7,11 @@ from __future__ import annotations
 
 import json
 
-from api.paths import REPO
 from api.states import LANGUAGE_ORDER
 
-LATENT_DIR = REPO / "experiments" / "latent"
+from workspace import records_root  # noqa: E402
+
+LATENT_DIR = records_root() / "latent"
 
 
 def summary() -> dict:

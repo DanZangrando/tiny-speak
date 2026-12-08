@@ -128,7 +128,9 @@ def main(argv=None):
             continue
         groups[name] = (kind, files)
     split = split_groups(groups, args.seed)
-    out = ROOT / "data" / "visual" / "letters"
+    from workspace import letters_dir, records_root
+
+    out = letters_dir()
     if out.exists():
         raise SystemExit(f"ya existe {out}: borrarla a mano antes de regenerar")
     rows = []
@@ -159,6 +161,9 @@ def main(argv=None):
                 "dropped_groups": dropped,
                 "n_images": {sp: sum(r["split"] == sp for r in rows) for sp in ("train", "val", "test")}}
     (out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
+    rec = records_root() / "letters"
+    rec.mkdir(parents=True, exist_ok=True)
+    (rec / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1))
     print(json.dumps({k: manifest[k] for k in ("split", "dropped_groups", "n_images")}, ensure_ascii=False, indent=1))
 
 

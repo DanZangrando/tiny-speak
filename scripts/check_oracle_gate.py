@@ -26,7 +26,9 @@ def main(argv=None):
     ap.add_argument("--config", default="oraculo")
     ap.add_argument("--langs", nargs="+", default=["es", "fr", "en"])
     args = ap.parse_args(argv)
-    base = ROOT / "experiments" / "reader" / args.config
+    from workspace import records_root
+
+    base = records_root() / "reader" / args.config
     per = {}
     for lang in args.langs:
         accs = [json.loads(p.read_text())["test"]["judge_acc"] for p in sorted((base / lang).glob("s*/test_report.json"))]

@@ -27,11 +27,16 @@ COPY = ("test_report.json", "history.jsonl", "run.json", "git_diff.patch")
 
 
 def resolve(cfg: dict) -> dict:
-    """Rutas relativas de la configuración → absolutas desde la raíz del repo ({lang} queda)."""
+    """Rutas relativas de la configuración → absolutas desde la carpeta activa ({lang} queda).
+
+    En exploración es la raíz del repo; en un experimento, corridas/<EXP-NNN>/ (workspace.py).
+    """
+    from workspace import resolve as ws_resolve
+
     out = dict(cfg)
     for k in ("phoneme_judge", "word_judge", "eyes"):
         if k in out and not Path(out[k]).is_absolute():
-            out[k] = str(ROOT / out[k])
+            out[k] = str(ws_resolve(out[k]))
     return out
 
 

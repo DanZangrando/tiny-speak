@@ -55,12 +55,14 @@ TARGETS = ("juez", "azar")
 
 
 def vocab(lang: str) -> List[dict]:
-    lex = ROOT / "data" / "lexicon" / lang
+    from workspace import lexicon_input, rules_path
+
+    lex = lexicon_input(lang)
     with (lex / "vocab.tsv").open(encoding="utf8", newline="") as fh:
         rows = list(csv.DictReader(fh, delimiter="\t"))
     with (lex / "align.tsv").open(encoding="utf8", newline="") as fh:
         al = {r["word"]: parse_alignment(r["alignment"]) for r in csv.DictReader(fh, delimiter="\t") if r["alignment"]}
-    rules = json.loads((lex / "letter_rules.json").read_text(encoding="utf8"))
+    rules = json.loads(rules_path(lang).read_text(encoding="utf8"))
     info = {w["word_id"]: w for w in rules["words"]}
     for r in rows:
         r["alignment"] = al[r["word"]]

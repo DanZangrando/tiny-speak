@@ -29,8 +29,10 @@ COPY = ("test_report.json", "judge_gate.json", "history.jsonl", "run.json", "git
 def run_one(name: str, cfg: dict, lang: str, seed: int, overwrite: bool) -> dict:
     from training.runner import train_judge
 
-    out = ROOT / "runs" / "judges" / name / lang / f"s{seed}"
-    rec = ROOT / "experiments" / "judges" / name / lang / f"s{seed}"
+    from workspace import records_root, runs_root
+
+    out = runs_root() / "judges" / name / lang / f"s{seed}"
+    rec = records_root() / "judges" / name / lang / f"s{seed}"
     if (out / "test_report.json").exists() and not overwrite:
         raise SystemExit(f"ya existe {out}; usar --overwrite para repetirla")
     if out.exists():

@@ -43,7 +43,9 @@ sys.path.insert(0, str(ROOT))
 
 PHON_JUDGE = "runs/judges/phonemes_eq3/{lang}/s0"
 WORD_JUDGE = "runs/judges/words_eq3/{lang}/s{seed}"
-OUT = ROOT / "experiments" / "latent"
+from workspace import records_root, resolve, rules_path, runs_root  # noqa: E402
+
+OUT = records_root() / "latent"
 
 
 # ---------- utilidades ----------
@@ -120,7 +122,7 @@ def pca2(x: np.ndarray):
 def load_bank(path: str):
     import torch
 
-    return torch.load(ROOT / path / "centroids.pt", map_location="cpu", weights_only=False)
+    return torch.load(resolve(path) / "centroids.pt", map_location="cpu", weights_only=False)
 
 
 # ---------- 1. fonemas ----------
@@ -220,7 +222,7 @@ def word_space(lang: str, perms: int) -> dict:
     rsa = mantel(d, e, perms)
     rsa["rho_cosine"] = spearman(upper(cosine_dist(x)), upper(e))
     robust = {}
-    s1 = ROOT / WORD_JUDGE.format(lang=lang, seed=1) / "centroids.pt"
+    s1 = resolve(WORD_JUDGE.format(lang=lang, seed=1)) / "centroids.pt"
     if s1.exists():
         b1 = load_bank(WORD_JUDGE.format(lang=lang, seed=1))
         x1 = b1["centroids"].float().numpy()[[b1["classes"].index(w) for w in ids]]
@@ -248,7 +250,7 @@ def reader_errors(lang: str, seqs: dict, dev) -> dict:
 
     from scripts.eval_independent_judge import reader_outputs
 
-    rules = json.loads((ROOT / "data" / "lexicon" / lang / "letter_rules.json").read_text(encoding="utf8"))["rules"]
+    rules = json.loads(rules_path(lang).read_text(encoding="utf8"))["rules"]
     with (ROOT / "data" / "lexicon" / lang / "align.tsv").open(encoding="utf8", newline="") as fh:
         al = {r["word"]: r for r in csv.DictReader(fh, delimiter="\t") if r["alignment"]}
     vrows = {r["word_id"]: r for r in vocab(lang)}
@@ -259,7 +261,7 @@ def reader_errors(lang: str, seqs: dict, dev) -> dict:
     for cond in ("oraculo", "lectura"):
         pairs = Counter()
         n_series = 0
-        for rd in sorted((ROOT / "runs" / "reader" / cond / lang).glob("s*")):
+        for rd in sorted((runs_root() / "reader" / cond / lang).glob("s*")):
             y, lab, cand, _ = reader_outputs(rd, lang, dev)
             cand = cand.to(dev)
             pred = cand[(y @ W[cand].T + b[cand]).argmax(1)].cpu()

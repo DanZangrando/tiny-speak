@@ -19,8 +19,11 @@ from statistics import mean, stdev
 from api.paths import REPO
 from api.states import LANGUAGE_ORDER
 
-# Raíz desde la que se leen runs/ y experiments/ (los tests la cambian)
-BASE = REPO
+# Raíz desde la que se leen runs/ y experiments/: el repo, o corridas/<EXP-NNN>/ si TINYSPEAK_WORKSPACE
+# la elige (workspace.py). Los tests la cambian.
+from workspace import base as _workspace_base  # noqa: E402
+
+BASE = _workspace_base()
 
 STEPS = ("judges", "eyes", "reader")
 PILOT_DIR = "judges_pilot"

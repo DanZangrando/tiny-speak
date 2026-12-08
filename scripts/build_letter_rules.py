@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT))
 from utils.g2p_align import align, parse_alignment  # noqa: E402
 from utils.letter_rules import fit_rules, summarize, word_table  # noqa: E402
 from utils.provenance import git_info, sha256_file  # noqa: E402
+from workspace import records_root, rules_path  # noqa: E402
 
 ALIGN_PARAMS = {"max_g": 1, "max_p": 2, "allow_eps": True, "n_iter": 50, "n_restarts": 5, "seed": 0}
 
@@ -90,8 +91,9 @@ def main(argv=None):
     summary = {}
     for lang in args.langs:
         out = build(lang, args.eps_threshold, g)
-        (ROOT / "data" / "lexicon" / lang / "letter_rules.json").write_text(
-            json.dumps(out, ensure_ascii=False, indent=1), encoding="utf8")
+        dest = rules_path(lang)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf8")
         summary[lang] = {k: out[k] for k in ("created", "commit", "dirty", "inputs", "params", "em_refit_vs_original",
                                              "letters_without_rule", "summary")}
         summary[lang]["rules"] = {g: {"phonemes": r["phonemes"], "p": r["p"], "p_silence": r["p_silence"],
@@ -103,7 +105,7 @@ def main(argv=None):
               f"sin regla: {out['letters_without_rule']}")
         for sp in ("train", "test", "all"):
             print(f"   {sp}: {s[sp]}")
-    d = ROOT / "experiments" / "letter_rules"
+    d = records_root() / "letter_rules"
     d.mkdir(parents=True, exist_ok=True)
     (d / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf8")
 

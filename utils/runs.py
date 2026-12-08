@@ -21,8 +21,10 @@ def require_clean(allow_dirty: bool) -> None:
 
 
 def run_dirs(step: str, *parts: str, overwrite: bool = False, done_file: str = "test_report.json"):
-    out = ROOT / "runs" / step / Path(*parts)
-    rec = ROOT / "experiments" / step / Path(*parts)
+    from workspace import records_root, runs_root
+
+    out = runs_root() / step / Path(*parts)
+    rec = records_root() / step / Path(*parts)
     if (out / done_file).exists() and not overwrite:
         raise SystemExit(f"ya existe {out}; usar --overwrite para repetirla")
     if out.exists():

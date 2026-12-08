@@ -31,6 +31,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from workspace import records_root  # noqa: E402
 LANGS = ("es", "fr", "en")
 CONDS = ("oraculo", "regla", "lectura", "lectura_azar", "oraculo_azar")
 B = 5000
@@ -38,7 +40,7 @@ B = 5000
 
 def load(cond, lang):
     runs = []
-    for d in sorted((ROOT / "experiments" / "reader" / cond / lang).glob("s*")):
+    for d in sorted((records_root() / "reader" / cond / lang).glob("s*")):
         rep = json.loads((d / "test_report.json").read_text())
         hist = [json.loads(l) for l in (d / "history.jsonl").read_text().splitlines() if l.strip()]
         runs.append({"seed": rep["seed"], "rep": rep, "hist": hist})
@@ -91,7 +93,7 @@ def mixed_model(data) -> dict:
     from statsmodels.genmod.bayes_mixed_glm import BinomialBayesMixedGLM
 
     judge_acc = {l: {w: v["accuracy"] for w, v in json.loads(
-        (ROOT / "experiments" / "judges" / "words_eq3" / l / "s0" / "test_report.json").read_text())["per_class"].items()}
+        (records_root() / "judges" / "words_eq3" / l / "s0" / "test_report.json").read_text())["per_class"].items()}
         for l in LANGS}
     rows = []
     for cond in ("oraculo", "lectura"):
@@ -192,7 +194,7 @@ def main():
     axes[0].set_ylabel("exactitud en val (200 palabras)")
     axes[0].legend(frameon=False)
     fig.tight_layout()
-    od = ROOT / "experiments" / "transparency"
+    od = records_root() / "transparency"
     od.mkdir(parents=True, exist_ok=True)
     fig.savefig(od / "curvas.png", dpi=150)
     # por palabra

@@ -337,7 +337,9 @@ def rules(lang: str, split: str | None = None, q: str | None = None, only_repair
     """data/lexicon/<lang>/letter_rules.json: la regla de cada letra y, por palabra, la lectura
     por regla contra la pronunciación real (distancia de reparación)."""
     _check_lang(lang)
-    path = LEXICON / lang / "letter_rules.json"
+    import workspace
+
+    path = workspace.rules_path(lang) if workspace.in_experiment() else LEXICON / lang / "letter_rules.json"
     if not path.exists():
         return {"lang": lang, "exists": False, "path": f"data/lexicon/{lang}/letter_rules.json"}
     raw = _cached(path, lambda p: json.loads(p.read_text(encoding="utf-8")))

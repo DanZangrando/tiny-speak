@@ -27,7 +27,7 @@ from torch.utils.data import DataLoader, Dataset
 from models.tiny_eyes import TinyEyesImaginer
 
 ROOT = Path(__file__).resolve().parents[1]
-LETTERS_DIR = ROOT / "data" / "visual" / "letters"
+from workspace import letters_dir as _letters_dir, rules_path  # noqa: E402  (data/visual/letters o la de la corrida)
 SILENCE = "sil"
 
 
@@ -42,7 +42,7 @@ def load_bank(judge_dir: str | Path) -> dict:
 
 def letter_targets(lang: str, phon_index: Dict[str, int]) -> Dict[str, List[int]]:
     """letra → índices de clase del juez de fonemas de su regla (silencio → ``sil``)."""
-    rules = json.loads((ROOT / "data" / "lexicon" / lang / "letter_rules.json").read_text(encoding="utf8"))["rules"]
+    rules = json.loads(rules_path(lang).read_text(encoding="utf8"))["rules"]
     out = {}
     for g, r in rules.items():
         if r["phonemes"] is None:
@@ -55,7 +55,8 @@ def letter_targets(lang: str, phon_index: Dict[str, int]) -> Dict[str, List[int]
     return out
 
 
-def letter_rows(lang: str, split: str, letters_dir: Path = LETTERS_DIR) -> List[dict]:
+def letter_rows(lang: str, split: str, letters_dir: Path | None = None) -> List[dict]:
+    letters_dir = letters_dir or _letters_dir()
     u = json.loads((ROOT / "data" / "lexicon" / lang / "units.json").read_text(encoding="utf8"))
     letters = {x["letter"] for x in u["letters"]}
     with (letters_dir / "index.tsv").open(encoding="utf8", newline="") as fh:
@@ -71,8 +72,8 @@ def load_image(path: Path) -> torch.Tensor:
 
 class LetterImages(Dataset):
     def __init__(self, rows: List[dict], targets: Dict[str, List[int]], max_slots: int = 2,
-                 letters_dir: Path = LETTERS_DIR):
-        self.rows, self.targets, self.max_slots, self.dir = rows, targets, max_slots, letters_dir
+                 letters_dir: Path | None = None):
+        self.rows, self.targets, self.max_slots, self.dir = rows, targets, max_slots, letters_dir or _letters_dir()
         self.cache: Dict[str, torch.Tensor] = {}
 
     def __len__(self):
@@ -226,7 +227,7 @@ def export_imagined(module: EyesModule, lang: str, path: Path) -> None:
         rows = letter_rows(lang, split)
         for i in range(0, len(rows), 256):
             chunk = rows[i:i + 256]
-            imgs = torch.stack([load_image(LETTERS_DIR / r["file"]) for r in chunk])
+            imgs = torch.stack([load_image(_letters_dir() / r["file"]) for r in chunk])
             for r, seq in zip(chunk, module.imagine(imgs)):
                 per.setdefault(r["letter"], []).append(seq)
         out[split] = per

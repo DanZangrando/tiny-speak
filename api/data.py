@@ -53,7 +53,9 @@ def status() -> dict:
                           "path": f"data/audios/{lang}/{kind}/index.tsv", "state": "ok" if p.exists() else "missing"})
         letters = letters_for(lang)
         rows = [r for r in _letters_index() if r["letter"] in set(letters)]
-        rules = LEXICON / lang / "letter_rules.json"
+        import workspace
+
+        rules = workspace.rules_path(lang) if workspace.in_experiment() else LEXICON / lang / "letter_rules.json"
         per_lang.append({"language": lang, "audio": audio,
                          "letters": {"n_letters": len(letters), "images": len(rows), "state": _state(len(rows), len(letters))},
                          "rules": {"exists": rules.exists(), "path": f"data/lexicon/{lang}/letter_rules.json",

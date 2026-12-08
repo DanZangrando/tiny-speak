@@ -58,7 +58,9 @@ def main(argv=None):
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     prov = run_provenance()
-    out_dir = ROOT / "experiments" / "reader" / "order_probe"
+    from workspace import records_root, resolve, runs_root
+
+    out_dir = records_root() / "reader" / "order_probe"
     out_dir.mkdir(parents=True, exist_ok=True)
     summary = {"what": __doc__.split("\n")[0], "draws": args.draws, "provenance": prov,
                "finished": None, "languages": {}}
@@ -67,11 +69,11 @@ def main(argv=None):
         test = [w for w in words if w["split"] == "test"]
         res = {}
         for cond in args.conds:
-            runs = sorted((ROOT / "runs" / "reader" / cond / lang).glob("s*"))
+            runs = sorted((runs_root() / "reader" / cond / lang).glob("s*"))
             per_seed = []
             for rd in runs:
                 cfg = json.loads((rd / "run.json").read_text())["config"]
-                wbank = load_bank(str(ROOT / cfg["word_judge"].format(lang=lang)))
+                wbank = load_bank(str(resolve(cfg["word_judge"].format(lang=lang))))
                 W, b = wbank["classifier_weight"].float().to(dev), wbank["classifier_bias"].float().to(dev)
                 accs = {}
                 for name, shuffle in (("en_orden", False), ("barajado", True)):
