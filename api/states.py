@@ -22,6 +22,26 @@ RUN_STATES: dict[str, dict] = {
     "cancelled": {"label": "Cancelada", "color": "#5b6070"},
 }
 
+# Corrida del experimento (corridas/<ID>/manifest.json → status) y sus etapas (stages[].status),
+# tal como las escribe scripts/run_experiment.py. «interrumpida»: en_curso sin proceso vivo.
+EXPERIMENT_STATES: dict[str, dict] = {
+    "en_curso": {"label": "En curso", "color": "#e8743b", "help": "El lanzador está corriendo sus etapas."},
+    "completa": {"label": "Completa", "color": "#1f8a70", "help": "Todas las etapas terminaron bien."},
+    "fallida": {"label": "Fallida", "color": "#c0392b", "help": "Una etapa falló: la corrida no se retoma; hay que correr otra."},
+    "interrumpida": {"label": "Interrumpida", "color": "#c0392b", "help": "Quedó «en curso» sin proceso vivo: no se retoma."},
+    "parcial (prueba)": {"label": "Parcial (prueba)", "color": "#c98a12", "help": "Prueba cortada con --hasta: no corrió todas las etapas."},
+    "pendiente": {"label": "Pendiente", "color": "#7b8090", "help": "Todavía no empezó."},
+    "hecha": {"label": "Hecha", "color": "#1f8a70", "help": "La etapa terminó con código 0."},
+    "omitida (--hasta)": {"label": "Omitida (--hasta)", "color": "#7b8090", "help": "Prueba cortada antes de esta etapa."},
+    "esta publicación": {"label": "Esta publicación", "color": "#2b3a8c", "help": "La etapa que publicó este paquete."},
+}
+
+# Tipo de corrida del experimento: citable o de prueba
+EXPERIMENT_KINDS: dict[str, dict] = {
+    "experimento": {"label": "Citable", "color": "#1f8a70", "help": "Experimento completo (EXP-NNN): sus cifras se pueden citar."},
+    "prueba": {"label": "Prueba, no citable", "color": "#c98a12", "help": "PRUEBA-NNN: pocas épocas, sólo para comprobar que corre de punta a punta."},
+}
+
 # Compuerta de un juez (judge_gate.json de la corrida de TinyEars)
 JUDGE_STATES: dict[str, dict] = {
     "validado": {"label": "Juez validado", "color": "#1f8a70", "help": "judge_gate.json dice passed: true."},

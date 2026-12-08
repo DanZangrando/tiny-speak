@@ -12,11 +12,11 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from api import (audio_index, config_store, configs, data, docs, lexicon, paper, pipeline_info, project, reports, results,
-                 runs, schema)
+from api import (audio_index, config_store, configs, data, docs, experiments, lexicon, paper, pipeline_info, project, reports,
+                 results, runs, schema)
 from api.paths import WEB_OUT
-from api.states import (CONTROL_STATES, DATA_STATES, JUDGE_STATES, LANGUAGE_COLORS, LANGUAGE_ORDER, PATHWAYS, PHASE_STATES,
-                        REPORT_ORIGINS, RUN_STATES)
+from api.states import (CONTROL_STATES, DATA_STATES, EXPERIMENT_KINDS, EXPERIMENT_STATES, JUDGE_STATES, LANGUAGE_COLORS,
+                        LANGUAGE_ORDER, PATHWAYS, PHASE_STATES, REPORT_ORIGINS, RUN_STATES)
 
 app = FastAPI(title="TinySpeak API", version="0.1.0",
               description="Modelo computacional de la conciencia fonológica: pasos, corridas y resultados.")
@@ -154,7 +154,8 @@ def meta() -> dict:
     langs = [{"code": c, "label": conds.get(c, {}).get("label", c), "orthography": conds.get(c, {}).get("orthography"),
               "color": LANGUAGE_COLORS[c]} for c in LANGUAGE_ORDER]
     return {"control_states": CONTROL_STATES, "run_states": RUN_STATES, "data_states": DATA_STATES, "phase_states": PHASE_STATES,
-            "judge_states": JUDGE_STATES, "report_origins": REPORT_ORIGINS, "judge_model_types": list(schema.JUDGE_MODEL_TYPES),
+            "judge_states": JUDGE_STATES, "experiment_states": EXPERIMENT_STATES, "experiment_kinds": EXPERIMENT_KINDS,
+            "report_origins": REPORT_ORIGINS, "judge_model_types": list(schema.JUDGE_MODEL_TYPES),
             "audio_kinds": [{"kind": k, "label": audio_index.KIND_LABELS[k], "sliced": k in audio_index.SLICED} for k in audio_index.KINDS],
             "languages": langs, "pathways": PATHWAYS, "title": p.get("title"), "question": p.get("question")}
 
@@ -290,6 +291,52 @@ def runs_cancel(run_id: str) -> dict:
     except KeyError:
         raise _not_found(f"No existe la corrida {run_id}") from None
     return runs.get(run_id)
+
+
+# ---------------------------------------------------------------------------
+# Experimento de punta a punta (scripts/run_experiment.py → corridas/<EXP-NNN>/)
+# ---------------------------------------------------------------------------
+
+
+class ExperimentCreate(BaseModel):
+    prueba: bool = Field(False, description="Corrida de prueba: pocas épocas, PRUEBA-NNN, no citable.")
+    config: str = Field("completo", description="configs/experiment/<config>.json")
+    hasta: str | None = Field(None, description="(sólo prueba) detenerse después de esta etapa")
+    nota: str = Field("", max_length=300, description="Una línea que queda en el manifiesto.")
+
+
+@app.get("/api/experiments")
+def experiments_list() -> dict:
+    """Corridas del experimento (corridas/*/manifest.json): estado, etapas, duración y paquete publicado."""
+    return experiments.listing()
+
+
+@app.post("/api/experiments", status_code=202, response_model=RunCreated)
+def experiments_create(body: ExperimentCreate) -> dict:
+    """Lanza scripts/run_experiment.py como tarea de la cola gpu. 409 si hay otra en curso o el árbol tiene cambios."""
+    try:
+        return experiments.launch(body.prueba, body.config, body.hasta, body.nota)
+    except experiments.ExperimentConflict as exc:
+        raise HTTPException(status_code=409, detail=exc.errors) from exc
+    except runs.RunError as exc:
+        raise _422(exc.errors) from exc
+
+
+@app.get("/api/experiments/{exp_id}")
+def experiments_get(exp_id: str) -> dict:
+    """El manifiesto completo de una corrida."""
+    try:
+        return experiments.manifest(exp_id)
+    except KeyError:
+        raise _not_found(f"No existe la corrida {exp_id}") from None
+
+
+@app.get("/api/experiments/{exp_id}/log")
+def experiments_log(exp_id: str, stage: str, lines: int = Query(200, ge=1, le=5000)) -> dict:
+    try:
+        return experiments.log_tail(exp_id, stage, lines)
+    except KeyError:
+        raise _not_found(f"No existe {exp_id} / etapa {stage}") from None
 
 
 # ---------------------------------------------------------------------------

@@ -562,6 +562,168 @@
     }
    }
   },
+  "/api/experiments": {
+   "get": {
+    "summary": "Experiments List",
+    "description": "Corridas del experimento (corridas/*/manifest.json): estado, etapas, duración y paquete publicado.",
+    "operationId": "experiments_list_api_experiments_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Experiments List Api Experiments Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "summary": "Experiments Create",
+    "description": "Lanza scripts/run_experiment.py como tarea de la cola gpu. 409 si hay otra en curso o el árbol tiene cambios.",
+    "operationId": "experiments_create_api_experiments_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ExperimentCreate"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RunCreated"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/experiments/{exp_id}": {
+   "get": {
+    "summary": "Experiments Get",
+    "description": "El manifiesto completo de una corrida.",
+    "operationId": "experiments_get_api_experiments__exp_id__get",
+    "parameters": [
+     {
+      "name": "exp_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Exp Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Experiments Get Api Experiments  Exp Id  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/experiments/{exp_id}/log": {
+   "get": {
+    "summary": "Experiments Log",
+    "operationId": "experiments_log_api_experiments__exp_id__log_get",
+    "parameters": [
+     {
+      "name": "exp_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Exp Id"
+      }
+     },
+     {
+      "name": "stage",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Stage"
+      }
+     },
+     {
+      "name": "lines",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 5000,
+       "minimum": 1,
+       "default": 200,
+       "title": "Lines"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Experiments Log Api Experiments  Exp Id  Log Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/letters": {
    "get": {
     "summary": "Letters",
@@ -2453,6 +2615,43 @@
      "help"
     ],
     "title": "ControlOut"
+   },
+   "ExperimentCreate": {
+    "properties": {
+     "prueba": {
+      "type": "boolean",
+      "title": "Prueba",
+      "description": "Corrida de prueba: pocas épocas, PRUEBA-NNN, no citable.",
+      "default": false
+     },
+     "config": {
+      "type": "string",
+      "title": "Config",
+      "description": "configs/experiment/<config>.json",
+      "default": "completo"
+     },
+     "hasta": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hasta",
+      "description": "(sólo prueba) detenerse después de esta etapa"
+     },
+     "nota": {
+      "type": "string",
+      "maxLength": 300,
+      "title": "Nota",
+      "description": "Una línea que queda en el manifiesto.",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "title": "ExperimentCreate"
    },
    "HTTPValidationError": {
     "properties": {

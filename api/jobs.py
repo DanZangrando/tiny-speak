@@ -42,6 +42,10 @@ class Ctx:
 
 def command_for(status: dict) -> tuple[list[str], str]:
     """(argv relativo a la raíz del repo, carpeta de salida relativa) de una corrida de la app."""
+    if status["step"] == "experiment":
+        from api.experiments import argv_for
+
+        return argv_for(status.get("params") or {}), "corridas/"
     step = schema.STEPS_BY_ID[status["step"]]
     cfg, lang, seed = status["config"], status["language"], int(status["seed"])
     dirty = ["--allow-dirty"] if status.get("allow_dirty") else []
@@ -134,7 +138,69 @@ def outputs_of(out_rel: str) -> dict:
     return out
 
 
+_EXP_LINE = re.compile(r"^((?:EXP|PRUEBA)-\d+): ")
+
+
+def run_experiment(ctx: Ctx) -> dict:
+    """scripts/run_experiment.py como tarea: el progreso son las etapas hechas de su manifiesto.
+
+    El lanzador exige el árbol limpio y no corre dos a la vez (lo comprueba él mismo); acá sólo se
+    sigue su salida. Cancelar termina el grupo de procesos (el worker): la corrida queda
+    «en_curso» sin proceso, y el lanzador la marca «interrumpida» la próxima vez.
+    """
+    from api.experiments import corridas_dir
+
+    argv, _ = command_for(ctx.status)
+    env = {k: v for k, v in os.environ.items() if k not in ("TINYSPEAK_WORKSPACE", "TINYSPEAK_SMOKE")}
+    env["PYTHONUNBUFFERED"] = "1"
+    print("$", " ".join(["python", *argv]), flush=True)
+    proc = subprocess.Popen([sys.executable, *argv], cwd=REPO, env=env, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, bufsize=1)
+    tail: deque[str] = deque(maxlen=30)
+    found = {"id": None}
+
+    def pump() -> None:
+        assert proc.stdout is not None
+        for line in proc.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            tail.append(line.rstrip())
+            m = _EXP_LINE.match(line)
+            if m and not found["id"]:
+                found["id"] = m.group(1)
+
+    t = threading.Thread(target=pump, daemon=True)
+    t.start()
+    while proc.poll() is None:
+        if (ctx.run_dir / "cancel").exists():
+            proc.terminate()
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+            raise InterruptedError("cancelada")
+        frac, msg = 0.0, tail[-1] if tail else "Lanzado"
+        if found["id"]:
+            try:
+                man = json.loads((corridas_dir() / found["id"] / "manifest.json").read_text(encoding="utf8"))
+                stages = man.get("stages", [])
+                done = sum(1 for s in stages if s.get("status") == "hecha")
+                cur = next((s for s in stages if s.get("status") == "en_curso"), None)
+                frac = min(0.99, done / max(1, len(stages)))
+                msg = f"{found['id']}: etapa {done + 1}/{len(stages)}" + (f" · {cur.get('label')}" if cur else "")
+            except (OSError, ValueError):
+                pass
+        ctx.progress(frac, msg[:200])
+        time.sleep(2.0)
+    t.join(timeout=5)
+    if proc.returncode != 0:
+        raise RuntimeError(f"run_experiment.py terminó con código {proc.returncode}: {' | '.join(list(tail)[-3:])}")
+    return {"dir": f"corridas/{found['id']}" if found["id"] else "corridas/", "experiment_id": found["id"],
+            "manifest": f"corridas/{found['id']}/manifest.json" if found["id"] else None}
+
+
 EXECUTORS: dict[str, Callable[[Ctx], dict]] = {s.id: run_script for s in schema.STEPS if s.runner}
+EXECUTORS["experiment"] = run_experiment
 
 
 # ---------------------------------------------------------------------------
