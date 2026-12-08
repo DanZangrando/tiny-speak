@@ -26,12 +26,16 @@ def require_clean(allow_dirty: bool) -> None:
 
     exp_commit = os.environ.get("TINYSPEAK_EXPERIMENT_COMMIT")
     if exp_commit:
-        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-        changed = subprocess.run(["git", "status", "--porcelain", "--", *CODE_PATHS], cwd=ROOT,
-                                 capture_output=True, text=True).stdout.splitlines()
-        if head != exp_commit or changed:
-            raise SystemExit(f"el código cambió durante el experimento (commit {head[:7]} ≠ {exp_commit[:7]} "
-                             f"o archivos modificados: {changed[:5]}): la corrida no sería consistente")
+        # El código y las configuraciones del árbol tienen que ser exactamente los del commit de inicio
+        # (un commit de documentos o de la app durante la corrida no importa).
+        diff = subprocess.run(["git", "diff", "--name-only", exp_commit, "--", *CODE_PATHS], cwd=ROOT,
+                              capture_output=True, text=True)
+        untracked = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--", *CODE_PATHS], cwd=ROOT,
+                                   capture_output=True, text=True).stdout.split()
+        changed = diff.stdout.split() + untracked
+        if diff.returncode != 0 or changed:
+            raise SystemExit(f"el código o las configuraciones cambiaron respecto del commit de inicio {exp_commit[:7]} "
+                             f"({changed[:5]}): la corrida no sería consistente")
         return
     if git_info(ROOT)["dirty"] and not allow_dirty:
         raise SystemExit("el árbol de git tiene cambios: commitear antes de correr, o --allow-dirty")

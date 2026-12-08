@@ -50,7 +50,10 @@ def git_info(cwd: Path | str = ROOT) -> dict:
         # CODE_PATHS); cambios en documentos o en la app durante la corrida no la afectan.
         from utils.runs import CODE_PATHS
 
-        out["dirty"] = any(l[3:].startswith(CODE_PATHS) for l in code)
+        exp_commit = os.environ["TINYSPEAK_EXPERIMENT_COMMIT"]
+        out["dirty"] = bool(_git(["diff", "--name-only", exp_commit, "--", *CODE_PATHS], cwd).strip()) or any(
+            l.startswith("??") and l[3:].startswith(CODE_PATHS) for l in code)
+        out["experiment_commit"] = exp_commit
         out["dirty_scope"] = "código y configuraciones (corrida del experimento)"
         out["experiment"] = os.environ.get("TINYSPEAK_EXPERIMENT_ID")
     return out

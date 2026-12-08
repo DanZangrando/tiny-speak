@@ -99,6 +99,27 @@ def gpu() -> str | None:
         return None
 
 
+def alive(pid) -> bool:
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def check_others() -> None:
+    """Nunca dos corridas a la vez; una que quedó «en_curso» sin proceso vivo se marca interrumpida."""
+    for m in sorted(CORRIDAS.glob("*/manifest.json")):
+        d = json.loads(m.read_text(encoding="utf8"))
+        if d.get("status") != "en_curso":
+            continue
+        if alive(d.get("pid")):
+            raise SystemExit(f"{d['id']} está corriendo (pid {d.get('pid')}): esperar a que termine")
+        d.update(status="interrumpida", interrupted_detected=datetime.now().isoformat(timespec="seconds"))
+        m.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf8")
+        print(f"{d['id']}: quedó sin terminar; se marca interrumpida (no se retoma)", flush=True)
+
+
 def write(manifest: dict, ws: Path) -> None:
     tmp = ws / "manifest.json.tmp"
     tmp.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf8")
@@ -126,6 +147,7 @@ def main(argv=None):
     if args.hasta and args.hasta not in stage_ids:
         raise SystemExit(f"--hasta {args.hasta}: no es una etapa ({', '.join(stage_ids)})")
 
+    check_others()
     exp_id = next_id("PRUEBA" if args.prueba else "EXP")
     ws = CORRIDAS / exp_id
     ws.mkdir(parents=True)  # falla si existe: nunca se pisa una corrida
@@ -133,7 +155,7 @@ def main(argv=None):
     langs = cfg["langs"]
     manifest = {
         "id": exp_id, "kind": "prueba" if args.prueba else "experimento", "citable": not args.prueba,
-        "status": "en_curso", "note": args.nota,
+        "status": "en_curso", "pid": os.getpid(), "note": args.nota,
         "config": {"name": args.config, "file": str(cfg_path.relative_to(ROOT)), "sha256": sha256(cfg_path), "content": cfg},
         "git": g, "started": datetime.now().isoformat(timespec="seconds"), "finished": None,
         "host": {"node": platform.node(), "python": platform.python_version(), "gpu": gpu()},
