@@ -81,4 +81,9 @@ def apply_smoke(step: str, cfg: dict) -> dict:
     """En una corrida de prueba (no citable) baja las épocas; si no, devuelve la configuración igual."""
     if not smoke() or step not in SMOKE_EPOCHS:
         return cfg
-    return {**cfg, "epochs": SMOKE_EPOCHS[step], "_prueba": "épocas reducidas: corrida de prueba, no citable"}
+    out = {**cfg, "epochs": SMOKE_EPOCHS[step], "_prueba": "épocas reducidas: corrida de prueba, no citable"}
+    if step in ("eyes", "reader"):
+        # Con 1 época los jueces no pasan su compuerta; la prueba sólo comprueba que la cadena corre,
+        # así que sigue y lo deja registrado (allowed_unvalidated en judge_gates del informe).
+        out["allow_unvalidated_judge"] = True
+    return out

@@ -24,7 +24,22 @@ def _git(args, cwd) -> str:
     return subprocess.check_output(["git", *args], cwd=cwd, text=True, stderr=subprocess.DEVNULL)
 
 
+# Salidas que no son código: informes nuevos sin versionar (experiments/, corridas/) y los paquetes
+# publicados (PUBLISHED_DIRS, nuevos o actualizados, p. ej. index.json). Una corrida no debe volver
+# «sucio» el árbol de la siguiente; lo demás (código, configuraciones, documentos) sí cuenta.
 OUTPUT_DIRS = ("experiments/", "corridas/")
+PUBLISHED_DIRS = ("web/public/paquete/", "visor/paquete/")
+
+
+def code_changes(status: list[str]) -> list[str]:
+    """Las líneas de ``git status --porcelain`` que hacen sucio el árbol (sin las salidas de arriba)."""
+    out = []
+    for l in status:
+        path = l[3:].strip('"')
+        if path.startswith(PUBLISHED_DIRS) or (l.startswith("??") and path.startswith(OUTPUT_DIRS)):
+            continue
+        out.append(l)
+    return out
 
 
 def git_info(cwd: Path | str = ROOT) -> dict:
@@ -40,7 +55,7 @@ def git_info(cwd: Path | str = ROOT) -> dict:
     untracked = [l[3:] for l in status if l.startswith("??")]
     # Informes nuevos de corridas (experiments/ sin versionar todavía) no son cambios de código:
     # una corrida no debe volver "sucio" el árbol de la siguiente.
-    code = [l for l in status if not (l.startswith("??") and l[3:].startswith(OUTPUT_DIRS))]
+    code = code_changes(status)
     out = {"commit": commit, "commit_short": commit[:7], "branch": branch, "dirty": bool(code),
            "status": status, "untracked": untracked, "diff_stat": diff_stat}
     import os

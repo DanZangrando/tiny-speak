@@ -177,9 +177,16 @@ def per_language(lang: str, lexicon: dict | None) -> list[str]:
 
 
 def sanitize(text: str, ws: Path, exp_id: str) -> str:
-    """Sin rutas de esta PC: la carpeta de la corrida y la raíz del repo pasan a relativas."""
+    """Sin datos de esta PC: la carpeta de la corrida y la raíz del repo pasan a relativas y el nombre
+    del equipo (host.node del manifiesto, que suele llevar el del usuario) se omite."""
     text = text.replace(str(ws) + "/", f"corridas/{exp_id}/").replace(str(ws), f"corridas/{exp_id}")
-    return text.replace(str(ROOT) + "/", "").replace(str(ROOT), ".")
+    text = text.replace(str(ROOT) + "/", "").replace(str(ROOT), ".")
+    text = _NODE.sub(r'\1"(omitido)"', text)
+    node = platform.node()
+    return text.replace(node, "(equipo)") if len(node) >= 6 else text
+
+
+_NODE = re.compile(r'("node":\s*)"[^"]*"')
 
 
 _ABS = re.compile(r'"(/(?:home|Users|tmp|mnt|media)/[^"]*|[A-Za-z]:\\\\[^"]*)"')
@@ -199,22 +206,8 @@ def dump(obj, ws: Path, exp_id: str) -> str:
     return sanitize(json.dumps(obj, ensure_ascii=False, indent=1), ws, exp_id) + "\n"
 
 
-def utils_without_torch() -> None:
-    """utils/__init__.py re-exporta audio y modelos (carga torch). La API sólo usa submódulos puros
-    (utils.vocab_builder para el inventario de fonemas): en este proceso, «utils» es el paquete sin su
-    __init__, así se publica sin torch. No cambia nada fuera de este proceso."""
-    import types
-
-    if "utils" in sys.modules:
-        return
-    mod = types.ModuleType("utils")
-    mod.__path__ = [str(ROOT / "utils")]
-    sys.modules["utils"] = mod
-
-
 def collect(out: Path, ws: Path, exp_id: str) -> tuple[dict, list[dict]]:
     """Corre las consultas contra la app con TestClient y escribe out/api/<archivo>."""
-    utils_without_torch()
     from fastapi.testclient import TestClient
 
     from api.main import app

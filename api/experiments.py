@@ -26,9 +26,6 @@ import workspace  # noqa: E402  (no carga torch)
 STEP_ID = "experiment"
 STEP_LABEL = {"experimento": "Experimento completo (EXP)", "prueba": "Corrida de prueba (PRUEBA, no citable)"}
 _ID = re.compile(r"^(EXP|PRUEBA)-\d{3,}$")
-# Lo mismo que utils/provenance.py: informes nuevos sin versionar de experiments/ y corridas/ no son
-# cambios de código. Se repite acá porque importar utils carga torch.
-OUTPUT_DIRS = ("experiments/", "corridas/")
 
 
 def corridas_dir() -> Path:
@@ -133,12 +130,14 @@ def configs() -> list[dict]:
 
 
 def git_dirty() -> list[str]:
-    """Cambios que harían fallar al lanzador (git status, sin contar informes nuevos de experiments/ y corridas/)."""
+    """Cambios que harían fallar al lanzador: la misma regla que utils/provenance.py (code_changes)."""
+    from utils.provenance import code_changes
+
     try:
         out = subprocess.run(["git", "status", "--porcelain"], cwd=REPO, capture_output=True, text=True, timeout=10).stdout
     except (OSError, subprocess.SubprocessError):
         return ["no se pudo leer git status"]
-    return [l for l in out.splitlines() if l.strip() and not (l.startswith("??") and l[3:].startswith(OUTPUT_DIRS))]
+    return code_changes([l for l in out.splitlines() if l.strip()])
 
 
 def argv_for(params: dict) -> list[str]:

@@ -18,6 +18,13 @@ export function num(v: number | null | undefined, d = 3): string {
   return v == null || Number.isNaN(v) ? "—" : v.toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
 }
 
+/** separation_ratio de centroids.json: un número (informes viejos) o {min, median, mean}; se muestra la mediana. */
+export function separation(v: unknown): number | null {
+  if (typeof v === "number") return v;
+  if (v && typeof v === "object" && "median" in v) return Number((v as { median: number }).median);
+  return null;
+}
+
 export function OriginPill({ origin }: { origin: string }) {
   const { meta } = useAppData();
   const o = meta?.report_origins?.[origin];
@@ -143,7 +150,7 @@ export function JudgeTable({ rows, selected, onSelect, showCentroids = false }: 
                   {r.centroids ? (
                     <>
                       más cercano {pct(r.centroids.nearest_centroid_test_accuracy)}
-                      <span className="block text-muted">separación {num(r.centroids.separation_ratio, 2)}</span>
+                      <span className="block text-muted">separación (mediana) {num(separation(r.centroids.separation_ratio), 2)}</span>
                     </>
                   ) : (
                     <span className="text-muted">{r.has_checkpoint ? "sin calcular" : "sin checkpoint"}</span>
@@ -227,11 +234,11 @@ export function JudgeDetail({ id }: { id: string }) {
           <h4 className="mb-2 text-sm font-semibold">Centroides (imágenes auditivas de referencia)</h4>
           <DocTable
             table={{
-              header: ["Centroide bien clasificado", "Separación", "Centroide más cercano en test", "Clasificador en test", "Mín. ejemplos por clase"],
+              header: ["Centroide bien clasificado", "Separación (mediana)", "Centroide más cercano en test", "Clasificador en test", "Mín. ejemplos por clase"],
               rows: [
                 [
                   pct(data.centroids.centroid_self_accuracy),
-                  num(data.centroids.separation_ratio, 2),
+                  num(separation(data.centroids.separation_ratio), 2),
                   pct(data.centroids.nearest_centroid_test_accuracy),
                   pct(data.centroids.classifier_test_accuracy),
                   String(data.centroids.min_examples_per_class ?? "—"),

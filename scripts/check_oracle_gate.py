@@ -47,7 +47,11 @@ def main(argv=None):
     (base / "oracle_gate.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps({k: out[k] for k in ("passed", "spread", "reasons")}, ensure_ascii=False),
           {l: round(v["mean"], 4) for l, v in per.items()})
-    return 0 if out["passed"] else 1
+    from workspace import smoke
+
+    # En el experimento, una compuerta no pasada detiene la corrida. En una prueba (épocas reducidas)
+    # se registra y se sigue: sólo se comprueba que la cadena corre.
+    return 0 if out["passed"] or smoke() else 1
 
 
 if __name__ == "__main__":
