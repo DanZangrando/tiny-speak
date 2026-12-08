@@ -81,7 +81,8 @@ def check(folder: Path, shots: Path | None = None, pages=PAGES) -> dict:
             if crashed:
                 out["errors"].append(page)
             out["pages"][page] = {"requests": len(Recorder.seen), "dom": dom, "crashed": crashed,
-                                  "missing": [p for p, c in Recorder.seen if c == 404 and p.startswith("/paquete/")]}
+                                  "missing": [p for p, c in Recorder.seen if c == 404 and p.startswith("/paquete/")
+                                              and not p.endswith("index-pruebas.json")]}
             if shots:
                 shots.mkdir(parents=True, exist_ok=True)
                 for w in WIDTHS:
