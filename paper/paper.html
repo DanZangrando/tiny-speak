@@ -37,8 +37,8 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <body>
 
 <h1>La opacidad ortográfica en la síntesis fonémica: un modelo computacional del paso de los fonemas a la palabra en español, francés e inglés</h1>
-<div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Versión preliminar del 7 de diciembre de 2026</div>
-<div class="draft"><b>Borrador.</b> Los resultados (§7) son los de las corridas definitivas del 4 de diciembre de 2026: 5 semillas por idioma y condición. La discusión y las conclusiones están escritas sobre esos resultados (7 de diciembre). Las referencias marcadas con † falta cotejarlas con la publicación.</div>
+<div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Primera versión · 8 de diciembre de 2026</div>
+<div class="draft"><b>Primera versión.</b> Los resultados (§7) son los de las corridas definitivas del 4 de diciembre de 2026 (5 semillas por idioma y condición), los controles de síntesis del 7 y el análisis de espacios latentes del 8. Lo que falta verificar antes de una versión final está en §11. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
 
 <div class="abstract">
 <p><b>Resumen.</b> Antes de aprender a leer, el niño ya reconoce las palabras de oído. Leer por mediación fonológica consiste en pasar cada letra a un sonido y unir esa serie en una palabra conocida. En una ortografía transparente, la serie que sale de leer letra por letra se parece mucho a la palabra hablada; en una opaca puede estar lejos y hay que repararla. Proponemos un modelo computacional de cuatro redes para medir cuánto cuesta aprender ese paso según la ortografía.</p>
@@ -285,7 +285,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td><b>Lectura − oráculo</b></td><td><b>−0,9</b></td><td><b>−7,9</b></td><td><b>−19,5</b></td></tr>
 </table>
 <p>El efecto ortográfico y su orden se mantienen con el juez independiente; en inglés es incluso mayor.</p>
-<p><b>¿Es síntesis?</b> Que TinyReader llegue a la palabra no prueba por sí solo que una los sonidos en orden: podría reconocer el conjunto de sonidos de cada palabra. En el vocabulario de prueba ninguna palabra comparte su conjunto de sonidos con otra, así que, en principio, el conjunto alcanzaría para acertar todas. Se prerregistraron dos controles nulos: TinyReader sin entrenar debería quedar en el azar, y con las letras en orden barajado debería quedar por debajo del orden normal. Se agregó una sonda: los modelos ya entrenados, evaluados con la misma serie barajada (cada letra conserva sus fonemas).</p>
+<p><b>¿Es síntesis?</b> Que TinyReader llegue a la palabra no prueba por sí solo que una los sonidos en orden: podría reconocer el conjunto de sonidos de cada palabra. En el vocabulario de prueba ninguna palabra comparte su conjunto de sonidos con otra, así que, en principio, el conjunto alcanzaría para acertar todas. Un ejemplo con un niño: si se le dice «a-p-p-a» y responde «papa», no está sintetizando, sino reconociendo la bolsa de sonidos {p, p, a, a}. Para llamar síntesis a lo que hace TinyReader, tiene que necesitar el orden. Se prerregistraron dos controles nulos: TinyReader sin entrenar debería quedar en el azar, y con las letras en orden barajado debería quedar por debajo del orden normal. Se agregó una sonda: los modelos ya entrenados, evaluados con la misma serie barajada (cada letra conserva sus fonemas).</p>
 <table>
 <caption>Tabla 10. Controles de síntesis: exactitud en las 200 palabras de prueba (media ± desvío entre 5 semillas; azar 0,5 %).</caption>
 <tr><th>Condición</th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
@@ -298,7 +298,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <tr><td>Lectura entrenada y evaluada con orden barajado</td><td>39,4 ± 2,2 %</td><td>24,1 ± 1,0 %</td><td>25,7 ± 1,6 %</td></tr>
 <tr><td>Lectura entrenada en orden, evaluada barajada</td><td>13,8 ± 1,1 %</td><td>7,7 ± 0,4 %</td><td>8,8 ± 1,0 %</td></tr>
 </table>
-<p>Los dos nulos salen como se prerregistró. Sin entrenar, TinyReader queda en el azar: la lectura de palabras nuevas sale del aprendizaje, no de la arquitectura ni del espacio del juez por sí solo. Sin orden, aun con un techo teórico del 100 %, el oráculo llega a menos de la mitad que en orden; y los modelos entrenados en orden pierden 80 puntos si se les baraja la serie. La sonda es la prueba más débil, porque cualquier red cae si se le cambia el formato de la entrada al evaluar; la evidencia principal es el entrenamiento sin orden. TinyReader une los sonidos en el orden en que llegan, y la medida exige esa síntesis.</p>
+<p>Los dos nulos salen como se prerregistró. Sin entrenar, TinyReader queda en el azar: la lectura de palabras nuevas sale del aprendizaje, no de la arquitectura ni del espacio del juez por sí solo. Sin orden, aun con un techo teórico del 100 %, el oráculo llega a menos de la mitad que en orden; y los modelos entrenados en orden pierden 80 puntos si se les baraja la serie. La sonda es la prueba más débil, porque cualquier red cae si se le cambia el formato de la entrada al evaluar; la evidencia principal es el entrenamiento sin orden. TinyReader une los sonidos en el orden en que llegan, y la medida exige esa síntesis. Si sin orden hubiera seguido en 95 %, el paso 3 no estaría midiendo síntesis.</p>
 <figure><img src="../experiments/transparency/curvas.png" style="width:100%">
 <figcaption><b>Figura 4.</b> Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad.</figcaption></figure>
 <h3>7.4 Análisis por palabra (exploratorio)</h3>
@@ -384,6 +384,33 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <p>Un modelo de cuatro redes reproduce, con el mismo aprendiz y datos auditivos igualados, la dirección del efecto de la ortografía sobre el aprendizaje de la lectura. Aprender a pasar de la serie de sonidos imaginados letra por letra a la palabra hablada no cuesta nada en español, cuesta 9 puntos en francés y 14 en inglés, en el orden de su opacidad H(P|G). Con los fonemas reales los tres idiomas leen igual.</p>
 <p>El paso que concentra la hipótesis hace lo que se le atribuye. TinyReader une los sonidos en orden, llega a palabras que nunca leyó porque las conoce de oído y repara la mayoría de las pronunciaciones aproximadas. La opacidad no lo hace más lento: baja el nivel que alcanza. Ese costo no depende de cuánto hay que reparar cada palabra; afecta a todas, incluso a las que se leen bien por regla. En una ortografía opaca, el sonido de cada letra es una pista menos confiable para todo el sistema.</p>
 <p>Quedan por probar la interacción entre frecuencia y consistencia, otras formas de enseñar el sonido de las letras y la variabilidad de los jueces. Una ortografía artificial, con la fonología del español fija y la opacidad manipulada, permitiría pasar de la correlación entre tres idiomas a una manipulación causal.</p>
+
+<h2>11. Pendientes de verificación</h2>
+<p>Lo que falta comprobar antes de una versión final, ordenado por cuánto podría cambiar las conclusiones.</p>
+<h3>11.1 Pueden cambiar las conclusiones</h3>
+<ul>
+<li><b>Reproducir de punta a punta.</b> Correr el experimento completo (reglas, jueces, centroides, TinyEyes, TinyReader, controles y análisis) de una sola vez, con un número de corrida, y citar en el paper sólo las cifras de esa corrida.</li>
+<li><b>Unidad que se enseña en francés.</b> TinyEyes aprende letras sueltas; a los niños franceses se les enseñan grafemas de varias letras («ou», «eau», «an»). Con grafemas como unidad, el francés podría quedar más cerca del español. Es la variante más importante para discutir el lugar del francés.</li>
+<li><b>Palabras exactas por regla.</b> La afirmación de que el costo es de todo el sistema se apoya en 19 palabras en francés y 12 en inglés. Hace falta verificarla con más palabras (por ejemplo, un vocabulario con más palabras regulares).</li>
+<li><b>Asíntota o exposición.</b> Cada palabra se ve 150 veces. Hay que ver si con menos exposición la diferencia entre idiomas aparece también como velocidad de aprendizaje.</li>
+<li><b>Varianza de los jueces.</b> Hay dos semillas del juez de palabras y una del de fonemas. Repetir con más semillas y ver si el efecto ortográfico se mantiene con cada juez.</li>
+</ul>
+<h3>11.2 Controles de los instrumentos</h3>
+<ul>
+<li><b>Juez de fonemas del inglés.</b> Es el más débil (κ 0,46). El oráculo descarta que explique el costo, pero conviene mejorarlo.</li>
+<li><b>Escucha de muestras.</b> Revisar a oído audios de Piper, cortes de fonemas y cortes de MSWC de las clases que más fallan.</li>
+<li><b>Silencios de MSWC.</b> Revisar los bordes de los clips: la clase de silencio cae cuando se agrega MSWC.</li>
+<li><b>Patrón oro de la alineación.</b> Corregir a mano 30 palabras por idioma y medir el acuerdo con la alineación automática, de la que salen las reglas y la opacidad.</li>
+<li><b>Umbrales de la compuerta.</b> Se fijaron después de ver los jueces; en una réplica deberían fijarse antes.</li>
+</ul>
+<h3>11.3 Análisis y redacción</h3>
+<ul>
+<li><b>Prerregistro del análisis.</b> Sólo la opacidad tiene registro fechado. Registrar el análisis antes de la corrida de punta a punta.</li>
+<li><b>Modelo mixto.</b> El modelo con efectos aleatorios de semilla y palabra no converge; probar otra estimación (por ejemplo, máxima verosimilitud con aproximación de Laplace).</li>
+<li><b>Frecuencia × consistencia.</b> La predicción secundaria necesita el muestreo por frecuencia, que no se corrió.</li>
+<li><b>Ortografía artificial.</b> Fonología del español fija y opacidad manipulada, para pasar de la correlación entre tres idiomas a una manipulación causal.</li>
+<li><b>Referencias.</b> Cotejar con la publicación las marcadas con †.</li>
+</ul>
 
 <h2>Disponibilidad</h2>
 <p class="small">Código, configuraciones, semillas e informes de cada corrida en el repositorio TinySpeak. La opacidad sale de <code>PREREGISTRO.md</code>; los jueces, de <code>experiments/judges/</code>; TinyEyes y TinyReader, de <code>experiments/eyes/</code> y <code>experiments/reader/</code> (incluidos el juez independiente y la sonda de orden); el análisis, de <code>experiments/transparency/summary.json</code>.</p>
