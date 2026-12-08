@@ -8,6 +8,7 @@ import type { Json, Step } from "./api";
 import { ControlBadge, ControlBox } from "./Badges";
 import { ReportsBrowser } from "./Reports";
 import { groupColor } from "./routes";
+import { RESULTS_MODE } from "./mode";
 import { RunsTable, StepRunner, useRuns } from "./StepRunner";
 
 const TABS = [
@@ -115,7 +116,7 @@ export function StepPage({ stepId }: { stepId: string }) {
     <div>
       <StepHeader step={step} accent={accent} />
       <div role="tablist" className="mb-4 flex gap-1 overflow-x-auto border-b" style={{ borderColor: "var(--line)" }}>
-        {TABS.map((t) => (
+        {TABS.filter((t) => !RESULTS_MODE || t.key !== "correr").map((t) => (
           <button
             key={t.key}
             role="tab"
@@ -134,7 +135,7 @@ export function StepPage({ stepId }: { stepId: string }) {
             <Results step={step} />
           </Section>
         ) : null}
-        {tab === "correr" ? (
+        {tab === "correr" && !RESULTS_MODE ? (
           <>
             <Section title="Configuración y lanzamiento">
               <StepRunner step={step} accent={accent} onLaunched={reload} />

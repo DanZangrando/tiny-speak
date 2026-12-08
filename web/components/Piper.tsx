@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useAppData } from "./AppData";
 import { qs, type Json } from "./api";
+import { RESULTS_MODE } from "./mode";
 
 export type Sample = {
   sample_id: string;
@@ -41,6 +42,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (next) start(next);
       else setPlaying(null);
     };
+    if (RESULTS_MODE) return; // sin API no hay audio
     a.src = audioUrl(s);
     setPlaying(s.sample_id);
     a.play().catch(() => setPlaying(null));

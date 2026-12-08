@@ -57,6 +57,7 @@ export const SECTIONS: Section[] = [
       { href: "/resultados/", label: "Entre idiomas" },
       { href: "/resultados/modelos/", label: "Informes de test" },
       { href: "/resultados/espacios/", label: "Espacios latentes" },
+      { href: "/resultados/experimento/", label: "Experimento (corridas)" },
     ],
   },
   { key: "plan", href: "/plan/", label: "Plan", color: "var(--fg)", items: [] },

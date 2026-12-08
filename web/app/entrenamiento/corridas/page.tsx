@@ -6,6 +6,8 @@ import { Loading, useAppData } from "@/components/AppData";
 import { ApiError, apiGet, apiSend, type Json, type Run } from "@/components/api";
 import { JudgeBadge, LangPill, Notice, RunStateBadge } from "@/components/Badges";
 import { HistoryCharts, ProgressBar } from "@/components/charts";
+import { RESULTS_MODE } from "@/components/mode";
+import { OnlyProcessing } from "@/components/ResultsMode";
 import { RunsTable, useRuns } from "@/components/StepRunner";
 
 function Detail({ id }: { id: string }) {
@@ -134,6 +136,21 @@ function Router() {
 }
 
 export default function CorridasPage() {
+  if (RESULTS_MODE) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">Corridas</h1>
+        <OnlyProcessing what="Las corridas lanzadas desde la app (y lanzar, cancelar o ver su log)">{null}</OnlyProcessing>
+        <p className="text-sm">
+          Lo publicado de la corrida del experimento (etapas, duración, logs y figuras) está en{" "}
+          <Link className="underline" href="/resultados/experimento/">
+            Experimento
+          </Link>
+          .
+        </p>
+      </div>
+    );
+  }
   return (
     <Suspense fallback={<Loading />}>
       <Router />

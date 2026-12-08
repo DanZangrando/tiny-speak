@@ -1,6 +1,7 @@
 // Acceso a la API. Los tipos salen del OpenAPI de FastAPI (types/api.d.ts,
 // generado con `npm run gen:types:file`), no se escriben a mano.
 import type { components } from "@/types/api";
+import { getCurrentPackage, MISSING_EVENT, packageUrl, RESULTS_MODE } from "./mode";
 
 export type Step = components["schemas"]["StepOut"];
 export type Param = components["schemas"]["ParamOut"];
@@ -16,10 +17,13 @@ export type Json = any;
 export class ApiError extends Error {
   status: number;
   detail: Json;
-  constructor(status: number, detail: Json) {
+  /** Modo resultados: la consulta no está en el paquete de la corrida. */
+  notInPackage: boolean;
+  constructor(status: number, detail: Json, notInPackage = false) {
     super(typeof detail === "string" ? detail : formatDetail(detail));
     this.status = status;
     this.detail = detail;
+    this.notInPackage = notInPackage;
   }
 }
 
@@ -54,11 +58,24 @@ export function qs(params: Record<string, string | number | undefined | null>): 
   return parts.length ? `?${parts.join("&")}` : "";
 }
 
+/** GET a la API; en modo resultados, el JSON del paquete con la misma clave (nunca /api). */
 export async function apiGet<T = Json>(path: string, signal?: AbortSignal): Promise<T> {
+  if (RESULTS_MODE) {
+    const id = getCurrentPackage();
+    if (!id) throw new ApiError(404, "No hay una corrida publicada elegida.", true);
+    const res = await fetch(packageUrl(path, id), { signal, cache: "no-store" });
+    if (res.status === 404) {
+      // Aviso para la página (components/ResultsMode.tsx: MissingNotice): esto no se publicó
+      window.dispatchEvent(new CustomEvent(MISSING_EVENT, { detail: path }));
+      throw new ApiError(404, `Esto no está en el paquete de ${id}: se ve en modo procesamiento, con la API.`, true);
+    }
+    return handle<T>(res);
+  }
   return handle<T>(await fetch(path, { signal, cache: "no-store" }));
 }
 
 export async function apiSend<T = Json>(method: "POST" | "PUT", path: string, body: unknown): Promise<T> {
+  if (RESULTS_MODE) throw new ApiError(405, "Modo resultados: no hay API para lanzar ni cambiar nada.");
   return handle<T>(
     await fetch(path, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   );

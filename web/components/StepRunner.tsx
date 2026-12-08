@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useAppData } from "./AppData";
+import { RESULTS_MODE } from "./mode";
 import { ApiError, apiGet, apiSend, qs, type Json, type ParamsOut, type Run, type RunCreated, type Step } from "./api";
 import { LangPill, Notice, RunStateBadge } from "./Badges";
 import { ProgressBar } from "./charts";
@@ -26,6 +27,7 @@ export function useParams(stepId: string) {
 export function useRuns(step?: string) {
   const [runs, setRuns] = useState<Run[] | null>(null);
   const load = useCallback(() => {
+    if (RESULTS_MODE) return; // sin API no hay corridas de la app
     apiGet<Run[]>(`/api/runs${qs({ step })}`).then(setRuns).catch(() => undefined);
   }, [step]);
   useEffect(load, [load]);

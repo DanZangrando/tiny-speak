@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Loading } from "@/components/AppData";
 import type { Json } from "@/components/api";
 import { DocBlocks, DocList, DocTable, Inline, Source } from "@/components/Doc";
+import { paperHtmlUrl } from "@/components/mode";
 import { ProcessDiagram } from "@/components/ProcessDiagram";
 import { Card, PageHeader, SectionTitle, StateBadge, useApi } from "@/components/ui";
 
@@ -82,7 +83,7 @@ export default function MetodoPage() {
       {m.sections?.length ? (
         <section>
           <SectionTitle n={4} title="Materiales, procedimiento y medidas">
-            <a href="/api/paper/html" target="_blank" rel="noreferrer" className="text-sm underline">
+            <a href={paperHtmlUrl()} target="_blank" rel="noreferrer" className="text-sm underline">
               Leer el paper entero
             </a>
           </SectionTitle>

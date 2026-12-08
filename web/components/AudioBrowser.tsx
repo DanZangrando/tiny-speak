@@ -5,11 +5,19 @@
 import { useEffect, useRef, useState } from "react";
 import { useAppData } from "./AppData";
 import { apiGet, qs, type Json } from "./api";
+import { RESULTS_MODE } from "./mode";
+import { OnlyProcessing } from "./ResultsMode";
 import { Notice } from "./Badges";
 
 const ROLES = ["", "train", "val", "test"];
 
+/** Audio de Piper y MSWC por idioma y voz: lo sirve la API (no está en el paquete de resultados). */
 export function AudioBrowser() {
+  if (RESULTS_MODE) return <OnlyProcessing what="Escuchar el audio y ver sus espectrogramas">{null}</OnlyProcessing>;
+  return <AudioBrowserLive />;
+}
+
+function AudioBrowserLive() {
   const { meta } = useAppData();
   const [lang, setLang] = useState("es");
   const [kind, setKind] = useState("mswc_words");

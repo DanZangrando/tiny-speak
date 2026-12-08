@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loading, useAppData } from "@/components/AppData";
 import { qs, type Json } from "@/components/api";
 import { AudioBrowser } from "@/components/AudioBrowser";
+import { RESULTS_MODE } from "@/components/mode";
 import { LangPill, Notice } from "@/components/Badges";
 import { StepHeader } from "@/components/StepPage";
 import { DocBlocks, DocTable, Inline } from "@/components/Doc";
@@ -59,7 +60,11 @@ function PilotPlayer({ words }: { words: Json[] }) {
                 <p className="truncate text-xs text-muted" title={f.voice}>
                   {f.voice}
                 </p>
-                <audio controls preload="none" src={`/api/data/pilot/file${qs({ name: f.name })}`} className="w-full" />
+                {!RESULTS_MODE ? (
+                  <audio controls preload="none" src={`/api/data/pilot/file${qs({ name: f.name })}`} className="w-full" />
+                ) : (
+                  <p className="text-xs text-muted">{f.name} (el audio se escucha con la API)</p>
+                )}
               </li>
             ))}
           </ul>
@@ -75,9 +80,13 @@ function CsvTable({ csv }: { csv: Json }) {
     <div>
       <DocTable table={{ header: csv.labels, rows: csv.rows }} />
       <p className="mt-1 text-xs text-muted">
-        <a className="underline" href={`/api/data/pilot/file${qs({ name: csv.path.split("/").pop() })}`}>
-          {csv.path}
-        </a>
+        {RESULTS_MODE ? (
+          <code>{csv.path}</code>
+        ) : (
+          <a className="underline" href={`/api/data/pilot/file${qs({ name: csv.path.split("/").pop() })}`}>
+            {csv.path}
+          </a>
+        )}
       </p>
     </div>
   );
@@ -103,7 +112,9 @@ function Pilot() {
         </Card>
         <Card>
           <p className="mb-2 font-semibold">Espectrogramas con los límites de fonema</p>
-          {data.spectrograms ? (
+          {data.spectrograms && RESULTS_MODE ? (
+            <p className="text-sm text-muted">La figura se ve con la API (no está en el paquete de resultados).</p>
+          ) : data.spectrograms ? (
             <a href={`/api/data/pilot/file${qs({ name: "spectrograms.png" })}`} target="_blank" rel="noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/api/data/pilot/file${qs({ name: "spectrograms.png" })}`} alt="Espectrogramas del piloto: espeak-ng y dos voces de Piper por idioma, con los límites de cada fonema" className="w-full rounded border" style={{ borderColor: "var(--line)" }} loading="lazy" />

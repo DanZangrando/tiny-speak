@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Inter, Montserrat, Noto_Sans } from "next/font/google";
 import "./globals.css";
-import { ApiErrorBanner, AppDataProvider } from "@/components/AppData";
+import { ApiErrorBanner, AppDataProvider, PackageGate } from "@/components/AppData";
 import { Logo } from "@/components/Logo";
 import { MainNav, MobileNav, SectionTabs } from "@/components/Nav";
+import { MissingNotice, ResultsBar } from "@/components/ResultsMode";
 import { StatusStrip } from "@/components/StatusStrip";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
@@ -36,9 +37,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
             <SectionTabs />
           </header>
+          <ResultsBar />
           <main className="mx-auto max-w-6xl px-4 py-8">
             <ApiErrorBanner />
-            {children}
+            <MissingNotice />
+            <PackageGate>{children}</PackageGate>
           </main>
           <footer className="border-t py-6 text-center text-xs text-muted" style={{ borderColor: "var(--line)" }}>
             TinySpeak · Pasantía de grado · Daniel Zangrando Lariccia
