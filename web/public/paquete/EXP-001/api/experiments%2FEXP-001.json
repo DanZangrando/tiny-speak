@@ -1,0 +1,445 @@
+{
+ "id": "EXP-001",
+ "kind": "experimento",
+ "citable": true,
+ "status": "completa",
+ "pid": 300984,
+ "note": "primera corrida citable del experimento completo",
+ "config": {
+  "name": "completo",
+  "file": "configs/experiment/completo.json",
+  "sha256": "fd6e116dbd140270e7b67a0f14e80a07c18277c9acc15802e1e43758d86c65a5",
+  "content": {
+   "_doc": "El experimento completo, de punta a punta (paper §3–§7). Cada etapa lee sólo lo que produjeron las anteriores en la misma corrida (corridas/<EXP-NNN>/). {langs} se expande a los idiomas; {ws} es la carpeta de la corrida; for_each repite la etapa.",
+   "langs": [
+    "es",
+    "fr",
+    "en"
+   ],
+   "stages": [
+    {
+     "id": "reglas",
+     "label": "Reglas por letra (paso 0)",
+     "cmd": [
+      "scripts/build_letter_rules.py",
+      "--langs",
+      "{langs}"
+     ]
+    },
+    {
+     "id": "letras",
+     "label": "Imágenes de letras",
+     "cmd": [
+      "scripts/render_letters.py"
+     ]
+    },
+    {
+     "id": "jueces_palabras",
+     "label": "Jueces de palabras (paso 1; semilla 1 = juez independiente)",
+     "cmd": [
+      "scripts/run_judge.py",
+      "words_eq3",
+      "--langs",
+      "{langs}",
+      "--seeds",
+      "0",
+      "1"
+     ]
+    },
+    {
+     "id": "jueces_fonemas",
+     "label": "Jueces de fonemas (paso 1)",
+     "cmd": [
+      "scripts/run_judge.py",
+      "phonemes_eq3",
+      "--langs",
+      "{langs}",
+      "--seeds",
+      "0"
+     ]
+    },
+    {
+     "id": "centroides",
+     "label": "Centroides y compuerta de los jueces",
+     "cmd": [
+      "scripts/build_centroids.py",
+      "{ws}/runs/judges/{judge}/{lang}/{seed}"
+     ],
+     "for_each": {
+      "judge_seed": [
+       [
+        "words_eq3",
+        "s0"
+       ],
+       [
+        "words_eq3",
+        "s1"
+       ],
+       [
+        "phonemes_eq3",
+        "s0"
+       ]
+      ],
+      "lang": "{langs}"
+     }
+    },
+    {
+     "id": "tinyeyes",
+     "label": "TinyEyes (paso 2)",
+     "cmd": [
+      "scripts/run_step.py",
+      "eyes",
+      "rule",
+      "--langs",
+      "{langs}",
+      "--seeds",
+      "0"
+     ]
+    },
+    {
+     "id": "tinyreader",
+     "label": "TinyReader: condiciones y blancos al azar (paso 3)",
+     "cmd": [
+      "scripts/run_step.py",
+      "reader",
+      "oraculo",
+      "regla",
+      "lectura",
+      "lectura_azar",
+      "oraculo_azar",
+      "--langs",
+      "{langs}",
+      "--seeds",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+     ]
+    },
+    {
+     "id": "nulos",
+     "label": "TinyReader: controles nulos (sin entrenar, orden barajado)",
+     "cmd": [
+      "scripts/run_step.py",
+      "reader",
+      "oraculo_sin_entrenar",
+      "lectura_sin_entrenar",
+      "oraculo_barajado",
+      "lectura_barajado",
+      "--langs",
+      "{langs}",
+      "--seeds",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4"
+     ]
+    },
+    {
+     "id": "compuerta_oraculo",
+     "label": "Compuerta funcional del oráculo",
+     "cmd": [
+      "scripts/check_oracle_gate.py",
+      "--config",
+      "oraculo",
+      "--langs",
+      "{langs}"
+     ]
+    },
+    {
+     "id": "comparacion",
+     "label": "Efecto ortográfico y análisis por palabra (§7.3–7.4)",
+     "cmd": [
+      "scripts/analyze_transparency.py"
+     ]
+    },
+    {
+     "id": "juez_independiente",
+     "label": "Evaluación con el juez independiente",
+     "cmd": [
+      "scripts/eval_independent_judge.py",
+      "--langs",
+      "{langs}"
+     ]
+    },
+    {
+     "id": "sonda_orden",
+     "label": "Sonda de orden",
+     "cmd": [
+      "scripts/eval_order_probe.py",
+      "--langs",
+      "{langs}"
+     ]
+    },
+    {
+     "id": "espacios",
+     "label": "Espacios latentes (§7.6)",
+     "cmd": [
+      "scripts/analyze_latent.py",
+      "--langs",
+      "{langs}"
+     ]
+    },
+    {
+     "id": "paquete",
+     "label": "Paquete de resultados (visible sin GPU)",
+     "cmd": [
+      "scripts/publish_results.py"
+     ]
+    }
+   ]
+  }
+ },
+ "git": {
+  "commit": "d367a9373605f8d9d2204bdd12134bb5a059066a",
+  "branch": "nextjs-migration",
+  "dirty": false,
+  "status": []
+ },
+ "started": "2026-12-08T12:37:24",
+ "finished": "2026-12-08T15:48:15",
+ "host": {
+  "node": "(omitido)",
+  "python": "3.14.4",
+  "gpu": "NVIDIA GeForce RTX 3080, 12288 MiB"
+ },
+ "inputs": {
+  "es": {
+   "vocab.tsv": "cbc9071b1c4db5f205073612c0ff12373d3932eaefd16b90c46eca1d92ac7bbf",
+   "align.tsv": "52ab169e3df30beca8bd65c3c5e95fe37ccf0c4ec39a5298116078572eda6572",
+   "units.json": "01c2ce33b5244078c89144b075af89f0e442441609330a7dea9bd0f0b8372ce2"
+  },
+  "fr": {
+   "vocab.tsv": "ca2c10f92737db456f57c5dcd98952e18ba6e46bf3fd687e2f0744569d2a8bcf",
+   "align.tsv": "fb2a81b4b90f77e90791c65f545dcbb996c25e8e399dd2de0f799ab33c48b5fa",
+   "units.json": "02e7c963c8cf372c513ca127bbf1c4587abd22a3041d6db7d520a42a4971f843"
+  },
+  "en": {
+   "vocab.tsv": "a884b1f16c0d1d532620317910cca9c35b05a5eac5304c5b0a808fafb2913f66",
+   "align.tsv": "4ccd733388f2d9c0fa47a96725873af22b3edd8d37f8005730f504d297975f59",
+   "units.json": "439e9dd36c0f6b1bf7c05f510c6891761b524aec5934931f3e3ba07feeee0909"
+  }
+ },
+ "step_configs": {
+  "configs/experiment/completo.json": "fd6e116dbd140270e7b67a0f14e80a07c18277c9acc15802e1e43758d86c65a5",
+  "configs/eyes/rule.json": "096e51052623494e395b94134a265e1793068895f3f09e119bd41898409549ac",
+  "configs/judges/phonemes_eq3.json": "d82ae15671c6c3f5e90170fb87ccea921891d95add1299cf0abe788cf035bac5",
+  "configs/judges/phonemes_eq3_aug.json": "e581a618f0e5fa5f72f391f32496813dc28d2d3eb13c832f116abb494df07331",
+  "configs/judges/phonemes_mswc_eq.json": "c4616b4b1cce430d988ebe234b2bd1ec815cc4505c573a5bb4a89814d5749972",
+  "configs/judges/phonemes_piper.json": "0ec01002b9cc9ca0fea52b3d84345d1c8fcfad70234cb494c6d3139edafcbe5c",
+  "configs/judges/words_eq3.json": "f0d9a8155a49e74e2678409e4854f051f59692abcf76c6e85a70d2561e8da318",
+  "configs/judges/words_eq3_aug.json": "551010978b894aa92dd044706a9a85a09209b690595865535c59fdb11665fc73",
+  "configs/judges/words_mswc_eq.json": "91a9d352d390e8bda0487ef86ddd899d2f46e5fbc8f4a32a32e4941bda40d000",
+  "configs/reader/lectura.json": "ff7d3e81a9d0d386b5258f624f5dbd4058ef7319b634aae72c14e55ee7221012",
+  "configs/reader/lectura_azar.json": "891eea4274722c35238e54e2fe5be263a1f18ba8e0ab7e9201c19e1e4c5e19dc",
+  "configs/reader/lectura_barajado.json": "0ba53daa3e573a9132d6f2f97b13dc7aeec689c7911aff23566e8b8b78e775b7",
+  "configs/reader/lectura_proto.json": "d37722022d2feee8fa6e3b67595018e7fea2c643cb48cf426a738c9bc769d07d",
+  "configs/reader/lectura_sin_entrenar.json": "ee063a0ddd9f7b96fe1813843bd755516715d9336c5622f674eeddb1ddb20114",
+  "configs/reader/oraculo.json": "bb88398e367791dc2d7703214344e5ccfda5789f34fb72d3c6d79c7c6aba79c7",
+  "configs/reader/oraculo_azar.json": "3595df4dc9011ba444e0d622a34a8d08b5315a2ce4f5a8b7236c62c799ea8f23",
+  "configs/reader/oraculo_barajado.json": "a75d0616d1b1ec781029cc74fa014735de1f56380ee85a9a4b8281941e9a73c3",
+  "configs/reader/oraculo_proto.json": "5b4af92171b0b029ac59f75e9ae825e904396c0957d8329484cd5c00ab6be251",
+  "configs/reader/oraculo_sin_entrenar.json": "40ee49b19d31f428a17c3fa3564b593cbe329e22f03f01791976e5a1119bfd24",
+  "configs/reader/regla.json": "440f5c9bfd28cc72fdb20d9a24861368c0e3551ffb0ad705fcf740a1aaf6c6fc"
+ },
+ "argv": [
+  "--nota",
+  "primera corrida citable del experimento completo"
+ ],
+ "stages": [
+  {
+   "id": "reglas",
+   "label": "Reglas por letra (paso 0)",
+   "status": "hecha",
+   "started": "2026-12-08T12:37:24",
+   "commands": [
+    "scripts/build_letter_rules.py --langs es fr en"
+   ],
+   "log": "logs/reglas.log",
+   "seconds": 85,
+   "returncode": 0,
+   "finished": "2026-12-08T12:38:49"
+  },
+  {
+   "id": "letras",
+   "label": "Imágenes de letras",
+   "status": "hecha",
+   "started": "2026-12-08T12:38:49",
+   "commands": [
+    "scripts/render_letters.py"
+   ],
+   "log": "logs/letras.log",
+   "seconds": 12,
+   "returncode": 0,
+   "finished": "2026-12-08T12:39:01"
+  },
+  {
+   "id": "jueces_palabras",
+   "label": "Jueces de palabras (paso 1; semilla 1 = juez independiente)",
+   "status": "hecha",
+   "started": "2026-12-08T12:39:01",
+   "commands": [
+    "scripts/run_judge.py words_eq3 --langs es fr en --seeds 0 1"
+   ],
+   "log": "logs/jueces_palabras.log",
+   "seconds": 2945,
+   "returncode": 0,
+   "finished": "2026-12-08T13:28:06"
+  },
+  {
+   "id": "jueces_fonemas",
+   "label": "Jueces de fonemas (paso 1)",
+   "status": "hecha",
+   "started": "2026-12-08T13:28:06",
+   "commands": [
+    "scripts/run_judge.py phonemes_eq3 --langs es fr en --seeds 0"
+   ],
+   "log": "logs/jueces_fonemas.log",
+   "seconds": 3184,
+   "returncode": 0,
+   "finished": "2026-12-08T14:21:10"
+  },
+  {
+   "id": "centroides",
+   "label": "Centroides y compuerta de los jueces",
+   "status": "hecha",
+   "started": "2026-12-08T14:21:10",
+   "commands": [
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/es/s0",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/fr/s0",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/en/s0",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/es/s1",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/fr/s1",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/en/s1",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/phonemes_eq3/es/s0",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/phonemes_eq3/fr/s0",
+    "scripts/build_centroids.py corridas/EXP-001/runs/judges/phonemes_eq3/en/s0"
+   ],
+   "log": "logs/centroides.log",
+   "seconds": 2433,
+   "returncode": 0,
+   "finished": "2026-12-08T15:01:44"
+  },
+  {
+   "id": "tinyeyes",
+   "label": "TinyEyes (paso 2)",
+   "status": "hecha",
+   "started": "2026-12-08T15:01:44",
+   "commands": [
+    "scripts/run_step.py eyes rule --langs es fr en --seeds 0"
+   ],
+   "log": "logs/tinyeyes.log",
+   "seconds": 62,
+   "returncode": 0,
+   "finished": "2026-12-08T15:02:45"
+  },
+  {
+   "id": "tinyreader",
+   "label": "TinyReader: condiciones y blancos al azar (paso 3)",
+   "status": "hecha",
+   "started": "2026-12-08T15:02:45",
+   "commands": [
+    "scripts/run_step.py reader oraculo regla lectura lectura_azar oraculo_azar --langs es fr en --seeds 0 1 2 3 4"
+   ],
+   "log": "logs/tinyreader.log",
+   "seconds": 1458,
+   "returncode": 0,
+   "finished": "2026-12-08T15:27:04"
+  },
+  {
+   "id": "nulos",
+   "label": "TinyReader: controles nulos (sin entrenar, orden barajado)",
+   "status": "hecha",
+   "started": "2026-12-08T15:27:04",
+   "commands": [
+    "scripts/run_step.py reader oraculo_sin_entrenar lectura_sin_entrenar oraculo_barajado lectura_barajado --langs es fr en --seeds 0 1 2 3 4"
+   ],
+   "log": "logs/nulos.log",
+   "seconds": 658,
+   "returncode": 0,
+   "finished": "2026-12-08T15:38:02"
+  },
+  {
+   "id": "compuerta_oraculo",
+   "label": "Compuerta funcional del oráculo",
+   "status": "hecha",
+   "started": "2026-12-08T15:38:02",
+   "commands": [
+    "scripts/check_oracle_gate.py --config oraculo --langs es fr en"
+   ],
+   "log": "logs/compuerta_oraculo.log",
+   "seconds": 0,
+   "returncode": 0,
+   "finished": "2026-12-08T15:38:02"
+  },
+  {
+   "id": "comparacion",
+   "label": "Efecto ortográfico y análisis por palabra (§7.3–7.4)",
+   "status": "hecha",
+   "started": "2026-12-08T15:38:02",
+   "commands": [
+    "scripts/analyze_transparency.py"
+   ],
+   "log": "logs/comparacion.log",
+   "seconds": 26,
+   "returncode": 0,
+   "finished": "2026-12-08T15:38:28"
+  },
+  {
+   "id": "juez_independiente",
+   "label": "Evaluación con el juez independiente",
+   "status": "hecha",
+   "started": "2026-12-08T15:38:28",
+   "commands": [
+    "scripts/eval_independent_judge.py --langs es fr en"
+   ],
+   "log": "logs/juez_independiente.log",
+   "seconds": 501,
+   "returncode": 0,
+   "finished": "2026-12-08T15:46:49"
+  },
+  {
+   "id": "sonda_orden",
+   "label": "Sonda de orden",
+   "status": "hecha",
+   "started": "2026-12-08T15:46:49",
+   "commands": [
+    "scripts/eval_order_probe.py --langs es fr en"
+   ],
+   "log": "logs/sonda_orden.log",
+   "seconds": 16,
+   "returncode": 0,
+   "finished": "2026-12-08T15:47:05"
+  },
+  {
+   "id": "espacios",
+   "label": "Espacios latentes (§7.6)",
+   "status": "hecha",
+   "started": "2026-12-08T15:47:05",
+   "commands": [
+    "scripts/analyze_latent.py --langs es fr en"
+   ],
+   "log": "logs/espacios.log",
+   "seconds": 57,
+   "returncode": 0,
+   "finished": "2026-12-08T15:48:02"
+  },
+  {
+   "id": "paquete",
+   "label": "Paquete de resultados (visible sin GPU)",
+   "status": "hecha",
+   "started": "2026-12-08T15:48:02",
+   "commands": [
+    "scripts/publish_results.py"
+   ],
+   "log": "logs/paquete.log",
+   "seconds": 13,
+   "returncode": 0,
+   "finished": "2026-12-08T15:48:15"
+  }
+ ],
+ "seconds": 11451,
+ "status_raw": "completa"
+}

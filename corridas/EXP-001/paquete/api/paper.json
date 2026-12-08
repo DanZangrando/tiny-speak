@@ -1,0 +1,1228 @@
+{
+ "exists": true,
+ "path": "paper/paper.html",
+ "title": "La opacidad ortográfica en la síntesis fonémica: un modelo computacional del paso de los fonemas a la palabra en español, francés e inglés",
+ "sections": [
+  {
+   "level": 2,
+   "title": "1. Introducción",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Aprender a leer en una lengua alfabética requiere descubrir que las letras representan fonemas y usar esa correspondencia para llegar a palabras que ya se conocen de oído. La conciencia fonológica es uno de los mejores predictores del aprendizaje de la lectura en todas las ortografías estudiadas, aunque su peso es menor en las transparentes (Ziegler et al., 2010). Según la hipótesis del autoaprendizaje (Share, 1995†), cada vez que el niño decodifica una palabra nueva y la reconoce como una que ya oyó, guarda su forma escrita. La decodificación es así el mecanismo con el que el lector aprende solo."
+    },
+    {
+     "type": "paragraph",
+     "text": "La velocidad de ese aprendizaje cambia mucho entre ortografías. Al final del primer año, los niños de ortografías transparentes, como el finlandés, el griego o el español, leen casi sin errores. Los de habla inglesa tardan bastante más en llegar a ese nivel (Seymour, Aro y Erskine, 2003; Seymour, 2005). La hipótesis de la profundidad ortográfica (Katz y Frost, 1992) y la teoría del tamaño de grano (Ziegler y Goswami, 2005) atribuyen la diferencia a la consistencia de la correspondencia entre letras y sonidos."
+    },
+    {
+     "type": "paragraph",
+     "text": "Este trabajo se concentra en un punto de ese proceso. Si el lector pasa cada letra a su sonido más frecuente, en inglés o francés la serie que obtiene se aleja a menudo de la pronunciación real, y para llegar a la palabra tiene que *repararla*. En español esa reparación casi no hace falta. Preguntamos si ese paso, de la serie de fonemas a la palabra, es más difícil de aprender cuanto más opaca es la ortografía."
+    },
+    {
+     "type": "paragraph",
+     "text": "Con niños, la ortografía no se puede separar de la lengua, la escuela ni el método de enseñanza. Un modelo computacional permite fijar al aprendiz, los datos auditivos y el tamaño del vocabulario, y cambiar sólo la lengua. Este enfoque sigue a trabajos que usan redes para medir cuánto le cuesta a un aprendiz cada sistema de escritura (Hutzler et al., 2004; Smith, Monaghan y Huettig, 2021; Marjou, 2021)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Pregunta.** ¿La dificultad de aprender a pasar de una serie de fonemas imaginados a partir de letras a la imagen auditiva de la palabra crece con la opacidad grafema → fonema de la ortografía?"
+    },
+    {
+     "type": "paragraph",
+     "text": "**Aporte.** El mismo aprendiz para tres ortografías reales. Los datos auditivos están igualados entre idiomas y el vocabulario está equiparado en fonemas y frecuencia. La opacidad se prerregistró antes de entrenar y los jueces se evalúan con hablantes que no escucharon. La lectura se mide en palabras conocidas de oído y nunca leídas."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "2. Marco teórico",
+   "blocks": []
+  },
+  {
+   "level": 3,
+   "title": "2.1 Dos explicaciones de la lectura",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "El **modelo de doble ruta en cascada** (DRC; Coltheart et al., 2001†) tiene dos rutas: una léxica, que reconoce la palabra entera, y una no léxica, que aplica reglas explícitas de correspondencia grafema → fonema de izquierda a derecha. La regularidad es de todo o nada, y los errores esperados son regularizaciones. En el **modelo triángulo** (Seidenberg y McClelland, 1989†; Plaut et al., 1996; Harm y Seidenberg, 2004†), una sola red aprende de ejemplos el mapeo de la ortografía a la fonología. La regularidad es gradual y depende de la consistencia."
+    },
+    {
+     "type": "paragraph",
+     "text": "Nuestro modelo se aprende entero de ejemplos, así que es conexionista en su implementación. Pero su arquitectura impone la descomposición letra → fonema → palabra de la ruta fonológica. Una red no es un sistema de reglas; lo que sí se puede medir es si el error por palabra sigue de forma gradual a la consistencia de cada ítem, como predice el modelo triángulo, o se concentra en las palabras que violan alguna regla."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "2.2 Síntesis fonémica y reparación de la serie",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "La **síntesis fonémica** (*blending*) es el componente de la conciencia fonológica que consiste en unir fonemas aislados en una palabra. En una ortografía opaca no alcanza con unir: la pronunciación que da la decodificación letra por letra hay que ajustarla a una palabra conocida. En niños, esta habilidad se estudió como capacidad de corregir pronunciaciones aproximadas (*set for variability*; Tunmer y Chapman, 2012†; Elbro et al., 2012†). El modelo ubica ahí la hipótesis: TinyReader modela la síntesis y, sobre todo, la **reparación** de una pronunciación aproximada. Elbro et al. (2012†) tratan esta reparación como una habilidad distinta de la conciencia fonológica en sentido estricto; el modelo no hace tareas metafonológicas (segmentar o manipular fonemas) y no pretende modelarlas."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "2.3 Cómo medir la opacidad",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Schmalz, Rueckl y Siegelman (2026) distinguen la impredictibilidad de la correspondencia de su complejidad, y recomiendan medir las dos. Usamos como medida principal la entropía condicional H(fonema | grafema) sobre alineaciones letra → fonemas (van den Bosch et al., 1994; Borgwaldt et al., 2005), con intervalo de confianza. Informamos además H(grafema | fonema) y el techo de exactitud de una lectura letra por letra."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "3. El modelo",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "El modelo tiene cuatro redes que se entrenan en tres pasos (figura 1). Cada red se congela antes de entrenar la siguiente. La *imagen auditiva* de una clase, sea un fonema o una palabra, es el centroide de sus ejemplos de entrenamiento en la última capa del juez antes del clasificador."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 1.** Los tres pasos del modelo. Verde: jueces auditivos, entrenados con habla y congelados. Violeta: redes que aprenden a leer. Las flechas punteadas indican que el juez congelado da el blanco y la medida. En el paso 3, TinyEyes ya está entrenado y congelado. El paso 3 es el centro del trabajo."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "3.1 Paso 1 · Jueces auditivos (TinyEars)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. La escala de mel emula la tonotopía de la cóclea, que reparte las frecuencias de forma aproximadamente logarítmica. La convolución detecta patrones locales de tiempo y frecuencia. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba."
+    },
+    {
+     "type": "paragraph",
+     "text": "Los jueces son el instrumento de medida de todo lo demás: representan lo que el niño ya sabe de oído. Por eso se les exige una compuerta de calidad en hablantes que nunca escucharon, y se igualan entre idiomas en cantidad de hablantes y de ejemplos (§4.3). Si un juez fuera peor en un idioma, ese idioma parecería más difícil por un defecto del instrumento y no por su ortografía."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "3.2 Paso 2 · TinyEyes: imaginar el sonido de una letra",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "TinyEyes recibe la imagen de una letra suelta, sin el contexto de la palabra, y produce un vector en el espacio del juez de fonemas. Su blanco es la **imagen auditiva del sonido que la letra tiene por regla**: el fonema que más veces le corresponde en las palabras de entrenamiento, según la alineación de §4.2. La pérdida combina el error cuadrático contra ese centroide y la entropía cruzada del clasificador congelado del juez. Así, una salida es correcta si el juez la reconoce como el fonema buscado."
+    },
+    {
+     "type": "paragraph",
+     "text": "El blanco por regla reproduce lo que hace un lector novato al decodificar, que es lo que enseña la instrucción fonética: la «a» del inglés suena /æ/ aunque en *cake* suene /eɪ/. Las letras que la mayoría de las veces no suenan, como la «h» del español, tienen el silencio como regla. Las que por regla dan dos fonemas, como la «x» /ks/, producen dos imágenes seguidas."
+    },
+    {
+     "type": "paragraph",
+     "text": "Con este blanco TinyEyes no tiene ambigüedad: cada letra tiene una sola respuesta, y su exactitud no depende de la opacidad. La opacidad aparece en la diferencia entre la serie que TinyEyes produce y la palabra real, y esa diferencia es lo que TinyReader tiene que reparar."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "3.3 Paso 3 · TinyReader: síntesis de la palabra",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "TinyReader es una red recurrente bidireccional. Lee la serie de imágenes auditivas que TinyEyes produce para las letras de una palabra escrita y devuelve una sola imagen auditiva, la de la palabra entera. Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje. La entrada son **letras sueltas** y no grafemas: «eau» entra como tres sonidos imaginados que TinyReader tiene que juntar en /o/. Así, la segmentación en grafemas, que el niño también tiene que aprender, forma parte de la tarea."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 2.** Qué recibe TinyReader, con las reglas reales de los datos (§4.2). La «h» del español calla casi siempre y su regla es el silencio: la serie por regla de «hola» ya es la palabra. En inglés, la regla de la «a» es /ə/ y la de la «e» es /ɛ/: la serie por regla de «take» está a dos ediciones de la palabra real."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "3.4 Condiciones",
+   "blocks": [
+    {
+     "type": "table",
+     "header": [
+      "Condición",
+      "Qué recibe TinyReader por letra",
+      "Qué mide"
+     ],
+     "rows": [
+      [
+       "**Lectura** (principal)",
+       "Lo que TinyEyes imagina para una imagen de esa letra (otra fuente en cada época)",
+       "Síntesis más reparación: la hipótesis"
+      ],
+      [
+       "**Regla**",
+       "El centroide del sonido por regla de la letra",
+       "La lectura sin el error de TinyEyes"
+      ],
+      [
+       "**Oráculo** (control)",
+       "Los centroides de los fonemas reales de esa letra en esa palabra (una letra muda, silencio)",
+       "Dificultad fonológica y léxica sin ortografía, con el mismo largo de serie que la lectura"
+      ],
+      [
+       "**Blancos al azar** (control nulo)",
+       "La entrada de la lectura o del oráculo, pero el blanco de cada palabra es un vector al azar",
+       "Si se generaliza igual, el espacio del juez no aporta y la medida no dice nada"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "En la condición oráculo la ortografía desaparece, y lo que difiera entre idiomas es fonológico. **Efecto ortográfico = diferencia entre idiomas en la condición de lectura − diferencia entre idiomas en la condición oráculo**, con su dispersión entre semillas."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "4. Materiales",
+   "blocks": []
+  },
+  {
+   "level": 3,
+   "title": "4.1 Vocabulario",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Se transcribieron a IPA con espeak-ng hasta 10 000 palabras frecuentes por idioma (wordfreq), normalizadas a nivel fonémico. Se excluyeron nombres propios, siglas, homógrafos heterófonos, préstamos y homófonos. Del conjunto resultante se tomaron 1200 palabras por idioma, equiparadas en número de fonemas y frecuencia Zipf (|SMD| < 0,10), y se partieron en 800 de entrenamiento, 200 de validación y 200 de prueba, sin formas compartidas entre particiones. El número de letras no se igualó porque es parte de la opacidad: el francés tiene 7,9 letras por palabra, el inglés 7,2 y el español 6,4. Entra como covariable. La transcripción tiene un error por fonema contra WikiPron del 0,8 % en español, 3,1 % en francés y 3,5 % en inglés."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Uso de las particiones.** Los jueces conocen de oído las 1200 palabras. TinyReader lee sólo las 800 de entrenamiento, usa las 200 de validación para elegir la época y se evalúa en las 200 de prueba. Estas son palabras que conoce de oído pero nunca leyó: es el análogo del autoaprendizaje. Si se evaluara con palabras ya leídas, TinyReader podría memorizar cada serie como una tabla, igual de fácil en cualquier ortografía."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "4.2 Alineación, reglas y opacidad",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Las letras se alinearon con 0, 1 o 2 fonemas por máxima verosimilitud (EM, 5 reinicios). La opacidad se midió como H(P|G) por tipo, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Idioma",
+      "H(P|G) [IC 95 %]",
+      "H(G|P)",
+      "Techo letra por letra",
+      "Letras mudas",
+      "Igual nº de letras y fonemas"
+     ],
+     "rows": [
+      [
+       "Español",
+       "0,30 [0,28; 0,32]",
+       "0,33",
+       "0,92",
+       "2,3 %",
+       "85 %"
+      ],
+      [
+       "Francés",
+       "1,12 [1,10; 1,15]",
+       "0,92",
+       "0,68",
+       "23,4 %",
+       "12 %"
+      ],
+      [
+       "Inglés",
+       "1,47 [1,44; 1,49]",
+       "0,91",
+       "0,63",
+       "15,8 %",
+       "30 %"
+      ]
+     ]
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint)."
+    },
+    {
+     "type": "paragraph",
+     "text": "La entropía está medida sobre letras, no sobre grafemas: en francés, secuencias consistentes como «eau» la inflan. A la vez es una cota baja, porque el filtro de homófonos sacó 4744 formas francesas del conjunto inicial."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Reglas por letra.** Para que nada de lo que TinyReader lee en prueba influya en las reglas, la alineación se volvió a ajustar sin las palabras de validación ni de prueba. Con las 800 de entrenamiento, la regla de una letra es el silencio si calla en más del 50 % de sus apariciones, y si no, su trozo de fonemas más frecuente. Una letra que no aparece en entrenamiento toma la regla de la letra sin diacrítico, o la del conjunto inicial fuera del vocabulario. De las reglas sale, por palabra, la **distancia de reparación** y el **techo de recuperabilidad** (tabla 2b)."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Idioma",
+      "Letras mudas por regla",
+      "Palabras exactas por regla",
+      "Distancia de reparación media",
+      "Techo de recuperabilidad"
+     ],
+     "rows": [
+      [
+       "Español",
+       "h",
+       "64,5 %",
+       "0,49",
+       "1,00"
+      ],
+      [
+       "Francés",
+       "e, n, h, î",
+       "7,8 %",
+       "2,34",
+       "0,98"
+      ],
+      [
+       "Inglés",
+       "h, g",
+       "4,2 %",
+       "2,83",
+       "0,99"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "4.3 Audio y variabilidad",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "**Habla sintética.** Cada palabra se sintetizó con Piper desde su transcripción IPA, con 4 voces por idioma filtradas por calidad (2 femeninas y 2 masculinas). Dos se usan para entrenar y dos se reservan para la prueba. Para cada palabra hay 5 variaciones de velocidad y entonación. Los fonemas se cortaron de las palabras con los límites de la síntesis. Contra un alineador wav2vec2, el error mediano de esos límites es de 16 a 21 ms, por debajo del piso del propio alineador (27 ms)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Habla real.** Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el *Multilingual Spoken Words Corpus* (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Los fonemas de MSWC se obtuvieron por alineación forzada con wav2vec2-xlsr-53-espeak (Xu, Baevski y Auli, 2022†), descartando los clips cuyo reconocimiento libre se aleja de la transcripción."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Aumento de datos.** Para sumar variabilidad se prueba un aumento del audio de entrenamiento de los jueces: cambio de tono de ±2 semitonos sin cambiar la duración y ruido blanco a 10–30 dB de relación señal/ruido, cada uno con probabilidad 0,5. Frente a la misma corrida sin aumento no mejoró a los jueces (bajó el κ de los de palabras en los tres idiomas y el de fonemas en español y francés), igual que un intento anterior con enmascaramiento de tiempo y frecuencia, así que no se usa."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Igualación entre idiomas.** MSWC tiene muchos más hablantes de inglés que de español. En cada idioma se submuestrean los hablantes al mínimo común (6412 en entrenamiento) y los clips por palabra a un perfil común por rango (78 214 clips de entrenamiento por idioma). Lo mismo se hace por separado en validación y en prueba, y para el juez de fonemas se iguala además el total de cortes, porque el filtro de alineación deja pasar distinta proporción de clips en cada idioma (45, 36 y 40 %). Así ningún juez es mejor por tener más datos ni se evalúa sobre una mezcla distinta de fuentes."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "5. Procedimiento",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Jueces.** Se entrena un juez de fonemas y uno de palabras por idioma, con Piper y MSWC igualado, normalización por hablante y elección de la época por validación. La prueba se hace con hablantes nuevos, de Piper y de MSWC. No se sigue hasta pasar la compuerta (§6.1)."
+    },
+    {
+     "type": "item",
+     "text": "**Imágenes auditivas.** Se calculan los centroides por clase en cada juez congelado."
+    },
+    {
+     "type": "item",
+     "text": "**TinyEyes.** Se entrena con letras renderizadas en varias fuentes y los blancos por regla, y se prueba con una fuente no vista."
+    },
+    {
+     "type": "item",
+     "text": "**TinyReader.** Se entrena en las tres condiciones de la tabla 1 con las 800 palabras de entrenamiento, y se evalúa en las 200 de prueba."
+    },
+    {
+     "type": "item",
+     "text": "**Réplicas.** Al menos 5 semillas por idioma y condición. Se informa la media y la dispersión entre semillas."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Implementación.** PyTorch Lightning, en una GPU RTX 3080 de 12 GB y equipos adicionales. Las cifras citadas salen de una corrida del experimento completo (scripts/run_experiment.py): desde un commit limpio corre todas las etapas en orden, cada una lee sólo lo que produjeron las anteriores en la carpeta de esa corrida y el código no puede cambiar mientras corre; una etapa que falla invalida la corrida. Cada entrenamiento guarda su semilla, el commit, las versiones de las bibliotecas, la GPU y la huella de los datos. Las pruebas con otros parámetros se hacen aparte y no se citan. El balance de clases es uniforme: cada palabra se ve la misma cantidad de veces por época. Un muestreo según la frecuencia Zipf queda como variante para la predicción secundaria de frecuencia × consistencia."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "6. Medidas y predicciones",
+   "blocks": []
+  },
+  {
+   "level": 3,
+   "title": "6.1 Medidas",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Compuerta de los jueces.** Lo que TinyEyes y TinyReader usan del juez son sus centroides, no su exactitud sobre audio nuevo. Un juez pasa si su clasificador reconoce como su propia clase al menos el 80 % de los centroides de fonemas o el 95 % de los de palabras (umbrales fijados después de ver los jueces, y declarados así), y si el oráculo de TinyReader llega a por lo menos 85 % en cada idioma con no más de 5 puntos entre idiomas (fijado antes de las corridas definitivas). La exactitud sobre audio nuevo se informa como dato descriptivo."
+    },
+    {
+     "type": "item",
+     "text": "**Exactitud de lectura (medida principal).** Fracción de las 200 palabras de prueba, nunca leídas, para las que el juez de palabras, restringido a esas 200 candidatas, elige la correcta. El azar es 1/200. Como medida secundaria, que también vale con blancos al azar, se informa si el blanco más cercano es el correcto."
+    },
+    {
+     "type": "item",
+     "text": "**Curva de aprendizaje.** Épocas hasta un criterio fijo en validación y área bajo la curva."
+    },
+    {
+     "type": "item",
+     "text": "**Distancia de reparación por palabra.** Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 2)."
+    },
+    {
+     "type": "item",
+     "text": "**Techo de recuperabilidad.** Fracción de palabras cuya lectura por regla coincide con la de otra palabra del vocabulario. Ninguna red puede distinguirlas."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "6.2 Hipótesis principal (a prerregistrar)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "**H.** Cuando la decodificación usa correspondencias grafema → fonema sin contexto, aprender a llegar a la forma hablada de una palabra cuesta más cuanto más se aleja la lectura por regla de la pronunciación real. Esa distancia crece con la opacidad H(P|G) de la ortografía."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Predicción.** En la condición de lectura, descontada la de oráculo, TinyReader necesita más épocas y llega a menos exactitud en palabras nunca leídas en francés e inglés que en español. A nivel de palabra, el error crece con la distancia de reparación. Con letras sueltas y sin contexto, el francés queda mucho más cerca del inglés que del español (tabla 2b: 64,5 / 7,8 / 4,2 % de palabras exactas por regla), así que la diferencia mayor se espera entre el español y los otros dos; la diferencia entre francés e inglés puede ser chica."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "6.3 Predicciones secundarias",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Consistencia por ítem.** Si el error por palabra crece de forma continua con la distancia de reparación y la inconsistencia de sus letras, el patrón es el que predice el modelo triángulo."
+    },
+    {
+     "type": "item",
+     "text": "**Frecuencia × consistencia.** Con muestreo por frecuencia, la inconsistencia debería costar más en las palabras poco frecuentes."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "6.4 Análisis previsto",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Escrito antes de las corridas definitivas, pero sin un registro formal fechado como el de la opacidad."
+    },
+    {
+     "type": "item",
+     "text": "Medida principal única: la exactitud de lectura en prueba. Las predicciones secundarias son exploratorias."
+    },
+    {
+     "type": "item",
+     "text": "Modelo mixto por palabra: acierto ~ idioma × condición + número de letras + distancia de reparación + acierto del juez en esa palabra + (1 | semilla) + (1 | palabra), con la palabra anidada en el idioma."
+    },
+    {
+     "type": "item",
+     "text": "Intervalos por *bootstrap* jerárquico sobre semillas y palabras; al menos 5 semillas, 10 si la dispersión entre semillas es grande frente a la diferencia entre idiomas."
+    },
+    {
+     "type": "item",
+     "text": "Épocas hasta criterio relativas a la asíntota del oráculo, con un máximo y censura declarados."
+    },
+    {
+     "type": "item",
+     "text": "Con tres ortografías, un orden monótono tiene probabilidad 1/6 bajo el nulo: la evidencia fuerte está en el análisis por palabra, no en el orden de tres medias."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "7. Resultados",
+   "blocks": []
+  },
+  {
+   "level": 3,
+   "title": "7.1 Validación de los instrumentos (preliminar)",
+   "blocks": [
+    {
+     "type": "table",
+     "header": [
+      "",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Palabras: hablantes nuevos de MSWC",
+       "81,2 %",
+       "85,8 %",
+       "81,8 %"
+      ],
+      [
+       "Palabras: voces de Piper de prueba",
+       "57,4 %",
+       "68,8 %",
+       "71,6 %"
+      ],
+      [
+       "Palabras: κ total",
+       "0,69",
+       "0,77",
+       "0,77"
+      ],
+      [
+       "Fonemas: κ total",
+       "0,62",
+       "0,63",
+       "0,46"
+      ],
+      [
+       "Fonemas: exactitud balanceada",
+       "45 %",
+       "48 %",
+       "42 %"
+      ],
+      [
+       "Centroides bien clasificados (fonemas / palabras)",
+       "92 / 99,7 %",
+       "83 / 99,8 %",
+       "93 / 99,5 %"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "En hablantes reales los jueces de palabras quedan parejos entre idiomas. Ninguno llega al criterio inicial sobre audio nuevo (κ ≥ 0,8 o 90 %), y el de fonemas del inglés es el más débil. Los seis pasan la compuerta por centroides (§6.1): los de palabras, que son el blanco de TinyReader, el juez los reconoce casi sin error en los tres idiomas."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "7.2 Piloto de TinyEyes y TinyReader (no confirmatorio)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Con los jueces piloto (que no pasan su compuerta), una semilla y 80 épocas, se corrieron los pasos 2 y 3 en los tres idiomas. TinyEyes imaginó bien el sonido por regla del 99,9, 100 y 99,8 % de las letras en fuentes nunca vistas (español, francés, inglés). La tabla 5 muestra la exactitud de lectura de TinyReader en las 200 palabras de prueba."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Condición",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Oráculo (fonemas reales)",
+       "94,5 %",
+       "94,5 %",
+       "94,5 %"
+      ],
+      [
+       "Regla (centroides por regla)",
+       "93,0 %",
+       "82,0 %",
+       "78,5 %"
+      ],
+      [
+       "Lectura (TinyEyes)",
+       "94,0 %",
+       "85,2 %",
+       "79,2 %"
+      ],
+      [
+       "Lectura con blancos al azar",
+       "0,7 %",
+       "0,5 %",
+       "0,0 %"
+      ],
+      [
+       "**Lectura − oráculo**",
+       "**−0,5**",
+       "**−9,3**",
+       "**−15,3**"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Tres observaciones, todas preliminares. Con blancos al azar TinyReader no generaliza, así que su lectura de palabras nuevas se apoya en la estructura fonológica del juez. Con los fonemas reales los tres idiomas quedan iguales, de modo que la dificultad fonológica y léxica está bien equiparada. Con la lectura por regla aparece el orden español < francés < inglés que predice la hipótesis. Falta repetirlo con jueces que pasen su compuerta, con más épocas (en francés e inglés el mejor modelo apareció al final) y con varias semillas."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "7.3 TinyReader: resultados definitivos",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Con los jueces que pasan la compuerta por centroides, TinyEyes entrenado (99,9, 99,8 y 99,5 % de letras bien en fuentes nunca vistas), 150 épocas y 5 semillas por idioma y condición. El oráculo pasa la compuerta funcional: 95–96 % en los tres idiomas, con 0,7 puntos de diferencia entre ellos."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Condición",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Oráculo (fonemas reales)",
+       "95,2 ± 0,8 %",
+       "95,9 ± 0,7 %",
+       "95,3 ± 1,4 %"
+      ],
+      [
+       "Regla (centroides por regla)",
+       "94,7 ± 0,7 %",
+       "85,4 ± 1,6 %",
+       "80,2 ± 2,4 %"
+      ],
+      [
+       "Lectura (TinyEyes)",
+       "95,0 ± 1,3 %",
+       "87,3 ± 0,6 %",
+       "81,5 ± 1,1 %"
+      ],
+      [
+       "Lectura, blancos al azar",
+       "0,8 %",
+       "0,3 %",
+       "0,2 %"
+      ],
+      [
+       "Oráculo, blancos al azar",
+       "1,1 %",
+       "0,6 %",
+       "0,5 %"
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "header": [
+      "",
+      "Valor [IC 95 %]"
+     ],
+     "rows": [
+      [
+       "Español",
+       "−0,2 [−1,6; +1,3]"
+      ],
+      [
+       "Francés",
+       "−8,6 [−10,7; −6,6]"
+      ],
+      [
+       "Inglés",
+       "−13,8 [−16,4; −11,3]"
+      ],
+      [
+       "Francés − español",
+       "−8,4 [−10,9; −5,9]"
+      ],
+      [
+       "Inglés − español",
+       "−13,6 [−16,6; −10,7]"
+      ],
+      [
+       "Inglés − francés",
+       "−5,2 [−8,6; −1,8]"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Con los fonemas reales los tres idiomas leen igual. Leyendo por regla, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos, en el orden de su opacidad y con intervalos lejos de cero. Con blancos al azar no hay generalización: lo que TinyReader aprende se apoya en la estructura fonológica del espacio del juez. La lectura queda igual o por encima de la regla con centroides exactos, así que el error visual de TinyEyes no explica la pérdida."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Juez independiente.** Para descartar que el resultado dependa del juez con el que se entrenó TinyReader, un segundo juez de palabras (misma configuración, otra semilla, nunca usado en ninguna pérdida) evaluó las mismas corridas. Como cada juez tiene su propio espacio, las salidas de TinyReader se tradujeron al del juez 2 con un mapa lineal ajustado sólo con audio de palabras de entrenamiento. La traducción es fiel: sobre audio de prueba, el juez 2 acierta casi lo mismo con la imagen traducida que con la suya (79 vs 79 %, 91 vs 93 %, 85 vs 86 %)."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Condición",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Oráculo",
+       "94,4 ± 0,8 %",
+       "92,3 ± 1,4 %",
+       "93,8 ± 0,8 %"
+      ],
+      [
+       "Lectura",
+       "93,5 ± 0,6 %",
+       "84,4 ± 0,8 %",
+       "74,3 ± 1,4 %"
+      ],
+      [
+       "**Lectura − oráculo**",
+       "**−0,9**",
+       "**−7,9**",
+       "**−19,5**"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "El efecto ortográfico y su orden se mantienen con el juez independiente; en inglés es incluso mayor."
+    },
+    {
+     "type": "paragraph",
+     "text": "**¿Es síntesis?** Que TinyReader llegue a la palabra no prueba por sí solo que una los sonidos en orden: podría reconocer el conjunto de sonidos de cada palabra. En el vocabulario de prueba ninguna palabra comparte su conjunto de sonidos con otra, así que, en principio, el conjunto alcanzaría para acertar todas. Un ejemplo con un niño: si se le dice «a-p-p-a» y responde «papa», no está sintetizando, sino reconociendo la bolsa de sonidos {p, p, a, a}. Para llamar síntesis a lo que hace TinyReader, tiene que necesitar el orden. Se prerregistraron dos controles nulos: TinyReader sin entrenar debería quedar en el azar, y con las letras en orden barajado debería quedar por debajo del orden normal. Se agregó una sonda: los modelos ya entrenados, evaluados con la misma serie barajada (cada letra conserva sus fonemas)."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Condición",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Oráculo, en orden (tabla 6)",
+       "95,2 %",
+       "95,9 %",
+       "95,3 %"
+      ],
+      [
+       "Oráculo sin entrenar",
+       "0,5 %",
+       "0,4 %",
+       "0,5 %"
+      ],
+      [
+       "Oráculo entrenado y evaluado con orden barajado",
+       "42,2 ± 2,4 %",
+       "42,5 ± 2,6 %",
+       "48,8 ± 1,5 %"
+      ],
+      [
+       "Oráculo entrenado en orden, evaluado barajado",
+       "14,7 ± 0,5 %",
+       "15,3 ± 1,0 %",
+       "14,7 ± 0,3 %"
+      ],
+      [
+       "Lectura, en orden (tabla 6)",
+       "95,0 %",
+       "87,3 %",
+       "81,5 %"
+      ],
+      [
+       "Lectura sin entrenar",
+       "0,5 %",
+       "0,5 %",
+       "0,4 %"
+      ],
+      [
+       "Lectura entrenada y evaluada con orden barajado",
+       "39,4 ± 2,2 %",
+       "24,1 ± 1,0 %",
+       "25,7 ± 1,6 %"
+      ],
+      [
+       "Lectura entrenada en orden, evaluada barajada",
+       "13,8 ± 1,1 %",
+       "7,7 ± 0,4 %",
+       "8,8 ± 1,0 %"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Los dos nulos salen como se prerregistró. Sin entrenar, TinyReader queda en el azar: la lectura de palabras nuevas sale del aprendizaje, no de la arquitectura ni del espacio del juez por sí solo. Sin orden, aun con un techo teórico del 100 %, el oráculo llega a menos de la mitad que en orden; y los modelos entrenados en orden pierden 80 puntos si se les baraja la serie. La sonda es la prueba más débil, porque cualquier red cae si se le cambia el formato de la entrada al evaluar; la evidencia principal es el entrenamiento sin orden. TinyReader une los sonidos en el orden en que llegan, y la medida exige esa síntesis. Si sin orden hubiera seguido en 95 %, el paso 3 no estaría midiendo síntesis."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 4.** Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "7.4 Análisis por palabra (exploratorio)",
+   "blocks": [
+    {
+     "type": "caption",
+     "text": "**Figura 5.** Acierto en prueba (lectura, promedio de 5 semillas) según la distancia de reparación de la palabra."
+    },
+    {
+     "type": "paragraph",
+     "text": "Dentro de cada idioma, la distancia de reparación predice poco el error de cada palabra (Spearman: español −0,11, francés −0,14, inglés −0,02), y la relación no es monótona: las palabras largas con mucha distancia se leen bien, probablemente porque son más distintivas. En una regresión logística con el número de letras y el idioma, la distancia resta (−0,16 por edición, EE 0,05) y cada letra suma (+0,21). Lo más llamativo es que en inglés también salen peor las palabras que se leen exactas por regla (78 %, frente a 96 % en español). El efecto parece del sistema completo y no de cada palabra: en una ortografía opaca el sonido por regla es una pista menos confiable para todas las palabras, y el lector aprende una correspondencia más ruidosa en general."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Término",
+      "Coeficiente [IC 95 %]"
+     ],
+     "rows": [
+      [
+       "Lectura (en español)",
+       "−0,05 [−0,33; 0,23]"
+      ],
+      [
+       "Francés × lectura",
+       "−1,28 [−1,87; −0,69]"
+      ],
+      [
+       "Inglés × lectura",
+       "−1,62 [−2,17; −1,07]"
+      ],
+      [
+       "Distancia de reparación",
+       "−0,08 [−0,40; 0,23]"
+      ],
+      [
+       "Número de letras",
+       "0,12 [−0,17; 0,41]"
+      ],
+      [
+       "Acierto del juez en la palabra",
+       "+0,81 [0,59; 1,03]"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Con las covariables por palabra controladas, el efecto ortográfico se mantiene y la distancia de reparación no agrega: lo que pesa es el idioma, no cuánto hay que reparar cada palabra. El acierto del juez sobre el audio de cada palabra predice fuerte el acierto de lectura, como es esperable cuando el mismo juez mide; por eso se evaluó también con un juez independiente (tabla 9). El modelo con efectos aleatorios de semilla y palabra (Bayes variacional) da los mismos signos, pero no converge y está mal escalado porque casi todas las palabras se aciertan siempre; se informa el GLM robusto como estimación principal."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "7.5 Variante descartada: letras con contexto",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Para poner a prueba la teoría del tamaño de grano (Ziegler y Goswami, 2005), según la cual en las ortografías opacas unidades escritas mayores que la letra reducen la dificultad, se corrió una variante en la que TinyEyes veía cada letra junto a sus vecinas. No mejoró la lectura en ningún idioma (alrededor de un punto, con intervalos que incluyen el cero, y sin mejora con el juez independiente). El resultado es coherente con la tesis fonémica del modelo: el contexto que resuelve la ambigüedad es fonológico y lo usa TinyReader sobre la serie completa de sonidos imaginados; agregarlo antes, en el grafema, no aporta. La variante no forma parte del modelo."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "7.6 Análisis complementario: cómo organizan las redes sus espacios",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Exploratorio; no entra en la medida principal. scripts/analyze_latent.py, experiments/latent/."
+    },
+    {
+     "type": "paragraph",
+     "text": "TinyEyes y TinyReader trabajan dentro de los espacios de los jueces. Para ver qué estructura tienen esos espacios se compararon sus distancias con distancias lingüísticas. La distancia usada es la euclídea, que es la geometría con la que se entrenan TinyEyes y TinyReader y con la que mide el clasificador lineal del juez; con la distancia coseno los resultados son parecidos. La medida principal es el análisis de similitud representacional (RSA): la correlación de Spearman entre las distancias del espacio y las distancias lingüísticas, con p por permutación (test de Mantel)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Fonemas.** Cada fonema se describió con ocho rasgos tomados del cuadro de la AFI: clase, modo, lugar, sonoridad, altura, anterioridad, redondeo y nasalidad. En los tres idiomas, los fonemas que comparten más rasgos quedan más cerca en el espacio del juez (tabla 11). El juez separa sobre todo vocales de consonantes, sonoras de sordas y el modo de articulación; el lugar casi no lo separa. Los vecinos más cercanos son pares fonéticos: /m/–/n/, /p/–/t/, /d/–/ɡ/, /e/–/i/, /o/–/u/, /ɾ/–/r/ en español. En la figura 6 las vocales nasales del francés y las sibilantes del francés y del inglés forman grupos propios. Los jueces se entrenaron por separado, y aun así la geometría de los fonemas que comparten dos idiomas se parece: ρ = 0,85 entre español y francés (19 fonemas), 0,73 entre español e inglés (16) y 0,70 entre francés e inglés (22), todas con p < 0,001. El juez del inglés, el de menor acuerdo sobre audio nuevo, es también el menos organizado por rasgos."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 6.** Centroides del juez de fonemas proyectados en sus dos primeras componentes principales (PCA), coloreados por modo de articulación (consonantes) o altura (vocales)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Palabras.** En el espacio del juez de palabras, las palabras que suenan parecido quedan más cerca: la distancia correlaciona con la distancia de edición fonémica normalizada (tabla 11). La correlación es moderada, porque una palabra no es la suma de sus fonemas. Lo que más organiza el espacio son los bordes de la palabra. De los cinco vecinos más cercanos de cada palabra, los que comparten el primer fonema son entre 4 y 5 veces lo esperable al azar, y los que comparten el último entre 3 y 5 veces; el largo pesa menos (2 veces). Parte del efecto del final puede ser morfológico (-ing, -ment, -ción). La estructura no depende de la semilla: el segundo juez da la misma correlación con la distancia de edición, y sus distancias correlacionan 0,84–0,88 con las del primero."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 7.** Centroides del juez de palabras proyectados con t-SNE (perplejidad 30), coloreados por la clase del primer fonema. t-SNE conserva vecindades, no distancias globales: la figura ilustra, la medida es la de la tabla 11."
+    },
+    {
+     "type": "table",
+     "header": [
+      "",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Fonemas: distancia ~ rasgos fonéticos (ρ)",
+       "0,72",
+       "0,67",
+       "0,63"
+      ],
+      [
+       "Fonemas: silueta por clase vocal/consonante (azar ≈ 0)",
+       "0,24",
+       "0,26",
+       "0,15"
+      ],
+      [
+       "Fonemas: silueta por sonoridad (azar ≈ 0)",
+       "0,26",
+       "0,17",
+       "0,11"
+      ],
+      [
+       "Fonemas: vecino más cercano de la misma clase amplia",
+       "42 %",
+       "53 %",
+       "49 %"
+      ],
+      [
+       "Palabras: distancia ~ distancia de edición (ρ)",
+       "0,33",
+       "0,22",
+       "0,23"
+      ],
+      [
+       "Palabras: vecinos con el mismo primer fonema (azar)",
+       "27 % (7 %)",
+       "27 % (6 %)",
+       "28 % (5 %)"
+      ],
+      [
+       "Palabras: vecinos con el mismo último fonema (azar)",
+       "53 % (17 %)",
+       "37 % (8 %)",
+       "41 % (9 %)"
+      ],
+      [
+       "Errores de TinyReader (lectura): distancia de edición a la palabra correcta (palabra al azar)",
+       "0,49 (0,84)",
+       "0,72 (0,91)",
+       "0,72 (0,91)"
+      ],
+      [
+       "Errores de la lectura que se parecen más a la lectura por regla que la palabra correcta",
+       "0 %",
+       "0 %",
+       "3,6 %"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "**Errores de TinyReader.** Cuando TinyReader elige otra palabra, en general elige una que suena más parecida a la correcta que una palabra cualquiera (tabla 11). Casi nunca elige una palabra que se parezca más a la lectura por regla que la correcta. En inglés pasa en el 3,6 % de los errores (por ejemplo, *weighing* → *wedding*); el azar da 0,1 %. Es decir, los errores no son, en general, una «regularización» que toma literalmente la serie por regla. Lo que muestran es un acercamiento incompleto: la reparación llega a la zona correcta del léxico, pero no a la palabra."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "8. Discusión",
+   "blocks": []
+  },
+  {
+   "level": 3,
+   "title": "8.1 Qué se sostiene de la hipótesis",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "La hipótesis principal (§6.2) se sostiene en su parte central y no en dos de sus predicciones. Con los fonemas reales, TinyReader lee igual en los tres idiomas. Con la serie que sale de leer letra por letra, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos, en el orden de su opacidad (tabla 7). La pérdida se mantiene con las covariables por palabra controladas (tabla 8) y con un juez que nunca intervino en el entrenamiento (tabla 9). En este aprendiz, la estadística del mapeo entre letras y sonidos alcanza para que aprender a llegar a la palabra cueste más en las ortografías opacas. La dirección es la misma que en los niños europeos (Seymour, Aro y Erskine, 2003)."
+    },
+    {
+     "type": "paragraph",
+     "text": "Dos predicciones no se cumplen. La primera es que el aprendizaje sería más lento: las tres condiciones llegan a su meseta hacia la época 20, y lo que cambia es la altura de esa meseta (figura 4). La segunda es que el error de cada palabra crecería con su distancia de reparación: una vez controlados el idioma, el largo y el juez, la distancia no agrega (tabla 8). Tampoco se cumplió del todo la expectativa de que el francés quedaría casi junto al inglés. Por palabras exactas por regla parecían casi iguales (7,8 y 4,2 %), pero el francés pierde bastante menos que el inglés, con un intervalo que no incluye el cero. El orden de las pérdidas sigue más a la entropía H(P|G) (0,30, 1,12 y 1,47 bits) que a la fracción de palabras exactas. Es decir, sigue a una medida gradual de la opacidad y no a una de todo o nada. Con tres idiomas, esto es una observación y no una prueba."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "8.2 TinyReader sintetiza y repara",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Los controles de la tabla 10 muestran que el paso 3 hace lo que el modelo le atribuye. Sin entrenar, TinyReader queda en el azar. Con las letras en desorden, aunque en teoría alcanzaría con saber qué sonidos hay, llega a menos de la mitad. Los modelos entrenados en orden pierden 80 puntos si se les desordena la serie. TinyReader une los sonidos en el orden en que llegan: es el análogo de la síntesis fonémica, y la medida la exige. Con blancos al azar no generaliza (tabla 6). Eso indica que lo aprendido se apoya en la organización fonológica del léxico oral que trae el juez, no en una tabla de palabras: llega a palabras que nunca leyó porque ya las conoce de oído. Esa organización existe: en el espacio del juez, los fonemas se ordenan por rasgos fonéticos y las palabras que suenan parecido quedan cerca (§7.6)."
+    },
+    {
+     "type": "paragraph",
+     "text": "También repara. En francés e inglés más del 90 % de las palabras de prueba no suenan bien leídas por regla. Aun así, TinyReader llega a la palabra correcta en el 87 y el 81 % de los casos. Es el análogo computacional del *set for variability*: tomar una pronunciación aproximada y ajustarla a una palabra conocida (Tunmer y Chapman, 2012†; Elbro et al., 2012†). Para la hipótesis del autoaprendizaje (Share, 1995†), este resultado precisa dónde está el costo de la opacidad. La decodificación sigue llevando a la palabra en la gran mayoría de los casos, pero falla más seguido, y cada fallo es una ocasión de autoaprendizaje perdida."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "8.3 El costo es del sistema, no de cada palabra",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "El resultado más interesante es dónde se ubica la pérdida. Si el costo estuviera en reparar cada palabra, las que se leen exactas por regla no deberían sufrir, y el error debería crecer con la distancia de reparación. No pasa ninguna de las dos cosas. En francés, las palabras exactas por regla se leen igual que el promedio (88 frente a 88 %). En inglés se leen incluso algo peor (78 %, frente a 96 % en español), aunque son pocas (19 y 12) y este análisis es exploratorio. Tampoco es una ambigüedad imposible de resolver: el techo de recuperabilidad es 0,98–1,00 en los tres idiomas (tabla 2b), y la meseta queda muy por debajo."
+    },
+    {
+     "type": "paragraph",
+     "text": "La lectura que proponemos es que, en una ortografía opaca, el sonido que llega por cada letra es una pista menos confiable para todas las palabras. El lector aprende a darle menos peso, o un peso más difuso, y eso lo afecta también donde la pista era correcta. Esto encaja con la visión del modelo triángulo, en la que la regularidad es gradual y la consistencia del sistema entero moldea el aprendizaje (Plaut et al., 1996). Encaja peor con la doble ruta (Coltheart et al., 2001†), que espera errores concentrados en las palabras irregulares y palabras regulares intactas. La comparación tiene un límite claro. TinyReader es por construcción una red distribuida, así que el resultado muestra qué hace un aprendiz de ese tipo, no cuál de los dos modelos describe a los niños."
+    },
+    {
+     "type": "paragraph",
+     "text": "Que la diferencia esté en la asíntota y no en la velocidad también pide cautela. En los niños, la diferencia entre ortografías se describe como tiempo hasta dominar la decodificación (Seymour, Aro y Erskine, 2003). En el modelo, cada palabra de entrenamiento se ve 150 veces y la exposición no es el límite. Lo que limita es cuánta información útil trae la serie. Un lector real que sigue leyendo agrega palabras y otras fuentes de información (la ruta directa, el contexto de la oración) que el modelo no tiene. Por eso una asíntota más baja en el modelo podría verse, en un niño, como un aprendizaje más largo."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "8.4 Fonología y ortografía",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Con los fonemas reales los tres idiomas leen igual (95–96 %), y también con el orden desordenado (42–49 %). En este diseño, la dificultad fonológica y léxica de las tres listas está equiparada, y la diferencia en la condición de lectura se puede atribuir a la ortografía. Esto no vale para las lenguas en general: el vocabulario fue elegido para que la fonología se equiparara, y la de los idiomas reales no está equiparada."
+    },
+    {
+     "type": "paragraph",
+     "text": "La variante descartada (§7.5) apunta en la misma dirección. Ver cada letra junto a sus vecinas, una forma mínima de unidad escrita mayor como la que propone la teoría del tamaño de grano (Ziegler y Goswami, 2005), no mejoró la lectura. En este modelo, el contexto que resuelve la ambigüedad es fonológico: lo integra TinyReader sobre la serie completa de sonidos imaginados. El resultado no refuta la teoría del tamaño de grano en los niños, que habla de unidades aprendidas como las rimas y no de ver la letra vecina. Muestra que, para este aprendiz, el contexto útil está en los sonidos y no en el grafema."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "8.5 Lo que no se puede afirmar",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "Que el modelo demuestre un mecanismo de la conciencia fonológica humana: muestra que un aprendiz con estas piezas, y sólo con la estadística de cada ortografía, reproduce la dirección del efecto."
+    },
+    {
+     "type": "item",
+     "text": "Que la diferencia entre los idiomas reales sea sólo ortográfica: aquí la fonología se equiparó por diseño."
+    },
+    {
+     "type": "item",
+     "text": "Que la pérdida tenga una forma funcional con H(P|G): tres ortografías no alcanzan para estimarla."
+    },
+    {
+     "type": "item",
+     "text": "Que los resultados por palabra (§7.4, §8.3) sean confirmatorios: el análisis previsto se escribió antes de las corridas, pero sin registro formal fechado."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "9. Limitaciones",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Sólo la ruta fonológica.** El modelo no tiene semántica ni ruta directa de letras a palabra, así que no puede mostrar cómo se reparte el trabajo entre rutas."
+    },
+    {
+     "type": "item",
+     "text": "**Una sola forma de enseñar.** TinyEyes aprende un único sonido por letra, el más frecuente. Otras reglas (por ejemplo, dar a una letra varios sonidos posibles) podrían cambiar cuánto hay que reparar."
+    },
+    {
+     "type": "item",
+     "text": "**Transcripción y habla.** La transcripción es la de las reglas de espeak-ng, con una variedad por idioma. Las palabras van aisladas, sin *liaison* ni reducción de habla corrida."
+    },
+    {
+     "type": "item",
+     "text": "**Vocabulario y exposición.** 1200 palabras por idioma, vistas con la misma frecuencia. La interacción entre frecuencia y consistencia queda sin probar."
+    },
+    {
+     "type": "item",
+     "text": "**Instrumentos.** Los jueces pasan la compuerta por centroides, pero sobre audio nuevo no llegan al criterio inicial y su calidad no es idéntica entre idiomas (el de fonemas del inglés es el más débil). Hay dos semillas del juez de palabras y una del de fonemas. El acierto del juez en cada palabra predice el acierto de lectura; el juez independiente lo atenúa, pero comparte arquitectura y datos."
+    },
+    {
+     "type": "item",
+     "text": "**Umbrales y prerregistro.** La opacidad se prerregistró antes de entrenar. Los umbrales de la compuerta por centroides se fijaron después de ver los jueces."
+    },
+    {
+     "type": "item",
+     "text": "**Un modelo no es un niño.** Los resultados son un argumento de plausibilidad computacional, no una medición del desarrollo."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "10. Conclusiones",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Un modelo de cuatro redes reproduce, con el mismo aprendiz y datos auditivos igualados, la dirección del efecto de la ortografía sobre el aprendizaje de la lectura. Aprender a pasar de la serie de sonidos imaginados letra por letra a la palabra hablada no cuesta nada en español, cuesta 9 puntos en francés y 14 en inglés, en el orden de su opacidad H(P|G). Con los fonemas reales los tres idiomas leen igual."
+    },
+    {
+     "type": "paragraph",
+     "text": "El paso que concentra la hipótesis hace lo que se le atribuye. TinyReader une los sonidos en orden, llega a palabras que nunca leyó porque las conoce de oído y repara la mayoría de las pronunciaciones aproximadas. La opacidad no lo hace más lento: baja el nivel que alcanza. Ese costo no depende de cuánto hay que reparar cada palabra; afecta a todas, incluso a las que se leen bien por regla. En una ortografía opaca, el sonido de cada letra es una pista menos confiable para todo el sistema."
+    },
+    {
+     "type": "paragraph",
+     "text": "Quedan por probar la interacción entre frecuencia y consistencia, otras formas de enseñar el sonido de las letras y la variabilidad de los jueces. Una ortografía artificial, con la fonología del español fija y la opacidad manipulada, permitiría pasar de la correlación entre tres idiomas a una manipulación causal."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "11. Pendientes de verificación",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Lo que falta comprobar antes de una versión final, ordenado por cuánto podría cambiar las conclusiones."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "11.1 Pueden cambiar las conclusiones",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Unidad que se enseña en francés.** TinyEyes aprende letras sueltas; a los niños franceses se les enseñan grafemas de varias letras («ou», «eau», «an»). Con grafemas como unidad, el francés podría quedar más cerca del español. Es la variante más importante para discutir el lugar del francés."
+    },
+    {
+     "type": "item",
+     "text": "**Palabras exactas por regla.** La afirmación de que el costo es de todo el sistema se apoya en 19 palabras en francés y 12 en inglés. Hace falta verificarla con más palabras (por ejemplo, un vocabulario con más palabras regulares)."
+    },
+    {
+     "type": "item",
+     "text": "**Asíntota o exposición.** Cada palabra se ve 150 veces. Hay que ver si con menos exposición la diferencia entre idiomas aparece también como velocidad de aprendizaje."
+    },
+    {
+     "type": "item",
+     "text": "**Varianza de los jueces.** Hay dos semillas del juez de palabras y una del de fonemas. Repetir con más semillas y ver si el efecto ortográfico se mantiene con cada juez."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "11.2 Controles de los instrumentos",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Juez de fonemas del inglés.** Es el más débil (κ 0,46). El oráculo descarta que explique el costo, pero conviene mejorarlo."
+    },
+    {
+     "type": "item",
+     "text": "**Escucha de muestras.** Revisar a oído audios de Piper, cortes de fonemas y cortes de MSWC de las clases que más fallan."
+    },
+    {
+     "type": "item",
+     "text": "**Silencios de MSWC.** Revisar los bordes de los clips: la clase de silencio cae cuando se agrega MSWC."
+    },
+    {
+     "type": "item",
+     "text": "**Patrón oro de la alineación.** Corregir a mano 30 palabras por idioma y medir el acuerdo con la alineación automática, de la que salen las reglas y la opacidad."
+    },
+    {
+     "type": "item",
+     "text": "**Umbrales de la compuerta.** Se fijaron después de ver los jueces; en una réplica deberían fijarse antes."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "11.3 Análisis y redacción",
+   "blocks": [
+    {
+     "type": "item",
+     "text": "**Prerregistro del análisis.** Sólo la opacidad tiene registro fechado. EXP-001 reprodujo un análisis ya definido después de ver las corridas exploratorias; registrarlo con fecha antes de una réplica con datos nuevos (otro vocabulario u otras voces)."
+    },
+    {
+     "type": "item",
+     "text": "**Réplica, no sólo reproducción.** EXP-001 repite las corridas exploratorias número por número (mismas semillas y código): confirma que el resultado sale de la cadena completa, no que sea robusto. Falta variar lo que el experimento fija (semillas de los jueces, vocabulario, voces)."
+    },
+    {
+     "type": "item",
+     "text": "**Modelo mixto.** El modelo con efectos aleatorios de semilla y palabra no converge; probar otra estimación (por ejemplo, máxima verosimilitud con aproximación de Laplace)."
+    },
+    {
+     "type": "item",
+     "text": "**Frecuencia × consistencia.** La predicción secundaria necesita el muestreo por frecuencia, que no se corrió."
+    },
+    {
+     "type": "item",
+     "text": "**Ortografía artificial.** Fonología del español fija y opacidad manipulada, para pasar de la correlación entre tres idiomas a una manipulación causal."
+    },
+    {
+     "type": "item",
+     "text": "**Referencias.** Cotejar con la publicación las marcadas con †."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "Disponibilidad",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Código, configuraciones, semillas e informes en el repositorio TinySpeak. Todas las cifras salen de corridas/EXP-001/: su manifiesto (commit, huellas de las entradas y de cada configuración, etapas con su log) y sus informes en experiments/ (jueces en judges/; TinyEyes y TinyReader en eyes/ y reader/, con el juez independiente y la sonda de orden; el análisis en transparency/summary.json; los espacios latentes en latent/). La opacidad sale de PREREGISTRO.md. El paquete corridas/EXP-001/paquete/ tiene las tablas y figuras de esta corrida y se mira sin GPU (python3 ver_resultados.py)."
+    }
+   ]
+  },
+  {
+   "level": 2,
+   "title": "Referencias",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Borgwaldt, S. R., Hellwig, F. M. y De Groot, A. M. B. (2005). Onset entropy matters. *Reading and Writing*, 18."
+    },
+    {
+     "type": "paragraph",
+     "text": "Coltheart, M., Rastle, K., Perry, C., Langdon, R. y Ziegler, J. (2001)†. DRC: A dual route cascaded model of visual word recognition and reading aloud. *Psychological Review*, 108(1), 204–256."
+    },
+    {
+     "type": "paragraph",
+     "text": "Elbro, C., de Jong, P. F., Houter, D. y Nielsen, A.-M. (2012)†. From spelling pronunciation to lexical access: A second step in word decoding? *Scientific Studies of Reading*, 16(4), 341–359."
+    },
+    {
+     "type": "paragraph",
+     "text": "Harm, M. W. y Seidenberg, M. S. (2004)†. Computing the meanings of words in reading. *Psychological Review*, 111(3), 662–720."
+    },
+    {
+     "type": "paragraph",
+     "text": "Hutzler, F., Ziegler, J. C., Perry, C., Wimmer, H. y Zorzi, M. (2004). Do current connectionist learning models account for reading development in different languages? *Cognition*, 91(3), 273–296."
+    },
+    {
+     "type": "paragraph",
+     "text": "Katz, L. y Frost, R. (1992). The reading process is different for different orthographies: The orthographic depth hypothesis. *Advances in Psychology*, 94, 67–84."
+    },
+    {
+     "type": "paragraph",
+     "text": "Marjou, X. (2021). OTEANN: Estimating the transparency of orthographies with an artificial neural network. *SIGTYP 2021*, 1–9."
+    },
+    {
+     "type": "paragraph",
+     "text": "Mazumder, M. et al. (2021)†. Multilingual Spoken Words Corpus. *NeurIPS Datasets and Benchmarks*."
+    },
+    {
+     "type": "paragraph",
+     "text": "Plaut, D. C., McClelland, J. L., Seidenberg, M. S. y Patterson, K. (1996). Understanding normal and impaired word reading. *Psychological Review*, 103, 56–115."
+    },
+    {
+     "type": "paragraph",
+     "text": "Schmalz, X., Rueckl, J. G. y Siegelman, N. (2026). How we should measure orthographic depth: Or should we? *Psychonomic Bulletin & Review*, 33, 45."
+    },
+    {
+     "type": "paragraph",
+     "text": "Seidenberg, M. S. y McClelland, J. L. (1989)†. A distributed, developmental model of word recognition and naming. *Psychological Review*, 96(4), 523–568."
+    },
+    {
+     "type": "paragraph",
+     "text": "Seymour, P. H. K. (2005). Early reading development in European orthographies. En M. J. Snowling y C. Hulme (Eds.), *The Science of Reading: A Handbook*. Blackwell."
+    },
+    {
+     "type": "paragraph",
+     "text": "Seymour, P. H. K., Aro, M. y Erskine, J. M. (2003). Foundation literacy acquisition in European orthographies. *British Journal of Psychology*, 94, 143–174."
+    },
+    {
+     "type": "paragraph",
+     "text": "Share, D. L. (1995)†. Phonological recoding and self-teaching: Sine qua non of reading acquisition. *Cognition*, 55(2), 151–218."
+    },
+    {
+     "type": "paragraph",
+     "text": "Shavit, A. Y. (2026). Orthographic depth at two scales. arXiv:2611.13400 (preprint)."
+    },
+    {
+     "type": "paragraph",
+     "text": "Smith, A. C., Monaghan, P. y Huettig, F. (2021). The effect of orthographic systems on the developing reading system. *Psychological Review*, 128(1), 125–159."
+    },
+    {
+     "type": "paragraph",
+     "text": "Tunmer, W. E. y Chapman, J. W. (2012)†. Does set for variability mediate the influence of vocabulary knowledge on the development of word recognition skills? *Scientific Studies of Reading*, 16(2), 122–140."
+    },
+    {
+     "type": "paragraph",
+     "text": "van den Bosch, A., Content, A., Daelemans, W. y de Gelder, B. (1994). Measuring the complexity of writing systems. *Journal of Quantitative Linguistics*, 1(3), 178–188."
+    },
+    {
+     "type": "paragraph",
+     "text": "Xu, Q., Baevski, A. y Auli, M. (2022)†. Simple and effective zero-shot cross-lingual phoneme recognition. *Interspeech 2022*."
+    },
+    {
+     "type": "paragraph",
+     "text": "Ziegler, J. C. et al. (2010). Orthographic depth and its impact on universal predictors of reading. *Psychological Science*, 21(4), 551–559."
+    },
+    {
+     "type": "paragraph",
+     "text": "Ziegler, J. C. y Goswami, U. (2005). Reading acquisition, developmental dyslexia, and skilled reading across languages: A psycholinguistic grain size theory. *Psychological Bulletin*, 131(1), 3–29."
+    }
+   ]
+  }
+ ]
+}

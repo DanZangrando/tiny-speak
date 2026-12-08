@@ -1,0 +1,214 @@
+{
+ "nodes": [
+  {
+   "id": "letter",
+   "title": "Letra suelta",
+   "sub": "imagen de una letra, sin la palabra",
+   "pathway": "visual",
+   "role": "entrada",
+   "step": "letters"
+  },
+  {
+   "id": "eyes",
+   "title": "TinyEyes",
+   "sub": "paso 2: imagen de una letra → sonido imaginado por regla",
+   "pathway": "visual",
+   "role": "aprende",
+   "step": "train_eyes"
+  },
+  {
+   "id": "phon",
+   "title": "Sonidos imaginados",
+   "sub": "uno por letra, en el espacio del juez de fonemas",
+   "pathway": "auditivo",
+   "role": "representacion"
+  },
+  {
+   "id": "reader",
+   "title": "TinyReader",
+   "sub": "paso 3: serie de sonidos imaginados → palabra",
+   "pathway": "lexico",
+   "role": "aprende",
+   "step": "train_reader"
+  },
+  {
+   "id": "word",
+   "title": "Palabra imaginada",
+   "sub": "una imagen auditiva, en el espacio del juez de palabras",
+   "pathway": "lexico",
+   "role": "representacion"
+  },
+  {
+   "id": "audio_ph",
+   "title": "Audio real",
+   "sub": "fonemas: cortes de Piper y de MSWC",
+   "pathway": "auditivo",
+   "role": "entrada",
+   "step": "audio"
+  },
+  {
+   "id": "judge1",
+   "title": "TinyEars-Fonemas",
+   "sub": "paso 1: mel de un fonema → fonema",
+   "pathway": "auditivo",
+   "role": "juez",
+   "frozen": true,
+   "step": "train_ears_phonemes"
+  },
+  {
+   "id": "audio_w",
+   "title": "Audio real",
+   "sub": "palabras: Piper y MSWC",
+   "pathway": "auditivo",
+   "role": "entrada",
+   "step": "audio"
+  },
+  {
+   "id": "judge2",
+   "title": "TinyEars-Palabras",
+   "sub": "paso 1: mel de una palabra → palabra",
+   "pathway": "auditivo",
+   "role": "juez",
+   "frozen": true,
+   "step": "train_ears_words"
+  }
+ ],
+ "edges": [
+  {
+   "from": "letter",
+   "to": "eyes",
+   "kind": "flow"
+  },
+  {
+   "from": "eyes",
+   "to": "phon",
+   "kind": "flow"
+  },
+  {
+   "from": "phon",
+   "to": "reader",
+   "kind": "flow",
+   "label": "serie"
+  },
+  {
+   "from": "reader",
+   "to": "word",
+   "kind": "flow"
+  },
+  {
+   "from": "audio_ph",
+   "to": "judge1",
+   "kind": "train",
+   "label": "se entrena primero"
+  },
+  {
+   "from": "audio_w",
+   "to": "judge2",
+   "kind": "train",
+   "label": "se entrena primero"
+  },
+  {
+   "from": "judge1",
+   "to": "phon",
+   "kind": "judge",
+   "label": "¿es el sonido por regla?"
+  },
+  {
+   "from": "judge2",
+   "to": "word",
+   "kind": "judge",
+   "label": "¿es la palabra?"
+  }
+ ],
+ "steps": [
+  {
+   "n": 1,
+   "key": "3.1",
+   "label": "Paso 1 · Jueces auditivos (TinyEars)",
+   "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. La escala de mel emula la tonotopía de la cóclea, que reparte las frecuencias de forma aproximadamente logarítmica. La convolución detecta patrones locales de tiempo y frecuencia. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba.",
+   "children": [
+    {
+     "type": "paragraph",
+     "text": "Los jueces son el instrumento de medida de todo lo demás: representan lo que el niño ya sabe de oído. Por eso se les exige una compuerta de calidad en hablantes que nunca escucharon, y se igualan entre idiomas en cantidad de hablantes y de ejemplos (§4.3). Si un juez fuera peor en un idioma, ese idioma parecería más difícil por un defecto del instrumento y no por su ortografía."
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "key": "3.2",
+   "label": "Paso 2 · TinyEyes: imaginar el sonido de una letra",
+   "body": "TinyEyes recibe la imagen de una letra suelta, sin el contexto de la palabra, y produce un vector en el espacio del juez de fonemas. Su blanco es la **imagen auditiva del sonido que la letra tiene por regla**: el fonema que más veces le corresponde en las palabras de entrenamiento, según la alineación de §4.2. La pérdida combina el error cuadrático contra ese centroide y la entropía cruzada del clasificador congelado del juez. Así, una salida es correcta si el juez la reconoce como el fonema buscado.",
+   "children": [
+    {
+     "type": "paragraph",
+     "text": "El blanco por regla reproduce lo que hace un lector novato al decodificar, que es lo que enseña la instrucción fonética: la «a» del inglés suena /æ/ aunque en *cake* suene /eɪ/. Las letras que la mayoría de las veces no suenan, como la «h» del español, tienen el silencio como regla. Las que por regla dan dos fonemas, como la «x» /ks/, producen dos imágenes seguidas."
+    },
+    {
+     "type": "paragraph",
+     "text": "Con este blanco TinyEyes no tiene ambigüedad: cada letra tiene una sola respuesta, y su exactitud no depende de la opacidad. La opacidad aparece en la diferencia entre la serie que TinyEyes produce y la palabra real, y esa diferencia es lo que TinyReader tiene que reparar."
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "key": "3.3",
+   "label": "Paso 3 · TinyReader: síntesis de la palabra",
+   "body": "TinyReader es una red recurrente bidireccional. Lee la serie de imágenes auditivas que TinyEyes produce para las letras de una palabra escrita y devuelve una sola imagen auditiva, la de la palabra entera. Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje. La entrada son **letras sueltas** y no grafemas: «eau» entra como tres sonidos imaginados que TinyReader tiene que juntar en /o/. Así, la segmentación en grafemas, que el niño también tiene que aprender, forma parte de la tarea.",
+   "children": []
+  },
+  {
+   "n": 4,
+   "key": "3.4",
+   "label": "Condiciones",
+   "body": "En la condición oráculo la ortografía desaparece, y lo que difiera entre idiomas es fonológico. **Efecto ortográfico = diferencia entre idiomas en la condición de lectura − diferencia entre idiomas en la condición oráculo**, con su dispersión entre semillas.",
+   "children": [
+    {
+     "type": "table",
+     "header": [
+      "Condición",
+      "Qué recibe TinyReader por letra",
+      "Qué mide"
+     ],
+     "rows": [
+      [
+       "**Lectura** (principal)",
+       "Lo que TinyEyes imagina para una imagen de esa letra (otra fuente en cada época)",
+       "Síntesis más reparación: la hipótesis"
+      ],
+      [
+       "**Regla**",
+       "El centroide del sonido por regla de la letra",
+       "La lectura sin el error de TinyEyes"
+      ],
+      [
+       "**Oráculo** (control)",
+       "Los centroides de los fonemas reales de esa letra en esa palabra (una letra muda, silencio)",
+       "Dificultad fonológica y léxica sin ortografía, con el mismo largo de serie que la lectura"
+      ],
+      [
+       "**Blancos al azar** (control nulo)",
+       "La entrada de la lectura o del oráculo, pero el blanco de cada palabra es un vector al azar",
+       "Si se generaliza igual, el espacio del juez no aporta y la medida no dice nada"
+      ]
+     ]
+    }
+   ]
+  }
+ ],
+ "losses": [
+  {
+   "module": "Paso 2 · TinyEyes: imaginar el sonido de una letra",
+   "text": "La pérdida combina el error cuadrático contra ese centroide y la entropía cruzada del clasificador congelado del juez."
+  },
+  {
+   "module": "Paso 3 · TinyReader: síntesis de la palabra",
+   "text": "Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje."
+  }
+ ],
+ "intro": "El modelo tiene cuatro redes que se entrenan en tres pasos (figura 1). Cada red se congela antes de entrenar la siguiente. La *imagen auditiva* de una clase, sea un fonema o una palabra, es el centroide de sus ejemplos de entrenamiento en la última capa del juez antes del clasificador.",
+ "source": {
+  "file": "paper/paper.html",
+  "section": "3. El modelo",
+  "key": "3. El modelo"
+ }
+}

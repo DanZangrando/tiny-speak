@@ -1,0 +1,1154 @@
+{
+ "intro": [
+  {
+   "type": "paragraph",
+   "text": "> **Registro histórico (2026-12-04).** El diseño vigente está en [`paper/paper.html`](paper/paper.html) y en [`docs/pasos/`](docs/pasos/README.md); este documento se conserva por las decisiones fechadas que registra."
+  },
+  {
+   "type": "paragraph",
+   "text": "Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **Estado al 2026-11-23:** F1 implementada y corrida (vocabulario, IPA, alineación y opacidad; cifras en `PREREGISTRO.md` y nodos `t_ipa`, `t_align`, `p_vocab` y `t_opacity` en `pipeline.yaml`); F2 (audio con Piper) corrida completa el 2026-11-26 con 4 voces por idioma (2 F + 2 M), 2 de test (`data/voices/registry.json`, informes en `data/audios/<lang>/report.json`); F3 con el entrenamiento de los jueces adaptado al audio de Piper (`training/piper_dataset.py`, `training/runner.train_judge`, compuerta en test con voces no escuchadas) y un piloto en español que no pasa la compuerta por falta de generalización a voces nuevas (`experiments/judges_pilot/README.md`); F4–F7 sin implementar; el speller y el lector todavía leen el formato viejo. Los demás nodos de la sección 9 se agregan a `pipeline.yaml` al implementar su fase, sin renombrar ids existentes (los usa `api/schema.py`)."
+  }
+ ],
+ "phases": {
+  "available": true,
+  "diagram": "F0 decisiones + instalación ─┬─> F1a pool y frecuencias ─> F1b IPA ─> F1c alineación ─> F1d vocabulario equiparado + partición + pseudopalabras ─> F1e opacidad (pre-registro)\n                             └─> F2-código (audio por idioma, eventos espeak, letras)   (paralelo con F1a–c)\nF1d ─> F2-corrida (síntesis de palabras y pseudopalabras, cortes de fonema, render de letras)\nF2 ─> F3 vías aisladas × idioma × semilla (ears_ph ‖ ears_w ‖ eyes) ─> bancos por idioma ─> control de vías aisladas\nF3 ─┬─> F4 speller (S0 ‖ S1 ‖ barajado) ─> F5 lector (P2W(S0) ‖ P2W(S1) ‖ nulos)\n    ├─> F5-oráculo (paralelo con F4)\n    └─> F7 ortografías artificiales (paralelo con F4/F5)\nF1e + F4 + F5 + oráculo + F7 ─> F6 comparación (idioma × variante × semilla, y por ítem)",
+  "phases": [
+   {
+    "id": "F0",
+    "title": "decisiones + instalación",
+    "lead": "",
+    "blocks": [],
+    "evidence": [],
+    "controls": [],
+    "decisions": [],
+    "note": "15 decisiones pendientes de 20",
+    "missing": [],
+    "state": {
+     "key": "decision",
+     "label": "Decisión pendiente",
+     "color": "#b7791f",
+     "help": "Espera una decisión del usuario."
+    }
+   },
+   {
+    "id": "F1",
+    "title": "Vocabulario, IPA, alineación y opacidad (CPU)",
+    "lead": "",
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       {
+        "n": null,
+        "text": "F1a: unas 10 000 palabras frecuentes por idioma (eran 3000; se subió el 2026-11-26 para que el vocabulario equiparado cubra las clases de fonema), una sola palabra, con tildes, sin homógrafos heterófonos.",
+        "label": null,
+        "body": "F1a: unas 10 000 palabras frecuentes por idioma (eran 3000; se subió el 2026-11-26 para que el vocabulario equiparado cubra las clases de fonema), una sola palabra, con tildes, sin homógrafos heterófonos.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "F1b: espeak-ng con separador `_`; normalización fonémica explícita y versionada (es β→b, ð→d, ɣ→g; fr `nj`→ɲ si Lexique lo confirma; en ɾ→t/d; sin acentos). Inventario `data/fonemas/phonemes_ipa.json`; el `phonemes.json` actual queda como rama de comparación.",
+        "label": null,
+        "body": "F1b: espeak-ng con separador `_`; normalización fonémica explícita y versionada (es β→b, ð→d, ɣ→g; fr `nj`→ɲ si Lexique lo confirma; en ɾ→t/d; sin acentos). Inventario `data/fonemas/phonemes_ipa.json`; el `phonemes.json` actual queda como rama de comparación.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "F1c: alineación letra→{ε, 1, 2 fonemas} por EM propia (`utils/g2p_align.py`, ~150 líneas, con reinicios y semilla). m2m-aligner o Phonetisaurus sólo como referencia de validación. Restringida al inventario del modelo.",
+        "label": null,
+        "body": "F1c: alineación letra→{ε, 1, 2 fonemas} por EM propia (`utils/g2p_align.py`, ~150 líneas, con reinicios y semilla). m2m-aligner o Phonetisaurus sólo como referencia de validación. Restringida al inventario del modelo.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).",
+        "label": null,
+        "body": "F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "F1e: opacidad registrada **antes de entrenar**; las predicciones se escriben con el orden medido.",
+        "label": null,
+        "body": "F1e: opacidad registrada **antes de entrenar**; las predicciones se escriben con el orden medido.",
+        "resolved": false,
+        "children": []
+       }
+      ]
+     }
+    ],
+    "evidence": [
+     {
+      "path": "data/lexicon/es/vocab.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/lexicon/fr/vocab.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/lexicon/en/vocab.tsv",
+      "exists": true
+     },
+     {
+      "path": "experiments/opacity/opacity.json",
+      "exists": true
+     },
+     {
+      "path": "PREREGISTRO.md",
+      "exists": true
+     }
+    ],
+    "controls": [
+     {
+      "node": "(omitido)",
+      "label": "Transcripción IPA con espeak-ng y normalización fonémica",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "Error por fonema contra WikiPron en el vocabulario: es 0,8 %, fr 3,1 %, en 3,5 % (criterio ≤ 5 %; experiments/opacity/validation.json). Falta la escucha de 20 palabras por idioma."
+      },
+      "missing": [
+       {
+        "text": "Falta la escucha de 20 palabras por idioma.",
+        "short": "escucha de 20 palabras por idioma"
+       }
+      ]
+     },
+     {
+      "node": "(omitido)",
+      "label": "Alineación letra → 0, 1 o 2 fonemas por EM",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "sd de H entre reinicios < 0,02 bits; 0 % sin alineación. La EM de align.tsv vio todo el pool (incluidas val y test, PREREGISTRO §1); las reglas por letra se recalculan con una EM sin val ni test (t_rules). Falta el patrón oro: 30 palabras por idioma corregidas a mano."
+      },
+      "missing": [
+       {
+        "text": "Falta el patrón oro: 30 palabras por idioma corregidas a mano.",
+        "short": "patrón oro"
+       }
+      ]
+     },
+     {
+      "node": "(omitido)",
+      "label": "Vocabulario equiparado: 1200 palabras por idioma, 800/200/200",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "Equiparado en n_fonemas y Zipf (|SMD| < 0,10); n_letras queda como covariable (es 6,4, fr 7,9, en 7,2). Sin formas compartidas entre particiones. Clases de fonema raras completadas desde el pool sólo para el juez de fonemas (FONEMAS.md §5)."
+      },
+      "missing": []
+     },
+     {
+      "node": "(omitido)",
+      "label": "Opacidad: H(P|G), H(G|P), con contexto, techo de Bayes, IC por bootstrap",
+      "control": {
+       "key": "validado",
+       "label": "Validado",
+       "color": "#1f8a70",
+       "help": "Los controles del paso corrieron y pasaron.",
+       "status_raw": "validado",
+       "detail": "Prerregistrada antes de entrenar (PREREGISTRO.md, commit f01568c del 2026-11-26). H(P|G) por tipo: es 0,30, fr 1,12, en 1,47 bits, IC sin solapamiento. Mide H(fonema | letra), no por grafema: infla la del francés en secuencias consistentes como «eau»."
+      },
+      "missing": []
+     }
+    ],
+    "decisions": [
+     {
+      "id": "ipa-1",
+      "n": 1,
+      "file": "PLAN_IPA.md",
+      "text": "¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal."
+     },
+     {
+      "id": "ipa-2",
+      "n": 2,
+      "file": "PLAN_IPA.md",
+      "text": "¿Unidad visual = letra (la segmentación se aprende) o grafema multiletra (dado)?"
+     },
+     {
+      "id": "ipa-3",
+      "n": 3,
+      "file": "PLAN_IPA.md",
+      "text": "¿Español con voz `es-419` (seseo, [ʝ]) o castellano `es` (θ)? No hay rioplatense con [ʃ]."
+     },
+     {
+      "id": "ipa-4",
+      "n": 4,
+      "file": "PLAN_IPA.md",
+      "text": "¿Transcripción fonémica (alófonos β ð ɣ ɾ normalizados) o fonética?"
+     },
+     {
+      "id": "ipa-6",
+      "n": 6,
+      "file": "PLAN_IPA.md",
+      "text": "¿Autorizás instalar `espeak-ng` (apt) o `phonemizer` (pip), y descargar SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict y Wuggy?"
+     },
+     {
+      "id": "ipa-7",
+      "n": 7,
+      "file": "PLAN_IPA.md",
+      "text": "¿Vocabulario equiparado independiente por idioma (N = 300) en lugar de las traducciones de `basico_español`?"
+     },
+     {
+      "id": "ipa-8",
+      "n": 8,
+      "file": "PLAN_IPA.md",
+      "text": "¿Cinco semillas con la cadena entera por semilla, o vías aisladas fijas?"
+     },
+     {
+      "id": "ipa-9",
+      "n": 9,
+      "file": "PLAN_IPA.md",
+      "text": "¿Criterio = 0,80 durante 3 épocas, máximo 200? ¿Dificultad por épocas hasta criterio, por exactitud en palabras retenidas y pseudopalabras, o ambas (recomendado, más área bajo la curva)?"
+     },
+     {
+      "id": "ipa-10",
+      "n": 10,
+      "file": "PLAN_IPA.md",
+      "text": "¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?"
+     },
+     {
+      "id": "ipa-13",
+      "n": 13,
+      "file": "PLAN_IPA.md",
+      "text": "¿Muestrear el entrenamiento según la frecuencia de las palabras? Hace falta para probar la interacción frecuencia × consistencia que predice el conexionismo (`TESIS.md` §4, P2)."
+     }
+    ],
+    "note": "Salidas en disco; faltan escucha de 20 palabras por idioma, patrón oro; 10 decisiones pendientes",
+    "missing": [
+     {
+      "kind": "control",
+      "node": "(omitido)",
+      "text": "Falta la escucha de 20 palabras por idioma.",
+      "short": "escucha de 20 palabras por idioma"
+     },
+     {
+      "kind": "control",
+      "node": "(omitido)",
+      "text": "Falta el patrón oro: 30 palabras por idioma corregidas a mano.",
+      "short": "patrón oro"
+     }
+    ],
+    "state": {
+     "key": "parcial",
+     "label": "Parcial",
+     "color": "#c98a12",
+     "help": "Hecho con controles pendientes: las salidas están en disco, pero faltan controles (pipeline.yaml) o decisiones que la afectan."
+    }
+   },
+   {
+    "id": "F2",
+    "title": "Audio y letras por idioma",
+    "lead": "**Piper** (decidido 2026-11-23, ver `PLAN_DATOS.md` §6) para palabras, pseudopalabras y cortes de fonema:",
+    "blocks": [
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       {
+        "n": null,
+        "text": "Entrada: la transcripción IPA normalizada de F1b como `[[...]]`, igual para todas las voces de un idioma.",
+        "label": null,
+        "body": "Entrada: la transcripción IPA normalizada de F1b como `[[...]]`, igual para todas las voces de un idioma.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "Voces: el mismo número por idioma y el mismo reparto de género, filtradas por calidad (ruido, duración); unas 2 retenidas para test de hablante no visto. Descartada `fr_FR-mls`.",
+        "label": null,
+        "body": "Voces: el mismo número por idioma y el mismo reparto de género, filtradas por calidad (ruido, duración); unas 2 retenidas para test de hablante no visto. Descartada `fr_FR-mls`.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "Variación dentro de cada voz: `noise_scale`, `noise_w_scale` y `length_scale`, con semilla.",
+        "label": null,
+        "body": "Variación dentro de cada voz: `noise_scale`, `noise_w_scale` y `length_scale`, con semilla.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "Cortes de fonema desde la alineación de Piper sobre el audio base (la aumentación va después), agrupando los puntos de código en los fonemas de espeak y sumando el acento a su vocal. Convención: la oclusiva incluye cierre y explosión. Margen de contexto de ±20 ms y duración mínima.",
+        "label": null,
+        "body": "Cortes de fonema desde la alineación de Piper sobre el audio base (la aumentación va después), agrupando los puntos de código en los fonemas de espeak y sumando el acento a su vocal. Convención: la oclusiva incluye cierre y explosión. Margen de contexto de ±20 ms y duración mínima.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "espeak-ng con eventos queda como respaldo y referencia de límites exactos; gTTS como rama de comparación.",
+        "label": null,
+        "body": "espeak-ng con eventos queda como respaldo y referencia de límites exactos; gTTS como rama de comparación.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "Revalidar los límites con MFA (pasos de 10 ms) cuando se instale conda.",
+        "label": null,
+        "body": "Revalidar los límites con MFA (pasos de 10 ms) cuando se instale conda.",
+        "resolved": false,
+        "children": []
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "text": "Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y el mapa en `data/lexicon/<lang>/units.json` (arregla el bug 8). Unidad visual = letra del idioma, con diacríticos; imágenes de Google Fonts partidas por familia (ver `PLAN_DATOS.md` §1)."
+     }
+    ],
+    "evidence": [
+     {
+      "path": "experiments/pilot_piper/boundary_summary.csv",
+      "exists": true
+     },
+     {
+      "path": "data/audios/es/words/index.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/audios/es/phonemes/index.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/audios/fr/words/index.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/audios/fr/phonemes/index.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/audios/en/words/index.tsv",
+      "exists": true
+     },
+     {
+      "path": "data/audios/en/phonemes/index.tsv",
+      "exists": true
+     },
+     {
+      "path": "experiments/voices/quality.json",
+      "exists": true
+     }
+    ],
+    "controls": [
+     {
+      "node": "(omitido)",
+      "label": "Filtro y sorteo de voces de Piper (2 train + 2 test por idioma)",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "4 voces por idioma (2 F + 2 M; 1 F + 1 M de test). Test del inglés desde 2026-12-03: hfc_female y hfc_male (scripts/swap_en_test_voices.py). En fr y en las 2 de train son hablantes de un mismo modelo multihablante; en es, de modelos distintos."
+      },
+      "missing": []
+     },
+     {
+      "node": "(omitido)",
+      "label": "Palabras con Piper desde la IPA (5 variaciones por voz)",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "Corrida completa 2026-11-26: 24 000 palabras y 1000 pseudopalabras por idioma, 0 errores. Falta la escucha."
+      },
+      "missing": [
+       {
+        "text": "Falta la escucha.",
+        "short": "escucha"
+       }
+      ]
+     },
+     {
+      "node": "(omitido)",
+      "label": "Fonemas cortados de las palabras de Piper",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "Límites contra wav2vec2: error mediano es 16, fr 21, en 19 ms (piso del alineador 27 ms). Falta MFA y la escucha."
+      },
+      "missing": [
+       {
+        "text": "Falta MFA y la escucha.",
+        "short": "MFA y la escucha"
+       }
+      ]
+     }
+    ],
+    "decisions": [
+     {
+      "id": "datos-3",
+      "n": 3,
+      "file": "PLAN_DATOS.md",
+      "text": "¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después? **Actualización (2026-12-01):** se bajaron sólo los metadatos de es, fr y en (537 MB, `data/reference/mswc/`, sin versionar) para ver si sirve como fuente de voces para los jueces (con 2 voces de Piper no generalizan, `experiments/judges_pilot/`). Cobertura del vocabulario de 1200, con clips válidos: es 1062 (891 con ≥ 10 hablantes), fr 1134 (1000), en 1183 (1169); el género declarado es mayoría masculino y casi siempre falta (`experiments/mswc/coverage.json`, `scripts/mswc_coverage.py`). Audio: 7,4 / 13,4 / 35 GB; los clips del vocabulario son ≈ 1,0 / 1,3 / 3,2 GB si los archivos se pueden filtrar por palabra. **Prueba con un archivo (es/dev/2, 70 MB):** cada archivo tiene 60 000 clips en orden alfabético de palabra, así que las palabras del vocabulario caen en todos (475, 490 y 97 en los tres de es/dev): hay que bajar todo el idioma, pero se puede procesar archivo por archivo, guardar sólo nuestras palabras y borrar el archivo (quedan ≈ 1,0 / 1,3 / 3,2 GB). Los clips son opus de 48 kHz, de 1 s exacto con relleno de silencio digital y ≈ 0,3 s de habla (mediana); se oye ruido de fondo y en varios queda un pedazo de la palabra siguiente, porque se cortaron de oraciones con alineación automática. En el archivo de prueba, 1017 clips del vocabulario de 769 hablantes distintos. **Bajado el español (2026-12-01):** 158 721 clips de 1062 palabras, 8522 hablantes, 2,3 GB guardados en `data/audios/es/mswc_words/` (los 7,4 GB de archivos se borraron al procesarlos). Con ellos el juez de palabras pasa de 20,9 % a 71,7 % en voces no escuchadas (`experiments/judges_pilot/README.md`). **Bajados francés e inglés (2026-12-02/03):** fr 235 488 clips de 1134 palabras, 10 188 hablantes (train 7700, val 985, test 1503), 3,8 GB; en 602 528 clips de 1183 palabras, 44 118 hablantes (train 32 990, val 4463, test 6665), 9,4 GB. Los wav de 16 kHz ocupan unas 2–3 veces lo que el opus estimado. El inglés se cortó en 90 de 112 archivos y se retomó con `--resume`. Los tres idiomas tienen ahora la misma fuente de habla real para el juez de palabras; falta entrenar fr y en."
+     },
+     {
+      "id": "datos-4",
+      "n": 4,
+      "file": "PLAN_DATOS.md",
+      "text": "¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?"
+     },
+     {
+      "id": "datos-5",
+      "n": 5,
+      "file": "PLAN_DATOS.md",
+      "text": "¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?"
+     },
+     {
+      "id": "datos-6",
+      "n": 6,
+      "file": "PLAN_DATOS.md",
+      "text": "¿Mayúsculas y minúsculas como variantes de la misma clase?"
+     }
+    ],
+    "note": "Salidas en disco; faltan escucha, MFA y la escucha; 4 decisiones pendientes",
+    "missing": [
+     {
+      "kind": "control",
+      "node": "(omitido)",
+      "text": "Falta la escucha.",
+      "short": "escucha"
+     },
+     {
+      "kind": "control",
+      "node": "(omitido)",
+      "text": "Falta MFA y la escucha.",
+      "short": "MFA y la escucha"
+     }
+    ],
+    "state": {
+     "key": "parcial",
+     "label": "Parcial",
+     "color": "#c98a12",
+     "help": "Hecho con controles pendientes: las salidas están en disco, pero faltan controles (pipeline.yaml) o decisiones que la afectan."
+    }
+   },
+   {
+    "id": "F3",
+    "title": "Vías aisladas por idioma y semilla",
+    "lead": "TinyEars-fonemas (cortes, con clase silencio para ε), TinyEars-palabras (todas las palabras: el niño conoce la palabra hablada) y TinyEyes. Bancos por idioma con M = 20 muestras al azar de palabras de train, guardados como artefacto de la corrida.",
+    "blocks": [],
+    "evidence": [],
+    "controls": [],
+    "decisions": [],
+    "note": "sin salidas todavía",
+    "missing": [],
+    "state": {
+     "key": "planificado",
+     "label": "Planificado",
+     "color": "#7b8090",
+     "help": "Está en el plan; todavía no hay salidas."
+    }
+   },
+   {
+    "id": "F4",
+    "title": "Speller",
+    "lead": "Nuevo `WordSpellerDataset`: cada ítem es una palabra con una imagen por letra y el fonema alineado por posición; las palabras de test usan imágenes del split de test de TinyEyes. `models/tiny_speller.py` con `context: none | window | bilstm`. BiLSTM sólo como cota superior: puede memorizar la palabra y hacer el trabajo del lector. Métricas: exactitud por token, en letras ambiguas, palabra entera, κ, y techo de Bayes en el meta.",
+    "blocks": [],
+    "evidence": [],
+    "controls": [],
+    "decisions": [],
+    "note": "sin salidas todavía",
+    "missing": [],
+    "state": {
+     "key": "planificado",
+     "label": "Planificado",
+     "color": "#7b8090",
+     "help": "Está en el plan; todavía no hay salidas."
+    }
+   },
+   {
+    "id": "F5",
+    "title": "Lector",
+    "lead": "P2W(S0), P2W(S1), oráculo (mismo formato y largo de entrada) y nulos. `evaluate_and_save` evalúa en test y pseudopalabras (arregla los bugs 2 y 3). Pseudopalabras: rango del audio correcto entre 20 distractores del mismo largo (azar 1/21).",
+    "blocks": [],
+    "evidence": [],
+    "controls": [],
+    "decisions": [],
+    "note": "sin salidas todavía",
+    "missing": [],
+    "state": {
+     "key": "planificado",
+     "label": "Planificado",
+     "color": "#7b8090",
+     "help": "Está en el plan; todavía no hay salidas."
+    }
+   },
+   {
+    "id": "F6",
+    "title": "Comparación",
+    "lead": "Tabla idioma × variante × semilla, con media e IC entre semillas, el azar y el techo de Bayes al lado, y H(P|G) y H(G|P). Sin p-valores entre 3 idiomas: la evidencia dosis–respuesta sale del análisis por ítem (modelo mixto, palabra y semilla aleatorias) y de F7.",
+    "blocks": [],
+    "evidence": [],
+    "controls": [
+     {
+      "node": "(omitido)",
+      "label": "Efecto ortográfico: (lectura − oráculo) entre idiomas, por semilla y por palabra",
+      "control": {
+       "key": "parcial",
+       "label": "Control parcial",
+       "color": "#c98a12",
+       "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+       "status_raw": "parcial",
+       "detail": "scripts/analyze_transparency.py (experiments/transparency/summary.json): lectura − oráculo es −0,2 [−1,6; 1,3], fr −8,6 [−10,7; −6,6], en −13,8 [−16,4; −11,3] puntos (IC por bootstrap jerárquico); en − fr −5,2 [−8,6; −1,8]. La diferencia está en la asíntota, no en la velocidad. Modelo por palabra (GLM binomial robusto por palabra): fr × lectura −1,28 [−1,87; −0,69], en × lectura −1,62 [−2,17; −1,07] (logit); la distancia de reparación no agrega; el acierto del juez en la palabra sí (+0,81). Variante descartada: TinyEyes con letras vecinas (tamaño de grano) no mejoró la lectura; se retiró (commit cc4b8ae). El mixto bayesiano está mal escalado (casi separación). Con un juez de palabras independiente (semilla 1, mapa lineal ajustado sólo con train): lectura − oráculo −0,9 / −7,9 / −19,5 puntos."
+      },
+      "missing": []
+     }
+    ],
+    "decisions": [],
+    "note": "sin salidas todavía",
+    "missing": [],
+    "state": {
+     "key": "planificado",
+     "label": "Planificado",
+     "color": "#7b8090",
+     "help": "Está en el plan; todavía no hay salidas."
+    }
+   },
+   {
+    "id": "F7",
+    "title": "Ortografías artificiales (recomendada)",
+    "lead": "Fonología y audio del español fijos; grafías artificiales con H(P|G) de 0; 0,5; 1,0 y 1,5 bits, más un control barajado. Separa la ortografía de la voz, el léxico y la estructura silábica.",
+    "blocks": [],
+    "evidence": [],
+    "controls": [],
+    "decisions": [
+     {
+      "id": "ipa-11",
+      "n": 11,
+      "file": "PLAN_IPA.md",
+      "text": "¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021)."
+     }
+    ],
+    "note": "sin salidas; 1 decisiones pendientes la afectan",
+    "missing": [],
+    "state": {
+     "key": "decision",
+     "label": "Decisión pendiente",
+     "color": "#b7791f",
+     "help": "Espera una decisión del usuario."
+    }
+   }
+  ],
+  "source": {
+   "file": "PLAN_IPA.md",
+   "section": "3. Fases",
+   "key": "fases"
+  }
+ },
+ "decisions": {
+  "items": [
+   {
+    "id": "ipa-1",
+    "n": 1,
+    "text": "¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-2",
+    "n": 2,
+    "text": "¿Unidad visual = letra (la segmentación se aprende) o grafema multiletra (dado)?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-3",
+    "n": 3,
+    "text": "¿Español con voz `es-419` (seseo, [ʝ]) o castellano `es` (θ)? No hay rioplatense con [ʃ].",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-4",
+    "n": 4,
+    "text": "¿Transcripción fonémica (alófonos β ð ɣ ɾ normalizados) o fonética?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-5",
+    "n": 5,
+    "text": "~~¿Fuente de audio?~~ **Decidido (2026-11-23): Piper multivoz para palabras y fonemas**, desde la transcripción IPA normalizada, con los cortes de fonema que da su alineación. Ver `PLAN_DATOS.md` §6.",
+    "file": "PLAN_IPA.md",
+    "state": "hecho",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-6",
+    "n": 6,
+    "text": "¿Autorizás instalar `espeak-ng` (apt) o `phonemizer` (pip), y descargar SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict y Wuggy?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-7",
+    "n": 7,
+    "text": "¿Vocabulario equiparado independiente por idioma (N = 300) en lugar de las traducciones de `basico_español`?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-8",
+    "n": 8,
+    "text": "¿Cinco semillas con la cadena entera por semilla, o vías aisladas fijas?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-9",
+    "n": 9,
+    "text": "¿Criterio = 0,80 durante 3 épocas, máximo 200? ¿Dificultad por épocas hasta criterio, por exactitud en palabras retenidas y pseudopalabras, o ambas (recomendado, más área bajo la curva)?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-10",
+    "n": 10,
+    "text": "¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-11",
+    "n": 11,
+    "text": "¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-12",
+    "n": 12,
+    "text": "~~¿Equiparar el vocabulario por número de fonemas y frecuencia, sin el número de letras?~~ **Decidido (2026-11-26): sí.** El número de letras queda como covariable. Igualarlo dejaba afuera los dígrafos del francés y del inglés y sobrerrepresentaba los del español (`FONEMAS.md` §4).",
+    "file": "PLAN_IPA.md",
+    "state": "hecho",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-13",
+    "n": 13,
+    "text": "¿Muestrear el entrenamiento según la frecuencia de las palabras? Hace falta para probar la interacción frecuencia × consistencia que predice el conexionismo (`TESIS.md` §4, P2).",
+    "file": "PLAN_IPA.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "ipa-14",
+    "n": 14,
+    "text": "~~¿Qué hacer con las clases de fonema con menos de 20 ejemplos de entrenamiento?~~ **Decidido (2026-11-27):** se completan con palabras del pool fuera del vocabulario, sólo para el juez de fonemas (`FONEMAS.md` §5). Al adaptar `training/` (F3), el juez 1 tiene que leer también `data/audios/<lang>/phonemes_pool/`.",
+    "file": "PLAN_IPA.md",
+    "state": "hecho",
+    "partly_resolved": false
+   },
+   {
+    "id": "datos-1",
+    "n": 1,
+    "text": "~~¿Piper o espeak-ng?~~ **Decidido (2026-11-23): Piper para palabras y fonemas**, con la convención de oclusivas, margen de ±20 ms, duración mínima y filtro de voces. espeak-ng queda como respaldo.",
+    "file": "PLAN_DATOS.md",
+    "state": "hecho",
+    "partly_resolved": false
+   },
+   {
+    "id": "datos-2",
+    "n": 2,
+    "text": "~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ~~¿Bajamos el resto de las voces?~~ **Bajadas (2026-11-26)**: 6 españolas y 4 francesas más (~610 MB, md5 del índice). Pasan el filtro 6 en español y sólo 4 en francés (gilles y mls_1840 fallan por duración). **Decidido (2026-11-26): 4 voces por idioma** (2 F + 2 M; 1 F + 1 M de test, 2 de entrenamiento), porque el francés no tiene más voces que pasen el filtro y una cantidad distinta de voces confundiría el efecto del idioma con la variedad de hablantes. En español y en inglés las voces se eligen al azar con semilla entre las que pasan. **Actualización (2026-12-03):** las 4 del inglés eran hablantes de libritts_r, así que las de test no eran voces nuevas para el juez. Ahora test es hfc_female + hfc_male (sorteadas entre 6 voces de un solo hablante que pasan el filtro, `scripts/swap_en_test_voices.py`); train sigue en libritts #29 y #78.",
+    "file": "PLAN_DATOS.md",
+    "state": "hecho",
+    "partly_resolved": false
+   },
+   {
+    "id": "datos-3",
+    "n": 3,
+    "text": "¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después? **Actualización (2026-12-01):** se bajaron sólo los metadatos de es, fr y en (537 MB, `data/reference/mswc/`, sin versionar) para ver si sirve como fuente de voces para los jueces (con 2 voces de Piper no generalizan, `experiments/judges_pilot/`). Cobertura del vocabulario de 1200, con clips válidos: es 1062 (891 con ≥ 10 hablantes), fr 1134 (1000), en 1183 (1169); el género declarado es mayoría masculino y casi siempre falta (`experiments/mswc/coverage.json`, `scripts/mswc_coverage.py`). Audio: 7,4 / 13,4 / 35 GB; los clips del vocabulario son ≈ 1,0 / 1,3 / 3,2 GB si los archivos se pueden filtrar por palabra. **Prueba con un archivo (es/dev/2, 70 MB):** cada archivo tiene 60 000 clips en orden alfabético de palabra, así que las palabras del vocabulario caen en todos (475, 490 y 97 en los tres de es/dev): hay que bajar todo el idioma, pero se puede procesar archivo por archivo, guardar sólo nuestras palabras y borrar el archivo (quedan ≈ 1,0 / 1,3 / 3,2 GB). Los clips son opus de 48 kHz, de 1 s exacto con relleno de silencio digital y ≈ 0,3 s de habla (mediana); se oye ruido de fondo y en varios queda un pedazo de la palabra siguiente, porque se cortaron de oraciones con alineación automática. En el archivo de prueba, 1017 clips del vocabulario de 769 hablantes distintos. **Bajado el español (2026-12-01):** 158 721 clips de 1062 palabras, 8522 hablantes, 2,3 GB guardados en `data/audios/es/mswc_words/` (los 7,4 GB de archivos se borraron al procesarlos). Con ellos el juez de palabras pasa de 20,9 % a 71,7 % en voces no escuchadas (`experiments/judges_pilot/README.md`). **Bajados francés e inglés (2026-12-02/03):** fr 235 488 clips de 1134 palabras, 10 188 hablantes (train 7700, val 985, test 1503), 3,8 GB; en 602 528 clips de 1183 palabras, 44 118 hablantes (train 32 990, val 4463, test 6665), 9,4 GB. Los wav de 16 kHz ocupan unas 2–3 veces lo que el opus estimado. El inglés se cortó en 90 de 112 archivos y se retomó con `--resume`. Los tres idiomas tienen ahora la misma fuente de habla real para el juez de palabras; falta entrenar fr y en.",
+    "file": "PLAN_DATOS.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "datos-4",
+    "n": 4,
+    "text": "¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?",
+    "file": "PLAN_DATOS.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "datos-5",
+    "n": 5,
+    "text": "¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?",
+    "file": "PLAN_DATOS.md",
+    "state": "decision",
+    "partly_resolved": false
+   },
+   {
+    "id": "datos-6",
+    "n": 6,
+    "text": "¿Mayúsculas y minúsculas como variantes de la misma clase?",
+    "file": "PLAN_DATOS.md",
+    "state": "decision",
+    "partly_resolved": false
+   }
+  ],
+  "pending": 15,
+  "sources": [
+   {
+    "file": "PLAN_IPA.md",
+    "section": "1. Decisiones del usuario (bloquean la fase 1)",
+    "key": "decisiones"
+   },
+   {
+    "file": "PLAN_DATOS.md",
+    "section": "7. Decisiones del usuario",
+    "key": "decisiones"
+   }
+  ]
+ },
+ "risks": [
+  {
+   "source": {
+    "file": "PLAN_IPA.md",
+    "section": "6. Riesgos",
+    "key": "riesgos"
+   },
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      {
+       "n": 1,
+       "text": "Vocabulario chico: con 50 palabras H está sesgada y el test tiene 10 palabras.",
+       "label": null,
+       "body": "Vocabulario chico: con 50 palabras H está sesgada y el test tiene 10 palabras.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 2,
+       "text": "Circularidad de espeak: la opacidad medida es la de sus reglas. Cruce con léxicos de referencia.",
+       "label": null,
+       "body": "Circularidad de espeak: la opacidad medida es la de sus reglas. Cruce con léxicos de referencia.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 3,
+       "text": "Dialecto y normalización cambian H; dejar alófonos sube la del español de forma espuria.",
+       "label": null,
+       "body": "Dialecto y normalización cambian H; dejar alófonos sube la del español de forma espuria.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 4,
+       "text": "El español también tiene ambigüedad por letra (c, g, h, qu/gu, y, r/rr): S0 no llega a 100 % ni en español.",
+       "label": null,
+       "body": "El español también tiene ambigüedad por letra (c, g, h, qu/gu, y, r/rr): S0 no llega a 100 % ni en español.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 5,
+       "text": "Clases raras (ε, k+s) dan bancos ruidosos.",
+       "label": null,
+       "body": "Clases raras (ε, k+s) dan bancos ruidosos.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 6,
+       "text": "Cortes de oclusivas de 50–60 ms: hace falta duración mínima o padding.",
+       "label": null,
+       "body": "Cortes de oclusivas de 50–60 ms: hace falta duración mínima o padding.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 7,
+       "text": "Inventarios distintos (es ~24–28, fr ~35, en ~40): usar κ y mostrar el azar.",
+       "label": null,
+       "body": "Inventarios distintos (es ~24–28, fr ~35, en ~40): usar κ y mostrar el azar.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 8,
+       "text": "Sólo tres idiomas: no hay inferencia entre idiomas sin F7 y el análisis por ítem.",
+       "label": null,
+       "body": "Sólo tres idiomas: no hay inferencia entre idiomas sin F7 y el análisis por ítem.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 9,
+       "text": "La diferencia es–fr puede no separarse del ruido entre semillas.",
+       "label": null,
+       "body": "La diferencia es–fr puede no separarse del ruido entre semillas.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 10,
+       "text": "Cómputo: ~165 corridas (3 idiomas × 5 semillas × variantes) en la RTX 3080. Estimar con una corrida piloto.",
+       "label": null,
+       "body": "Cómputo: ~165 corridas (3 idiomas × 5 semillas × variantes) en la RTX 3080. Estimar con una corrida piloto.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "source": {
+    "file": "PLAN_DATOS.md",
+    "section": "5. Riesgos",
+    "key": "riesgos"
+   },
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      {
+       "n": 1,
+       "text": "Distinto número de voces por idioma confunde el efecto: igualar número y género.",
+       "label": null,
+       "body": "Distinto número de voces por idioma confunde el efecto: igualar número y género.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 2,
+       "text": "Las voces de un modelo multivoz comparten vocoder: menos variabilidad que hablantes reales.",
+       "label": null,
+       "body": "Las voces de un modelo multivoz comparten vocoder: menos variabilidad que hablantes reales.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 3,
+       "text": "Alineación de Piper experimental y cuantizada: validar con MFA antes de usarla.",
+       "label": null,
+       "body": "Alineación de Piper experimental y cuantizada: validar con MFA antes de usarla.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 4,
+       "text": "Desajuste entre la variante de la transcripción y la de la voz.",
+       "label": null,
+       "body": "Desajuste entre la variante de la transcripción y la de la voz.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 5,
+       "text": "Sin test manuscrito para la mayoría de los acentos franceses.",
+       "label": null,
+       "body": "Sin test manuscrito para la mayoría de los acentos franceses.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 6,
+       "text": "Licencias: atribución de voces y fuentes; MBROLA, MMS y XTTS restringen el uso.",
+       "label": null,
+       "body": "Licencias: atribución de voces y fuentes; MBROLA, MMS y XTTS restringen el uso.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "checked": {
+  "source": {
+   "file": "PLAN_IPA.md",
+   "section": "2. Lo que se comprobó en esta PC",
+   "key": "comprobado"
+  },
+  "blocks": [
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "El comando `espeak-ng` no está; `libespeak-ng.so.1` (1.52.0) sí, con voces es, es-419, fr, en-US. Probado por ctypes: `es-419` perro→pˈero, cielo→sjˈelo; `fr` oiseau→wazˈo; `en-us` through→θɹˈuː.",
+      "label": null,
+      "body": "El comando `espeak-ng` no está; `libespeak-ng.so.1` (1.52.0) sí, con voces es, es-419, fr, en-US. Probado por ctypes: `es-419` perro→pˈero, cielo→sjˈelo; `fr` oiseau→wazˈo; `en-us` through→θɹˈuː.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "**Eventos de fonema de espeak:** sintetizar \"chancho\" da el instante de cada fonema (tS@48, 'a@108, n@218, tS@336, o@395 ms). Es alineación forzada exacta y gratis sobre su propio audio.",
+      "label": "Eventos de fonema de espeak",
+      "body": "sintetizar \"chancho\" da el instante de cada fonema (tS@48, 'a@108, n@218, tS@336, o@395 ms). Es alineación forzada exacta y gratis sobre su propio audio.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "El fonema aislado con `[[...]]` es frágil (vocal epentética, deletreo).",
+      "label": null,
+      "body": "El fonema aislado con `[[...]]` es frágil (vocal epentética, deletreo).",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "torchaudio 2.9 tiene `forced_align` y `MMS_FA`. No están phonemizer, epitran, transformers ni panphon.",
+      "label": null,
+      "body": "torchaudio 2.9 tiene `forced_align` y `MMS_FA`. No están phonemizer, epitran, transformers ni panphon.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Los diccionarios son traducciones (50/49/49 palabras), con expresiones de varias palabras, español sin tildes y homógrafos (\"fils\").",
+      "label": null,
+      "body": "Los diccionarios son traducciones (50/49/49 palabras), con expresiones de varias palabras, español sin tildes y homógrafos (\"fils\").",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   }
+  ]
+ },
+ "missing_controls": [
+  "Varianza de los jueces: más semillas (hoy 2 de palabras, 1 de fonemas)",
+  "Exactitud del juez de palabras sobre las 200 palabras de test de TinyReader, por idioma",
+  "Cortes de silencio de MSWC (los bordes de los clips): la clase sil cae con MSWC",
+  "Escucha de muestras: Piper, cortes de fonema, cortes de MSWC de las clases que caen",
+  "Patrón oro de la alineación: 30 palabras por idioma corregidas a mano"
+ ],
+ "migracion": {
+  "issues": [
+   {
+    "n": 1,
+    "text": "`training/runner.py:46` usa `st.error` sin importar streamlit. (arreglado en 5538829)",
+    "group": "Errores de código",
+    "resolved": true
+   },
+   {
+    "n": 2,
+    "text": "`runner.evaluate_and_save` (rama reader): el código de embeddings y confusión queda después de un `continue`.",
+    "group": "Errores de código",
+    "resolved": false
+   },
+   {
+    "n": 3,
+    "text": "`evaluate_and_save` evalúa en val, el split que elige el checkpoint: el test no se usa.",
+    "group": "Errores de código",
+    "resolved": false
+   },
+   {
+    "n": 4,
+    "text": "`pages/06` no pasa `w_mse`; `runner.py:451` guarda `\"structural_mse\": w_perceptual`. (arreglado en 5538829)",
+    "group": "Errores de código",
+    "resolved": true
+   },
+   {
+    "n": 5,
+    "text": "`pages/00`: `new_ratios` sin definir si el split no suma 100; volumen guardado 1.7 > máximo 1.5.",
+    "group": "Errores de código",
+    "resolved": false
+   },
+   {
+    "n": 6,
+    "text": "Lo que se muestra (el `.meta.json` más reciente) y lo que se usa (`best_model.ckpt`) pueden no coincidir.",
+    "group": "Errores de código",
+    "resolved": false
+   },
+   {
+    "n": 7,
+    "text": "Los laboratorios de 06 y 07 reproducen un embedding como audio.",
+    "group": "Errores de código",
+    "resolved": false
+   },
+   {
+    "n": 8,
+    "text": "Los audios no se separan por idioma en disco ni en los bancos de centroides.",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   },
+   {
+    "n": 9,
+    "text": "Los \"fonemas\" son grafemas; gTTS probablemente dice el nombre de la letra.",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   },
+   {
+    "n": 10,
+    "text": "La partición no mide generalización (variaciones del mismo audio en train y test; P2W sobre palabras vistas).",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   },
+   {
+    "n": 11,
+    "text": "TinyEars-palabras está en azar; ninguna cifra del lector es interpretable todavía.",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   },
+   {
+    "n": 12,
+    "text": "Métricas de speller y reader en en/fr salen de otra versión del código; unidades % vs fracción.",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   },
+   {
+    "n": 13,
+    "text": "Sin réplica: seed 42 fija, sin `seed_everything`.",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   },
+   {
+    "n": 14,
+    "text": "Índice de opacidad escrito a mano, sin fuente.",
+    "group": "De método (decisión de la persona)",
+    "resolved": false
+   }
+  ],
+  "questions": [
+   {
+    "n": 1,
+    "text": "¿Unidad fonológica? Fonema IPA. Queda: ¿transcriptor (espeak-ng) y alineador?",
+    "group": "",
+    "resolved": true
+   },
+   {
+    "n": 2,
+    "text": "¿La dificultad se juzga en épocas hasta criterio, en exactitud en palabras no vistas / pseudopalabras, o en las dos?",
+    "group": "",
+    "resolved": false
+   },
+   {
+    "n": 3,
+    "text": "¿Cuántas semillas? ¿Qué criterio de \"épocas hasta criterio\"?",
+    "group": "",
+    "resolved": false
+   },
+   {
+    "n": 4,
+    "text": "¿El diccionario base está equiparado entre idiomas?",
+    "group": "",
+    "resolved": false
+   },
+   {
+    "n": 5,
+    "text": "¿Una sola voz de gTTS por idioma? Decidido: Piper multivoz (`PLAN_DATOS.md` §6).",
+    "group": "",
+    "resolved": true
+   },
+   {
+    "n": 6,
+    "text": "¿TinyEyes aprende a segmentar dígrafos o se los da hechos?",
+    "group": "",
+    "resolved": false
+   },
+   {
+    "n": 7,
+    "text": "¿Codificación predictiva = MSE contra el centroide, o lazo top-down explícito?",
+    "group": "",
+    "resolved": false
+   },
+   {
+    "n": 8,
+    "text": "¿Hace falta el modo \"resultados\" publicado en `public/` desde el principio?",
+    "group": "",
+    "resolved": false
+   },
+   {
+    "n": 9,
+    "text": "¿`experiments/` se conserva como rama de comparación o se archiva?",
+    "group": "",
+    "resolved": false
+   }
+  ],
+  "hypothesis": {
+   "title": "Hipótesis (del usuario, 2026-11-23)",
+   "text": "El evento de conciencia fonológica que interesa es pasar de reconocer una serie de fonemas a la imagen auditiva de la palabra. Ese paso es más simple y directo cuanto más transparente es la ortografía: cuanto menos varía la pronunciación de cada grafema según la palabra. En español las palabras se dicen como se leen; en inglés lo escrito y lo dicho divergen, y aprender ese paso debería costar más.\n\nConsecuencias para el diseño (a decidir antes de entrenar):\n- La unidad fonológica es el **fonema** (IPA), no el nombre de la letra.\n- La opacidad se **mide** (entropía H(fonema | grafema) sobre el vocabulario transcripto y alineado), no se escribe a mano: nodo `t_opacity`, planificado.\n- El blanco de TinySpeller tiene que ser el fonema que el grafema tiene **en esa palabra**. Con un fonema fijo por grafema, como hoy, el modelo nunca ve la variabilidad que define la hipótesis, y es, fr y en quedan iguales por construcción.\n- La app tiene que mostrar la opacidad medida al lado de cada resultado de transparencia.\n\nEl plan completo de este cambio, con fases, controles y decisiones pendientes, está en `PLAN_IPA.md`; de dónde salen las letras, los audios y los fonemas, en `PLAN_DATOS.md`."
+  }
+ },
+ "preregistro": {
+  "exists": true,
+  "path": "PREREGISTRO.md",
+  "title": "Pre-registro: opacidad medida y predicciones (fase F1e)",
+  "sections": [
+   {
+    "key": null,
+    "title": "1. Qué se midió",
+    "level": 2
+   },
+   {
+    "key": null,
+    "title": "2a. Vocabulario del experimento (1200 palabras)",
+    "level": 2
+   },
+   {
+    "key": null,
+    "title": "2b. Pool (caracteriza la ortografía)",
+    "level": 2
+   },
+   {
+    "key": null,
+    "title": "3. Orden medido",
+    "level": 2
+   },
+   {
+    "key": null,
+    "title": "4. Hipótesis y predicciones",
+    "level": 2
+   },
+   {
+    "key": null,
+    "title": "5. Criterios y controles (de PLAN_IPA.md §5)",
+    "level": 2
+   },
+   {
+    "key": null,
+    "title": "6. Controles de esta fase y lo que no cumple",
+    "level": 2
+   }
+  ]
+ }
+}

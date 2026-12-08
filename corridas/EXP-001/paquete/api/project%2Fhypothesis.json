@@ -1,0 +1,183 @@
+{
+ "available": true,
+ "question": "La hipótesis del usuario: pasar de reconocer una serie de fonemas a la imagen auditiva de la palabra es más simple cuanto más transparente es la ortografía.",
+ "context": "La literatura ubica el efecto de la profundidad ortográfica en la **decodificación grafema → fonema** (Seymour et al. 2003; Katz & Frost 1992; Ziegler & Goswami 2005). Si el speller entrega el fonema correcto de cada palabra, el lector recibe fonología limpia, y en el paso fonemas → palabra ya no hay ortografía: lo que cambia entre idiomas es fonología, largo, sílabas y voz. Por eso hay dos formas de la hipótesis, y el diseño mide las dos con tres variantes:",
+ "variants": {
+  "type": "table",
+  "header": [
+   "Variante",
+   "Qué es",
+   "Predicción"
+  ],
+  "rows": [
+   [
+    "**S0, speller puntual**",
+    "Cada letra aislada → fonema. No puede usar contexto; su techo es el de Bayes, Σ_g p(g)·max_p p(p|g). En inglés transmite la ambigüedad al lector.",
+    "**H2**: el efecto aparece en P2W (reparar una secuencia \"por regla\" hacia la palabra real). Es la lectura literal de la hipótesis."
+   ],
+   [
+    "**S1, speller con ventana ±k**",
+    "Reglas sensibles al contexto local (c ante e/i).",
+    "**H1**: el efecto aparece en el speller (más épocas, menos exactitud en palabras no vistas en inglés); P2W(S1) se acerca al oráculo."
+   ],
+   [
+    "**P2W oráculo**",
+    "El lector recibe los fonemas verdaderos.",
+    "Control: mide la dificultad fonológica y léxica sin ortografía."
+   ]
+  ]
+ },
+ "effect": "**Efecto ortográfico = diferencia entre idiomas de P2W(S0) − la del oráculo**, con su dispersión entre semillas. Para H2 el predictor por palabra es la distancia de edición fonémica entre la pronunciación por regla y la real.",
+ "h2": {
+  "n": null,
+  "text": "**H2 (principal propuesta):** \"Cuando la decodificación usa correspondencias grafema-fonema sin contexto, acceder a la forma hablada de la palabra cuesta más cuanto más se aleja la pronunciación por regla de la real, y esa distancia crece con la opacidad H(fonema|grafema) de la ortografía.\"",
+  "label": "H2 (principal propuesta)",
+  "body": "\"Cuando la decodificación usa correspondencias grafema-fonema sin contexto, acceder a la forma hablada de la palabra cuesta más cuanto más se aleja la pronunciación por regla de la real, y esa distancia crece con la opacidad H(fonema|grafema) de la ortografía.\"",
+  "resolved": false,
+  "children": []
+ },
+ "h1": {
+  "n": null,
+  "text": "**H1:** \"En un modelo que aprende a convertir grafemas en fonemas según la palabra, la dificultad de aprendizaje aumenta con H(fonema|grafema), con la fonología del léxico fija.\"",
+  "label": "H1",
+  "body": "\"En un modelo que aprende a convertir grafemas en fonemas según la palabra, la dificultad de aprendizaje aumenta con H(fonema|grafema), con la fonología del léxico fija.\"",
+  "resolved": false,
+  "children": []
+ },
+ "prediction": {
+  "n": null,
+  "text": "**Predicción para idiomas reales:** es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).",
+  "label": "Predicción para idiomas reales",
+  "body": "es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).",
+  "resolved": false,
+  "children": []
+ },
+ "conclusion": {
+  "n": null,
+  "text": "**Conclusión permitida:** la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.",
+  "label": "Conclusión permitida",
+  "body": "la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.",
+  "resolved": false,
+  "children": []
+ },
+ "decision": {
+  "id": "ipa-1",
+  "n": 1,
+  "text": "¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.",
+  "file": "PLAN_IPA.md",
+  "state": "decision",
+  "partly_resolved": false
+ },
+ "opacity_definition": {
+  "items": [
+   {
+    "n": null,
+    "text": "Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).",
+    "label": null,
+    "body": "Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).",
+    "label": null,
+    "body": "Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.",
+    "label": null,
+    "body": "Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).",
+    "label": null,
+    "body": "H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.",
+    "label": null,
+    "body": "Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.",
+    "label": null,
+    "body": "Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.",
+    "label": null,
+    "body": "Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.",
+    "resolved": false,
+    "children": []
+   }
+  ],
+  "source": {
+   "file": "PLAN_IPA.md",
+   "section": "4. Opacidad (`t_opacity`)",
+   "key": "opacidad"
+  }
+ },
+ "source": {
+  "file": "PLAN_IPA.md",
+  "section": "0. Dónde vive el efecto",
+  "key": "hipotesis"
+ },
+ "paper": {
+  "title": "6.2 Hipótesis principal (a prerregistrar)",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "**H.** Cuando la decodificación usa correspondencias grafema → fonema sin contexto, aprender a llegar a la forma hablada de una palabra cuesta más cuanto más se aleja la lectura por regla de la pronunciación real. Esa distancia crece con la opacidad H(P|G) de la ortografía."
+   },
+   {
+    "type": "paragraph",
+    "text": "**Predicción.** En la condición de lectura, descontada la de oráculo, TinyReader necesita más épocas y llega a menos exactitud en palabras nunca leídas en francés e inglés que en español. A nivel de palabra, el error crece con la distancia de reparación. Con letras sueltas y sin contexto, el francés queda mucho más cerca del inglés que del español (tabla 2b: 64,5 / 7,8 / 4,2 % de palabras exactas por regla), así que la diferencia mayor se espera entre el español y los otros dos; la diferencia entre francés e inglés puede ser chica."
+   }
+  ],
+  "source": {
+   "file": "paper/paper.html",
+   "section": "6.2 Hipótesis principal (a prerregistrar)",
+   "key": "6.2"
+  },
+  "predictions": {
+   "title": "6.3 Predicciones secundarias",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "**Consistencia por ítem.** Si el error por palabra crece de forma continua con la distancia de reparación y la inconsistencia de sus letras, el patrón es el que predice el modelo triángulo.",
+       "children": []
+      },
+      {
+       "text": "**Frecuencia × consistencia.** Con muestreo por frecuencia, la inconsistencia debería costar más en las palabras poco frecuentes.",
+       "children": []
+      }
+     ]
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "6.3 Predicciones secundarias",
+    "key": "6.3"
+   }
+  }
+ }
+}

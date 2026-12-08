@@ -1,0 +1,65 @@
+{
+ "passed": true,
+ "kind": "phonemes",
+ "metric": "centroid_self_accuracy",
+ "value": 0.8285714387893677,
+ "threshold": 0.8,
+ "threshold_source": "Decisión del 2026-12-04: el juez reconoce sus centroides (docs/pasos/02_jueces.md)",
+ "split": "test",
+ "language": "fr",
+ "voices": {
+  "train": [
+   "fr_FR-upmc-medium#0",
+   "fr_FR-upmc-medium#1",
+   "mswc train (4042 hablantes)"
+  ],
+  "test": [
+   "fr_FR-siwis-medium",
+   "fr_FR-tom-medium",
+   "mswc test (656 hablantes)"
+  ],
+  "unseen": true
+ },
+ "reasons": [],
+ "created": "2026-12-08T14:03:35",
+ "checkpoint": "best_model.ckpt",
+ "checkpoint_sha256": "dd46f607ab8e7ffcf21a6453e4cdf0693d46908a63fa2b33cae7ed8d74526843",
+ "criterion": "centroides",
+ "centroids_misclassified": [
+  {
+   "class": "u",
+   "as": "o"
+  },
+  {
+   "class": "œ",
+   "as": "ɛ"
+  },
+  {
+   "class": "œ̃",
+   "as": "ɑ̃"
+  },
+  {
+   "class": "ɔ",
+   "as": "o"
+  },
+  {
+   "class": "ɛ̃",
+   "as": "a"
+  },
+  {
+   "class": "ɲ",
+   "as": "l"
+  }
+ ],
+ "audio_gate": {
+  "metric": "kappa",
+  "value": 0.6308521567304435,
+  "threshold": 0.8,
+  "threshold_source": "PLAN_IPA §5: TinyEars-fonemas κ ≥ 0,8 en test por idioma",
+  "passed": false,
+  "reasons": [
+   "kappa = 0.6309 < 0.8"
+  ]
+ },
+ "updated": "2026-12-08T14:55:17"
+}

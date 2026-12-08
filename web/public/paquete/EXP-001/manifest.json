@@ -1,0 +1,2521 @@
+{
+ "paquete_version": 1,
+ "id": "EXP-001",
+ "kind": "experimento",
+ "citable": true,
+ "status_publicado": "completa",
+ "status_note": "",
+ "finished": "2026-12-08T15:48:15",
+ "published": "2026-12-08T15:49:36",
+ "aviso": "Las imágenes son para mirar; las cifras salen de las tablas: los JSON de api/, que son las respuestas de la API sobre los informes de test de esta corrida.",
+ "experiment": {
+  "id": "EXP-001",
+  "kind": "experimento",
+  "citable": true,
+  "status": "completa",
+  "note": "primera corrida citable del experimento completo",
+  "config": {
+   "name": "completo",
+   "file": "configs/experiment/completo.json",
+   "sha256": "fd6e116dbd140270e7b67a0f14e80a07c18277c9acc15802e1e43758d86c65a5",
+   "content": {
+    "_doc": "El experimento completo, de punta a punta (paper §3–§7). Cada etapa lee sólo lo que produjeron las anteriores en la misma corrida (corridas/<EXP-NNN>/). {langs} se expande a los idiomas; {ws} es la carpeta de la corrida; for_each repite la etapa.",
+    "langs": [
+     "es",
+     "fr",
+     "en"
+    ],
+    "stages": [
+     {
+      "id": "reglas",
+      "label": "Reglas por letra (paso 0)",
+      "cmd": [
+       "scripts/build_letter_rules.py",
+       "--langs",
+       "{langs}"
+      ]
+     },
+     {
+      "id": "letras",
+      "label": "Imágenes de letras",
+      "cmd": [
+       "scripts/render_letters.py"
+      ]
+     },
+     {
+      "id": "jueces_palabras",
+      "label": "Jueces de palabras (paso 1; semilla 1 = juez independiente)",
+      "cmd": [
+       "scripts/run_judge.py",
+       "words_eq3",
+       "--langs",
+       "{langs}",
+       "--seeds",
+       "0",
+       "1"
+      ]
+     },
+     {
+      "id": "jueces_fonemas",
+      "label": "Jueces de fonemas (paso 1)",
+      "cmd": [
+       "scripts/run_judge.py",
+       "phonemes_eq3",
+       "--langs",
+       "{langs}",
+       "--seeds",
+       "0"
+      ]
+     },
+     {
+      "id": "centroides",
+      "label": "Centroides y compuerta de los jueces",
+      "cmd": [
+       "scripts/build_centroids.py",
+       "{ws}/runs/judges/{judge}/{lang}/{seed}"
+      ],
+      "for_each": {
+       "judge_seed": [
+        [
+         "words_eq3",
+         "s0"
+        ],
+        [
+         "words_eq3",
+         "s1"
+        ],
+        [
+         "phonemes_eq3",
+         "s0"
+        ]
+       ],
+       "lang": "{langs}"
+      }
+     },
+     {
+      "id": "tinyeyes",
+      "label": "TinyEyes (paso 2)",
+      "cmd": [
+       "scripts/run_step.py",
+       "eyes",
+       "rule",
+       "--langs",
+       "{langs}",
+       "--seeds",
+       "0"
+      ]
+     },
+     {
+      "id": "tinyreader",
+      "label": "TinyReader: condiciones y blancos al azar (paso 3)",
+      "cmd": [
+       "scripts/run_step.py",
+       "reader",
+       "oraculo",
+       "regla",
+       "lectura",
+       "lectura_azar",
+       "oraculo_azar",
+       "--langs",
+       "{langs}",
+       "--seeds",
+       "0",
+       "1",
+       "2",
+       "3",
+       "4"
+      ]
+     },
+     {
+      "id": "nulos",
+      "label": "TinyReader: controles nulos (sin entrenar, orden barajado)",
+      "cmd": [
+       "scripts/run_step.py",
+       "reader",
+       "oraculo_sin_entrenar",
+       "lectura_sin_entrenar",
+       "oraculo_barajado",
+       "lectura_barajado",
+       "--langs",
+       "{langs}",
+       "--seeds",
+       "0",
+       "1",
+       "2",
+       "3",
+       "4"
+      ]
+     },
+     {
+      "id": "compuerta_oraculo",
+      "label": "Compuerta funcional del oráculo",
+      "cmd": [
+       "scripts/check_oracle_gate.py",
+       "--config",
+       "oraculo",
+       "--langs",
+       "{langs}"
+      ]
+     },
+     {
+      "id": "comparacion",
+      "label": "Efecto ortográfico y análisis por palabra (§7.3–7.4)",
+      "cmd": [
+       "scripts/analyze_transparency.py"
+      ]
+     },
+     {
+      "id": "juez_independiente",
+      "label": "Evaluación con el juez independiente",
+      "cmd": [
+       "scripts/eval_independent_judge.py",
+       "--langs",
+       "{langs}"
+      ]
+     },
+     {
+      "id": "sonda_orden",
+      "label": "Sonda de orden",
+      "cmd": [
+       "scripts/eval_order_probe.py",
+       "--langs",
+       "{langs}"
+      ]
+     },
+     {
+      "id": "espacios",
+      "label": "Espacios latentes (§7.6)",
+      "cmd": [
+       "scripts/analyze_latent.py",
+       "--langs",
+       "{langs}"
+      ]
+     },
+     {
+      "id": "paquete",
+      "label": "Paquete de resultados (visible sin GPU)",
+      "cmd": [
+       "scripts/publish_results.py"
+      ]
+     }
+    ]
+   }
+  },
+  "git": {
+   "commit": "d367a9373605f8d9d2204bdd12134bb5a059066a",
+   "branch": "nextjs-migration",
+   "dirty": false,
+   "status": []
+  },
+  "started": "2026-12-08T12:37:24",
+  "finished": "2026-12-08T15:48:15",
+  "host": {
+   "node": "(omitido)",
+   "python": "3.14.4",
+   "gpu": "NVIDIA GeForce RTX 3080, 12288 MiB"
+  },
+  "inputs": {
+   "es": {
+    "vocab.tsv": "cbc9071b1c4db5f205073612c0ff12373d3932eaefd16b90c46eca1d92ac7bbf",
+    "align.tsv": "52ab169e3df30beca8bd65c3c5e95fe37ccf0c4ec39a5298116078572eda6572",
+    "units.json": "01c2ce33b5244078c89144b075af89f0e442441609330a7dea9bd0f0b8372ce2"
+   },
+   "fr": {
+    "vocab.tsv": "ca2c10f92737db456f57c5dcd98952e18ba6e46bf3fd687e2f0744569d2a8bcf",
+    "align.tsv": "fb2a81b4b90f77e90791c65f545dcbb996c25e8e399dd2de0f799ab33c48b5fa",
+    "units.json": "02e7c963c8cf372c513ca127bbf1c4587abd22a3041d6db7d520a42a4971f843"
+   },
+   "en": {
+    "vocab.tsv": "a884b1f16c0d1d532620317910cca9c35b05a5eac5304c5b0a808fafb2913f66",
+    "align.tsv": "4ccd733388f2d9c0fa47a96725873af22b3edd8d37f8005730f504d297975f59",
+    "units.json": "439e9dd36c0f6b1bf7c05f510c6891761b524aec5934931f3e3ba07feeee0909"
+   }
+  },
+  "step_configs": {
+   "configs/experiment/completo.json": "fd6e116dbd140270e7b67a0f14e80a07c18277c9acc15802e1e43758d86c65a5",
+   "configs/eyes/rule.json": "096e51052623494e395b94134a265e1793068895f3f09e119bd41898409549ac",
+   "configs/judges/phonemes_eq3.json": "d82ae15671c6c3f5e90170fb87ccea921891d95add1299cf0abe788cf035bac5",
+   "configs/judges/phonemes_eq3_aug.json": "e581a618f0e5fa5f72f391f32496813dc28d2d3eb13c832f116abb494df07331",
+   "configs/judges/phonemes_mswc_eq.json": "c4616b4b1cce430d988ebe234b2bd1ec815cc4505c573a5bb4a89814d5749972",
+   "configs/judges/phonemes_piper.json": "0ec01002b9cc9ca0fea52b3d84345d1c8fcfad70234cb494c6d3139edafcbe5c",
+   "configs/judges/words_eq3.json": "f0d9a8155a49e74e2678409e4854f051f59692abcf76c6e85a70d2561e8da318",
+   "configs/judges/words_eq3_aug.json": "551010978b894aa92dd044706a9a85a09209b690595865535c59fdb11665fc73",
+   "configs/judges/words_mswc_eq.json": "91a9d352d390e8bda0487ef86ddd899d2f46e5fbc8f4a32a32e4941bda40d000",
+   "configs/reader/lectura.json": "ff7d3e81a9d0d386b5258f624f5dbd4058ef7319b634aae72c14e55ee7221012",
+   "configs/reader/lectura_azar.json": "891eea4274722c35238e54e2fe5be263a1f18ba8e0ab7e9201c19e1e4c5e19dc",
+   "configs/reader/lectura_barajado.json": "0ba53daa3e573a9132d6f2f97b13dc7aeec689c7911aff23566e8b8b78e775b7",
+   "configs/reader/lectura_proto.json": "d37722022d2feee8fa6e3b67595018e7fea2c643cb48cf426a738c9bc769d07d",
+   "configs/reader/lectura_sin_entrenar.json": "ee063a0ddd9f7b96fe1813843bd755516715d9336c5622f674eeddb1ddb20114",
+   "configs/reader/oraculo.json": "bb88398e367791dc2d7703214344e5ccfda5789f34fb72d3c6d79c7c6aba79c7",
+   "configs/reader/oraculo_azar.json": "3595df4dc9011ba444e0d622a34a8d08b5315a2ce4f5a8b7236c62c799ea8f23",
+   "configs/reader/oraculo_barajado.json": "a75d0616d1b1ec781029cc74fa014735de1f56380ee85a9a4b8281941e9a73c3",
+   "configs/reader/oraculo_proto.json": "5b4af92171b0b029ac59f75e9ae825e904396c0957d8329484cd5c00ab6be251",
+   "configs/reader/oraculo_sin_entrenar.json": "40ee49b19d31f428a17c3fa3564b593cbe329e22f03f01791976e5a1119bfd24",
+   "configs/reader/regla.json": "440f5c9bfd28cc72fdb20d9a24861368c0e3551ffb0ad705fcf740a1aaf6c6fc"
+  },
+  "argv": [
+   "--nota",
+   "primera corrida citable del experimento completo"
+  ],
+  "stages": [
+   {
+    "id": "reglas",
+    "label": "Reglas por letra (paso 0)",
+    "status": "hecha",
+    "started": "2026-12-08T12:37:24",
+    "commands": [
+     "scripts/build_letter_rules.py --langs es fr en"
+    ],
+    "log": "logs/reglas.log",
+    "seconds": 85,
+    "returncode": 0,
+    "finished": "2026-12-08T12:38:49"
+   },
+   {
+    "id": "letras",
+    "label": "Imágenes de letras",
+    "status": "hecha",
+    "started": "2026-12-08T12:38:49",
+    "commands": [
+     "scripts/render_letters.py"
+    ],
+    "log": "logs/letras.log",
+    "seconds": 12,
+    "returncode": 0,
+    "finished": "2026-12-08T12:39:01"
+   },
+   {
+    "id": "jueces_palabras",
+    "label": "Jueces de palabras (paso 1; semilla 1 = juez independiente)",
+    "status": "hecha",
+    "started": "2026-12-08T12:39:01",
+    "commands": [
+     "scripts/run_judge.py words_eq3 --langs es fr en --seeds 0 1"
+    ],
+    "log": "logs/jueces_palabras.log",
+    "seconds": 2945,
+    "returncode": 0,
+    "finished": "2026-12-08T13:28:06"
+   },
+   {
+    "id": "jueces_fonemas",
+    "label": "Jueces de fonemas (paso 1)",
+    "status": "hecha",
+    "started": "2026-12-08T13:28:06",
+    "commands": [
+     "scripts/run_judge.py phonemes_eq3 --langs es fr en --seeds 0"
+    ],
+    "log": "logs/jueces_fonemas.log",
+    "seconds": 3184,
+    "returncode": 0,
+    "finished": "2026-12-08T14:21:10"
+   },
+   {
+    "id": "centroides",
+    "label": "Centroides y compuerta de los jueces",
+    "status": "hecha",
+    "started": "2026-12-08T14:21:10",
+    "commands": [
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/es/s0",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/fr/s0",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/en/s0",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/es/s1",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/fr/s1",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/words_eq3/en/s1",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/phonemes_eq3/es/s0",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/phonemes_eq3/fr/s0",
+     "scripts/build_centroids.py corridas/EXP-001/runs/judges/phonemes_eq3/en/s0"
+    ],
+    "log": "logs/centroides.log",
+    "seconds": 2433,
+    "returncode": 0,
+    "finished": "2026-12-08T15:01:44"
+   },
+   {
+    "id": "tinyeyes",
+    "label": "TinyEyes (paso 2)",
+    "status": "hecha",
+    "started": "2026-12-08T15:01:44",
+    "commands": [
+     "scripts/run_step.py eyes rule --langs es fr en --seeds 0"
+    ],
+    "log": "logs/tinyeyes.log",
+    "seconds": 62,
+    "returncode": 0,
+    "finished": "2026-12-08T15:02:45"
+   },
+   {
+    "id": "tinyreader",
+    "label": "TinyReader: condiciones y blancos al azar (paso 3)",
+    "status": "hecha",
+    "started": "2026-12-08T15:02:45",
+    "commands": [
+     "scripts/run_step.py reader oraculo regla lectura lectura_azar oraculo_azar --langs es fr en --seeds 0 1 2 3 4"
+    ],
+    "log": "logs/tinyreader.log",
+    "seconds": 1458,
+    "returncode": 0,
+    "finished": "2026-12-08T15:27:04"
+   },
+   {
+    "id": "nulos",
+    "label": "TinyReader: controles nulos (sin entrenar, orden barajado)",
+    "status": "hecha",
+    "started": "2026-12-08T15:27:04",
+    "commands": [
+     "scripts/run_step.py reader oraculo_sin_entrenar lectura_sin_entrenar oraculo_barajado lectura_barajado --langs es fr en --seeds 0 1 2 3 4"
+    ],
+    "log": "logs/nulos.log",
+    "seconds": 658,
+    "returncode": 0,
+    "finished": "2026-12-08T15:38:02"
+   },
+   {
+    "id": "compuerta_oraculo",
+    "label": "Compuerta funcional del oráculo",
+    "status": "hecha",
+    "started": "2026-12-08T15:38:02",
+    "commands": [
+     "scripts/check_oracle_gate.py --config oraculo --langs es fr en"
+    ],
+    "log": "logs/compuerta_oraculo.log",
+    "seconds": 0,
+    "returncode": 0,
+    "finished": "2026-12-08T15:38:02"
+   },
+   {
+    "id": "comparacion",
+    "label": "Efecto ortográfico y análisis por palabra (§7.3–7.4)",
+    "status": "hecha",
+    "started": "2026-12-08T15:38:02",
+    "commands": [
+     "scripts/analyze_transparency.py"
+    ],
+    "log": "logs/comparacion.log",
+    "seconds": 26,
+    "returncode": 0,
+    "finished": "2026-12-08T15:38:28"
+   },
+   {
+    "id": "juez_independiente",
+    "label": "Evaluación con el juez independiente",
+    "status": "hecha",
+    "started": "2026-12-08T15:38:28",
+    "commands": [
+     "scripts/eval_independent_judge.py --langs es fr en"
+    ],
+    "log": "logs/juez_independiente.log",
+    "seconds": 501,
+    "returncode": 0,
+    "finished": "2026-12-08T15:46:49"
+   },
+   {
+    "id": "sonda_orden",
+    "label": "Sonda de orden",
+    "status": "hecha",
+    "started": "2026-12-08T15:46:49",
+    "commands": [
+     "scripts/eval_order_probe.py --langs es fr en"
+    ],
+    "log": "logs/sonda_orden.log",
+    "seconds": 16,
+    "returncode": 0,
+    "finished": "2026-12-08T15:47:05"
+   },
+   {
+    "id": "espacios",
+    "label": "Espacios latentes (§7.6)",
+    "status": "hecha",
+    "started": "2026-12-08T15:47:05",
+    "commands": [
+     "scripts/analyze_latent.py --langs es fr en"
+    ],
+    "log": "logs/espacios.log",
+    "seconds": 57,
+    "returncode": 0,
+    "finished": "2026-12-08T15:48:02"
+   },
+   {
+    "id": "paquete",
+    "label": "Paquete de resultados (visible sin GPU)",
+    "status": "hecha",
+    "started": "2026-12-08T15:48:02",
+    "commands": [
+     "scripts/publish_results.py"
+    ],
+    "log": "logs/paquete.log",
+    "seconds": 13,
+    "returncode": 0,
+    "finished": "2026-12-08T15:48:15"
+   }
+  ],
+  "seconds": 11451
+ },
+ "publicacion": {
+  "script": "scripts/publish_results.py",
+  "git": {
+   "commit": "d367a9373605f8d9d2204bdd12134bb5a059066a",
+   "branch": "nextjs-migration",
+   "dirty": true,
+   "changes": [
+    " M paper/paper.html",
+    " M paper/paper.pdf",
+    "?? corridas/"
+   ],
+   "dirty_scope": "sin contar el paquete (web/public/paquete/, visor/), la corrida misma ni informes nuevos de experiments/"
+  },
+  "versions": {
+   "python": "3.14.4",
+   "fastapi": "0.162.0",
+   "starlette": "1.10.0",
+   "pydantic": "2.14.4",
+   "torch": "2.9.0",
+   "numpy": "2.3.3"
+  },
+  "torch_importado": false,
+  "rutas_absolutas": {}
+ },
+ "pesos": {
+  "runs/eyes/rule/en/s0/best_model.ckpt": "241fb3c68179b40a6d793f4828422e03de758ad27412df5f35606bd01bfbf474",
+  "runs/eyes/rule/en/s0/imagined.pt": "3b7f7cb3481ccec7e7262f368b74dd714e6137a72c9765ca8412e3726b0b6953",
+  "runs/eyes/rule/es/s0/best_model.ckpt": "d74245af212110fda846e843812965716b8142865979e79bdeccd6b6b8744e42",
+  "runs/eyes/rule/es/s0/imagined.pt": "ae515d86b8fb04c0a7c6a91bfa0e4edbac46bff033a02af72f271039622c9211",
+  "runs/eyes/rule/fr/s0/best_model.ckpt": "8eaf9e230eef6f6fcc78e057c35439b6433993ea4f5255ca886ec2e5648eb317",
+  "runs/eyes/rule/fr/s0/imagined.pt": "f9c0e3049dd307ce971e03caa13b9371cf0ab0226bfbb2db4e19019f4c02f37d",
+  "runs/judges/phonemes_eq3/en/s0/best_model.ckpt": "91923e8f98e7b4ac50a2b88b7cc99d282e1fb48db7f5295ba25454a70e1d3fc6",
+  "runs/judges/phonemes_eq3/en/s0/centroids.pt": "b407f9cc87ad2430587ce29195f7e514e2a9b9e51eb733a6f41a28fe4819fd4e",
+  "runs/judges/phonemes_eq3/es/s0/best_model.ckpt": "ee59b98a0e666aa5ceb287a60e0bbc0f41453af8699d226c197e4d94dac8ca63",
+  "runs/judges/phonemes_eq3/es/s0/centroids.pt": "79dfd7608236442ec28f1bdf9ed62879d904e04d7be52fcd976ba1af42855dc9",
+  "runs/judges/phonemes_eq3/fr/s0/best_model.ckpt": "dd46f607ab8e7ffcf21a6453e4cdf0693d46908a63fa2b33cae7ed8d74526843",
+  "runs/judges/phonemes_eq3/fr/s0/centroids.pt": "69deb4e5ab6af71604b1534992c6391d2bd39fabbfbfd6e93525bbfa9eb5c3af",
+  "runs/judges/words_eq3/en/s0/best_model.ckpt": "caebf7862df5c4bf402500dbd148487d3296e51d2788044ba1555a26fc99c7b2",
+  "runs/judges/words_eq3/en/s0/centroids.pt": "6fa1a1638cd15addea408f9c321a2327932042747fb1af646c800763e3b2a0d2",
+  "runs/judges/words_eq3/en/s1/best_model.ckpt": "294017ed4394a332bc73d41e8b52eb464becd88a9c773a2a4106ad947911f7b0",
+  "runs/judges/words_eq3/en/s1/centroids.pt": "765fb0c72ec2de1844c95a5d42ca5fc33414eb2725f12db58c223fd5559f5398",
+  "runs/judges/words_eq3/es/s0/best_model.ckpt": "9fab653f43bd4c44f8d17f641dc4635ea24529a9b77297ccb62ff7565da0e48a",
+  "runs/judges/words_eq3/es/s0/centroids.pt": "262570c2fee6de9110c5f8e9557d3da7edd1fb7698088bf156d0d9d52cff74c6",
+  "runs/judges/words_eq3/es/s1/best_model.ckpt": "7465372f4abbc4b12df7b115e1efa71ac4148a1850259d2387a3ab98b5bdb8d6",
+  "runs/judges/words_eq3/es/s1/centroids.pt": "c8c5299f0dcfba490f3c6f668cea2283c1c146fef4725bf66acde7982f91da27",
+  "runs/judges/words_eq3/fr/s0/best_model.ckpt": "2698c6992310c0eed5b784c0c3ddfa87b9374761e76cbb0c276037585941ef18",
+  "runs/judges/words_eq3/fr/s0/centroids.pt": "ad5490bdb8f8338fdedd996963404665094c50e502e05d941a6c1fc58a9a07d0",
+  "runs/judges/words_eq3/fr/s1/best_model.ckpt": "f6b4d9b0386165b8033b3fe6105e504ad1f8cd58490e4e8883f4d80ee427f5e0",
+  "runs/judges/words_eq3/fr/s1/centroids.pt": "fb5805e3c539af6a53e14302fcb8b07feb832bf0f527521a845466b6bf9d4ec1",
+  "runs/reader/lectura/en/s0/best_model.ckpt": "4b5bc64f408116bb64ee33c114417907e7f154dfd0aae186258436dfa7805edb",
+  "runs/reader/lectura/en/s1/best_model.ckpt": "a38ac01fded5de8a43898c6c09981b5905c0e9128eee3b521996fea4b99ea4c8",
+  "runs/reader/lectura/en/s2/best_model.ckpt": "7c7a287ce4caceb98a015226fc917ab2211f0968d69c58eab09283ad407ad013",
+  "runs/reader/lectura/en/s3/best_model.ckpt": "8a201facde8b398166fc6b3aec03c0592004903d2b06be433959211aaf506120",
+  "runs/reader/lectura/en/s4/best_model.ckpt": "4a5f9bc99f4c3c3fd7220060619134e9c72d30148ec2748910b8b1065542af99",
+  "runs/reader/lectura/es/s0/best_model.ckpt": "2f5698b6c03544313ea8e19b436c86af403cf88bd1ff121be40cebd386c0ef5d",
+  "runs/reader/lectura/es/s1/best_model.ckpt": "319d85137b67284c3cdd53a2654624c65e5a74734e87a6059e9c243256670f46",
+  "runs/reader/lectura/es/s2/best_model.ckpt": "45ff1f2355d8c5c3c38f4a095a86476e7acf17bd51ed2256903a39aa2065bef0",
+  "runs/reader/lectura/es/s3/best_model.ckpt": "1816fffa0f0b4632f50dc341227a967a6305883e7526bc2e4b6fba6bc29fc4a0",
+  "runs/reader/lectura/es/s4/best_model.ckpt": "f22038cd62b99114f0ce7a2037e5368fa692d27a0fc64356d7715941b82aecd8",
+  "runs/reader/lectura/fr/s0/best_model.ckpt": "38a68a64f075879e68197f9c1af13a578f412aed8aa3770d27a98e0f40ffec39",
+  "runs/reader/lectura/fr/s1/best_model.ckpt": "f4aa097d209a9dccdba032b76d6ebf80d22db3ab33e1c42bce87ed17da170b3d",
+  "runs/reader/lectura/fr/s2/best_model.ckpt": "2ba477da471bf202795e3ccbd2f8523bd92d23fe987a9249db0ca6b90f39e665",
+  "runs/reader/lectura/fr/s3/best_model.ckpt": "43ea4d3715a753b1d0610336efa3308c27c854908922f0d69bd97edab2355a07",
+  "runs/reader/lectura/fr/s4/best_model.ckpt": "bfa30053e91853dc7f8932cf85d4752515a853b584b9aac1d013a8e0bf3c28d8",
+  "runs/reader/lectura_azar/en/s0/best_model.ckpt": "0cfa8a709772760bdf0d4fa234645ff8abb48d8debbfe82d3dd615027a46e737",
+  "runs/reader/lectura_azar/en/s1/best_model.ckpt": "0e6d530e12999800c94e198c9230efff7afedc625145fc6bd82950810ac79a31",
+  "runs/reader/lectura_azar/en/s2/best_model.ckpt": "3dd86bac2674a987874e5c14494c2a9ee2242a11f2d7996ce3304e617c368f00",
+  "runs/reader/lectura_azar/en/s3/best_model.ckpt": "af2d9b7e5ceedceb2eb5a63f351eaff55e99aea88e3183e12c49bef4c3ac0891",
+  "runs/reader/lectura_azar/en/s4/best_model.ckpt": "8ae4fd057d98820a4f87d6b7aaba2aa92be07fc6ddb6cdbcaf90cabc245b923e",
+  "runs/reader/lectura_azar/es/s0/best_model.ckpt": "ad557ee02a0ca32c03ba9bdf59b764150e6dbd53ff7daa8c81c224961c981870",
+  "runs/reader/lectura_azar/es/s1/best_model.ckpt": "79dacae81375b44eac228ffd27d89a9465763d4f292906b0a8c5e7fb61e9b020",
+  "runs/reader/lectura_azar/es/s2/best_model.ckpt": "55f63887cedb73cf8ad64f485bf72ad49022d2382cc97d3ac2e6a87982668aad",
+  "runs/reader/lectura_azar/es/s3/best_model.ckpt": "31e4c7f28ac74582943f8fabb7a573b00319f35a824822e4a89dd317c4710249",
+  "runs/reader/lectura_azar/es/s4/best_model.ckpt": "f4db468a652c4baaeaa4771a8833293395a41260ad8ab9e12528b7e344f22ed0",
+  "runs/reader/lectura_azar/fr/s0/best_model.ckpt": "7f6e7ac8027c4f408bb54ae0b10acf26957f87fb3092ed14c501beaef89c0b4b",
+  "runs/reader/lectura_azar/fr/s1/best_model.ckpt": "414b773129f9f232576a26bbfc49b47d8c768e86d21710ea9d0df98d70ae2017",
+  "runs/reader/lectura_azar/fr/s2/best_model.ckpt": "f605ef41a57a159a85b341e5ea913463f51e9739ffe635700fa2dd576fa84ad8",
+  "runs/reader/lectura_azar/fr/s3/best_model.ckpt": "f5d3ab32b0a82c2caabde955f91539714720d3672682c6f2ae90d8cf31e62904",
+  "runs/reader/lectura_azar/fr/s4/best_model.ckpt": "cd346c2baa1083bc9f732d6806e236dc3ea95096f9e7a90d4ffa04273782b8b4",
+  "runs/reader/lectura_barajado/en/s0/best_model.ckpt": "901a11d55ff77c05643b210ffd1fe2aa05d0565b90f9eb0b04ae40bc67c663a3",
+  "runs/reader/lectura_barajado/en/s1/best_model.ckpt": "244fa9b4578b0bc29efe22871173469d48f9ea90ce4a7e29f41ca9bcb5a2d0db",
+  "runs/reader/lectura_barajado/en/s2/best_model.ckpt": "7cca280ce872948463a05c22a48a6cbbb7a670b11c9349fbb9d3a86b539ea244",
+  "runs/reader/lectura_barajado/en/s3/best_model.ckpt": "ae1554629ba19fac25d10da3f4dd5fa3bdbbb0dac110ddb966bc7800d4d9cc10",
+  "runs/reader/lectura_barajado/en/s4/best_model.ckpt": "3c4facfe3fe452f0f784c78194811dd66074801339f51e1d33094236339bbc80",
+  "runs/reader/lectura_barajado/es/s0/best_model.ckpt": "9500aa644ce01830c9429bad6e853e082be31c1a5a9088564a9bf3787f1e2bca",
+  "runs/reader/lectura_barajado/es/s1/best_model.ckpt": "e424332067985bc970c53a24c965a411728ed8f2915cfe35daab5313ef06f754",
+  "runs/reader/lectura_barajado/es/s2/best_model.ckpt": "82271382050d577081d0d4b8da7dea3774d0dc4cdaba581ea8c88a0ccc695a9c",
+  "runs/reader/lectura_barajado/es/s3/best_model.ckpt": "aa3ade0a1d5f173ab0b391b8b44983da47e3e64539462c9cde79d236dd17cde2",
+  "runs/reader/lectura_barajado/es/s4/best_model.ckpt": "8cc1f4ed4d1c8fd4ceff97dd25e819d2a86a7be2d18edfd80b39a3f2a4659734",
+  "runs/reader/lectura_barajado/fr/s0/best_model.ckpt": "ddb753b0d548a40a2b60ebeee98a38d44b1331ffc54f1806d071547a15c941db",
+  "runs/reader/lectura_barajado/fr/s1/best_model.ckpt": "d06f8b5f6a90a0591749c340dbe55dec4c8b502b6d01cbf9fd5509043ed67f97",
+  "runs/reader/lectura_barajado/fr/s2/best_model.ckpt": "56974442225fac5e6e661ef52e9f478f710f91ebc163a11d3ce65586c1fda53f",
+  "runs/reader/lectura_barajado/fr/s3/best_model.ckpt": "33532b01c0949b0a184ae35c29cabc36feff6ab35efb8b25e888052bf85a2681",
+  "runs/reader/lectura_barajado/fr/s4/best_model.ckpt": "ad86bcebc010d9fbb3649270a30a99202c1572b10d08228728822b6252fb3f79",
+  "runs/reader/oraculo/en/s0/best_model.ckpt": "2e0d45e477b5586368486194e538c222677ffb4f8fedc9b3f694c0a94ac41ac8",
+  "runs/reader/oraculo/en/s1/best_model.ckpt": "a3cf73ef065ddda76588892b82a0a296be09081799984e808723bd5b4207b6f4",
+  "runs/reader/oraculo/en/s2/best_model.ckpt": "7312b0b2feb4549ecd83aa30ea9579db16797af170552b6734e27498039fef85",
+  "runs/reader/oraculo/en/s3/best_model.ckpt": "a138aa889c513b1b12147a0199321cb1d490d098128517a5415c7e46504a259d",
+  "runs/reader/oraculo/en/s4/best_model.ckpt": "ff1173a85a7893ab46f172c25fff698011e209a5a5f16adec909dc0ff5fd7d8c",
+  "runs/reader/oraculo/es/s0/best_model.ckpt": "7d3643fac47e7714e0ffdf9e499666cb587c42b019d5b23bdb09054a1c66b294",
+  "runs/reader/oraculo/es/s1/best_model.ckpt": "286d174b1ff896e0bc7d1181b4d8bde57049a42c2f4300666dd67a0ab38b7e33",
+  "runs/reader/oraculo/es/s2/best_model.ckpt": "4a0fbe6886708ac088bed11e42ef6c66586ed550c3d916404a33fcf6a3b2e66f",
+  "runs/reader/oraculo/es/s3/best_model.ckpt": "d8b26c4450afded0c3a54c39882485897cdbf1d5ee70105267a8fb67bc131fa8",
+  "runs/reader/oraculo/es/s4/best_model.ckpt": "6f58ebbdaacf10414b1b9bed7253616c3aa79446765fbcca5f4ef6d246f01c0a",
+  "runs/reader/oraculo/fr/s0/best_model.ckpt": "b3eacc05dc36b5ab210afb4514596905a62aabb2399d16934de426a98ec0ff5c",
+  "runs/reader/oraculo/fr/s1/best_model.ckpt": "526b451d67c4a1acaa5a53c13a0e20751df8265dc90b1a424ae1de468558da29",
+  "runs/reader/oraculo/fr/s2/best_model.ckpt": "0dad8b1e94e10588d3aa51b14e95532db939c1667140f69812d9b286baeb8d09",
+  "runs/reader/oraculo/fr/s3/best_model.ckpt": "dd1a1f3fffb3bf07957fe68436733c2b9c342e9a72d7935db81e5d30295a06ec",
+  "runs/reader/oraculo/fr/s4/best_model.ckpt": "6ebc8554eeb13f29a67cb5361c54b87653a3551332904656af2d667a03cb4258",
+  "runs/reader/oraculo_azar/en/s0/best_model.ckpt": "e0faba7fd862ab7a32ff704f6db89e2b9463c03b3f7a834ac93cf041d1cf91a6",
+  "runs/reader/oraculo_azar/en/s1/best_model.ckpt": "242f3c14cd3ef1242197f874ab89afc1064a86a31fc6855c295ce96e20524da9",
+  "runs/reader/oraculo_azar/en/s2/best_model.ckpt": "ccb1fdb1e444e84d6ceaa7ffc8fb272667479f91e75b692293ab12fd1bc0e008",
+  "runs/reader/oraculo_azar/en/s3/best_model.ckpt": "cfb70c6c14dce0d90fb16cf2c0fee8f86b3d28a247bb2a058648b2a075c52b09",
+  "runs/reader/oraculo_azar/en/s4/best_model.ckpt": "0d716b968d4466dbb85a897e78755ce640b3237831cb8bbd53632fe64cf62e49",
+  "runs/reader/oraculo_azar/es/s0/best_model.ckpt": "d1796b41818589e84b08c0d2f16aa04bbd98f89d3a36090cb7566029844e0564",
+  "runs/reader/oraculo_azar/es/s1/best_model.ckpt": "93ed86b708c96294e96f4fbc032447cff9d061fa23a221b9871cfadc543e4802",
+  "runs/reader/oraculo_azar/es/s2/best_model.ckpt": "066e422ee3046fb325286731f462873bef9d79b71717e14fa505e8407c3cf445",
+  "runs/reader/oraculo_azar/es/s3/best_model.ckpt": "bef029a28a0ed3a5179676c2c9b563646ef4ac0f57e5ec136dab329b4b2ffec0",
+  "runs/reader/oraculo_azar/es/s4/best_model.ckpt": "259cb2c86d750375ae71df4bfb387e281f1032c6c2e352c5fd585388171672cf",
+  "runs/reader/oraculo_azar/fr/s0/best_model.ckpt": "5df008e957cfb89521d9d4fc512c0440580239679db9be70218245f2d646268a",
+  "runs/reader/oraculo_azar/fr/s1/best_model.ckpt": "2b821bb0a7d814405ffb1f45899463369c4e48c4bec787845c07f54f6402384d",
+  "runs/reader/oraculo_azar/fr/s2/best_model.ckpt": "238bf5614650c701bc6007c4548cd012e1fe4516eff4accf498257558c0a5182",
+  "runs/reader/oraculo_azar/fr/s3/best_model.ckpt": "738d5b41179b007dd02026bdaa0536371363c7088eed14f1e39f570c5c725a37",
+  "runs/reader/oraculo_azar/fr/s4/best_model.ckpt": "474a9bbdddafd9e09ac20803b55da3f19e14079ca61ccf60558cd23a1b815368",
+  "runs/reader/oraculo_barajado/en/s0/best_model.ckpt": "81df86832586258b5e7036ca9e1e0e76cdef51a12c46de88d065b08110c681b6",
+  "runs/reader/oraculo_barajado/en/s1/best_model.ckpt": "70b6d72ae849e87d6cbb25e55d0fed6b9ea71e3ad24a52393325b59170eede16",
+  "runs/reader/oraculo_barajado/en/s2/best_model.ckpt": "f9586adde65c5b133130ad87d3a91854d234eab9d1a2a1014ff228381f45a9e6",
+  "runs/reader/oraculo_barajado/en/s3/best_model.ckpt": "2c9a779e914a4b407825a95d6380583efaa2e9f4fdff13996e420c370684b3e7",
+  "runs/reader/oraculo_barajado/en/s4/best_model.ckpt": "452ccfbc2807cf30efc6d931034a6e4e13684533ad56a66beb513973d15f2e82",
+  "runs/reader/oraculo_barajado/es/s0/best_model.ckpt": "36068041ab00ee6790a350657930d8516421839ffd29901d3a35e2a9ac72723a",
+  "runs/reader/oraculo_barajado/es/s1/best_model.ckpt": "8559fac5dce8ba7d87e948875e133b29679d27ffea60f12bc5ee8d4b5bb0094c",
+  "runs/reader/oraculo_barajado/es/s2/best_model.ckpt": "889cdb4b5d5cd0d48bec3935d9df13ca1d4d466e502a6f5a865e3cba96e04d3b",
+  "runs/reader/oraculo_barajado/es/s3/best_model.ckpt": "dd7f8256e5ff3518c757461aed976bea7ccd5446acdb675ab70babb416144083",
+  "runs/reader/oraculo_barajado/es/s4/best_model.ckpt": "03ba889f8f8015abd917c3b445957f895d8a9340154cb7d0049cd80e17f1b768",
+  "runs/reader/oraculo_barajado/fr/s0/best_model.ckpt": "da3580371abef3ab39f3fee23bc9228778fdb3f68cf0cbaf1ea26f8ed825e927",
+  "runs/reader/oraculo_barajado/fr/s1/best_model.ckpt": "78c148e9a647a4d4721c732421739a768f5391d16d30295c27af306b900542c7",
+  "runs/reader/oraculo_barajado/fr/s2/best_model.ckpt": "257b4840120cbb9e6a6135a59bbeab3d1ad8cc78d07fc4ff0f4893934d64ecc6",
+  "runs/reader/oraculo_barajado/fr/s3/best_model.ckpt": "9738f3ea8c3cd8d62903832beae70e79c9294729fe4c954750f4b254b687f3ed",
+  "runs/reader/oraculo_barajado/fr/s4/best_model.ckpt": "2b2a113783cbeec246a0e74273bb4e686e8a76b5ea0ba208905a155321df22ca",
+  "runs/reader/regla/en/s0/best_model.ckpt": "c3041e7131d964f373e1439e47ce9d37c70f5fe04bbeb6e6989e653582d5cf35",
+  "runs/reader/regla/en/s1/best_model.ckpt": "2839acee106680953533e5f441b4ffb9542f19df75b3235ae13cbb1b6f21da77",
+  "runs/reader/regla/en/s2/best_model.ckpt": "445c71511d6d2186d615d0694b570fadf31d248ed959e36fe827602ad2e80d42",
+  "runs/reader/regla/en/s3/best_model.ckpt": "875f36330459aab6a238686a094cce35b5b03e49bf073a684ed906295e093640",
+  "runs/reader/regla/en/s4/best_model.ckpt": "67ff3b97ffbc8d57bbd2987fa9b1e8ecd5f107642ef3d1df6ac2cd971196d29a",
+  "runs/reader/regla/es/s0/best_model.ckpt": "42488c6ec9664cf2a5aa814d895c1993b8d0a9de5ecdb397a0c700495b63cafc",
+  "runs/reader/regla/es/s1/best_model.ckpt": "8b5bd3725aabe5cd5958e6672311c19e68bf3676c73cf91f48b2c387289705b0",
+  "runs/reader/regla/es/s2/best_model.ckpt": "5e813644329e6d908798083e3414be05f0e560faccf446aed25dd33f731e0ece",
+  "runs/reader/regla/es/s3/best_model.ckpt": "1c7366cd49624dc43361e154c095b0367aac4aea75dbeba16255a33ac26d9a01",
+  "runs/reader/regla/es/s4/best_model.ckpt": "eb6559c0b78a5cc468eb55ab4f08547571808248bb7315bc3c3685cc6fa2b1d3",
+  "runs/reader/regla/fr/s0/best_model.ckpt": "9d40c236fa7af59b2d27e149d0a4e2e813b774f41a5ffcd5b00189bba6f6dec8",
+  "runs/reader/regla/fr/s1/best_model.ckpt": "a170fe6838f71cea92835062c9893f555bf4adce5bda2267e96e44dc1afce7ba",
+  "runs/reader/regla/fr/s2/best_model.ckpt": "fda12611b3b2823f1685a976f3b956537d97a9f2ddef84591ed6e14bb147fda5",
+  "runs/reader/regla/fr/s3/best_model.ckpt": "66ceb248e1ee0b1c2d59ebb3fa1edb6c739b8911e6a44a39d2aeac08c33a3087",
+  "runs/reader/regla/fr/s4/best_model.ckpt": "e439c728185ecc1d79e59e63827b840da640274da1278be611141795b512ce5d"
+ },
+ "resumen": {
+  "consultas": 234,
+  "faltan": 0,
+  "figuras": 4
+ },
+ "figuras": [
+  "experiments/latent/latent_fonemas.png",
+  "experiments/latent/latent_palabras.png",
+  "experiments/transparency/curvas.png",
+  "experiments/transparency/por_palabra.png"
+ ],
+ "consultas": {
+  "meta": {
+   "status": 200,
+   "file": "api/meta.json"
+  },
+  "steps": {
+   "status": 200,
+   "file": "api/steps.json"
+  },
+  "pipeline": {
+   "status": 200,
+   "file": "api/pipeline.json"
+  },
+  "project/hypothesis": {
+   "status": 200,
+   "file": "api/project%2Fhypothesis.json"
+  },
+  "project/process": {
+   "status": 200,
+   "file": "api/project%2Fprocess.json"
+  },
+  "project/method": {
+   "status": 200,
+   "file": "api/project%2Fmethod.json"
+  },
+  "project/plan": {
+   "status": 200,
+   "file": "api/project%2Fplan.json"
+  },
+  "project/decisions": {
+   "status": 200,
+   "file": "api/project%2Fdecisions.json"
+  },
+  "paper": {
+   "status": 200,
+   "file": "api/paper.json"
+  },
+  "results/transparency": {
+   "status": 200,
+   "file": "api/results%2Ftransparency.json"
+  },
+  "results/latent": {
+   "status": 200,
+   "file": "api/results%2Flatent.json"
+  },
+  "reports/judges": {
+   "status": 200,
+   "file": "api/reports%2Fjudges.json"
+  },
+  "reports/judges?judge=words": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%3Fjudge%3Dwords.json"
+  },
+  "reports/judges?judge=phonemes": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%3Fjudge%3Dphonemes.json"
+  },
+  "reports/eyes": {
+   "status": 200,
+   "file": "api/reports%2Feyes.json"
+  },
+  "reports/reader": {
+   "status": 200,
+   "file": "api/reports%2Freader.json"
+  },
+  "data/plan": {
+   "status": 200,
+   "file": "api/data%2Fplan.json"
+  },
+  "data/pilot": {
+   "status": 200,
+   "file": "api/data%2Fpilot.json"
+  },
+  "data/lexicon": {
+   "status": 200,
+   "file": "api/data%2Flexicon.json"
+  },
+  "data/opacity": {
+   "status": 200,
+   "file": "api/data%2Fopacity.json"
+  },
+  "data/voices": {
+   "status": 200,
+   "file": "api/data%2Fvoices.json"
+  },
+  "docs/plan_ipa": {
+   "status": 200,
+   "file": "api/docs%2Fplan_ipa.json"
+  },
+  "docs/plan_datos": {
+   "status": 200,
+   "file": "api/docs%2Fplan_datos.json"
+  },
+  "docs/migracion": {
+   "status": 200,
+   "file": "api/docs%2Fmigracion.json"
+  },
+  "docs/preregistro": {
+   "status": 200,
+   "file": "api/docs%2Fpreregistro.json"
+  },
+  "docs/tesis": {
+   "status": 200,
+   "file": "api/docs%2Ftesis.json"
+  },
+  "docs/fonemas": {
+   "status": 200,
+   "file": "api/docs%2Ffonemas.json"
+  },
+  "results/latent/es": {
+   "status": 200,
+   "file": "api/results%2Flatent%2Fes.json"
+  },
+  "letters?lang=es": {
+   "status": 200,
+   "file": "api/letters%3Flang%3Des.json"
+  },
+  "rules/es?limit=1": {
+   "status": 200,
+   "file": "api/rules%2Fes%3Flimit%3D1.json"
+  },
+  "phonemes/es": {
+   "status": 200,
+   "file": "api/phonemes%2Fes.json"
+  },
+  "lexicon/es?limit=1": {
+   "status": 200,
+   "file": "api/lexicon%2Fes%3Flimit%3D1.json"
+  },
+  "lexicon/es?kind=words&limit=50&offset=0": {
+   "status": 200,
+   "file": "api/lexicon%2Fes%3Fkind%3Dwords%26limit%3D50%26offset%3D0.json"
+  },
+  "data/opacity/letters?lang=es": {
+   "status": 200,
+   "file": "api/data%2Fopacity%2Fletters%3Flang%3Des.json"
+  },
+  "data/lexicon/vocab?lang=es&limit=400": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400.json"
+  },
+  "rules/es?limit=50&offset=0&split=train": {
+   "status": 200,
+   "file": "api/rules%2Fes%3Flimit%3D50%26offset%3D0%26split%3Dtrain.json"
+  },
+  "rules/es?limit=50&offset=0&split=val": {
+   "status": 200,
+   "file": "api/rules%2Fes%3Flimit%3D50%26offset%3D0%26split%3Dval.json"
+  },
+  "rules/es?limit=50&offset=0&split=test": {
+   "status": 200,
+   "file": "api/rules%2Fes%3Flimit%3D50%26offset%3D0%26split%3Dtest.json"
+  },
+  "rules/es?limit=50&offset=0": {
+   "status": 200,
+   "file": "api/rules%2Fes%3Flimit%3D50%26offset%3D0.json"
+  },
+  "data/lexicon/vocab?lang=es&limit=400&split=val": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400%26split%3Dval.json"
+  },
+  "data/lexicon/vocab?lang=es&limit=400&split=train": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400%26split%3Dtrain.json"
+  },
+  "data/lexicon/vocab?lang=es&limit=400&split=test": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400%26split%3Dtest.json"
+  },
+  "results/latent/fr": {
+   "status": 200,
+   "file": "api/results%2Flatent%2Ffr.json"
+  },
+  "letters?lang=fr": {
+   "status": 200,
+   "file": "api/letters%3Flang%3Dfr.json"
+  },
+  "rules/fr?limit=1": {
+   "status": 200,
+   "file": "api/rules%2Ffr%3Flimit%3D1.json"
+  },
+  "phonemes/fr": {
+   "status": 200,
+   "file": "api/phonemes%2Ffr.json"
+  },
+  "lexicon/fr?limit=1": {
+   "status": 200,
+   "file": "api/lexicon%2Ffr%3Flimit%3D1.json"
+  },
+  "lexicon/fr?kind=words&limit=50&offset=0": {
+   "status": 200,
+   "file": "api/lexicon%2Ffr%3Fkind%3Dwords%26limit%3D50%26offset%3D0.json"
+  },
+  "data/opacity/letters?lang=fr": {
+   "status": 200,
+   "file": "api/data%2Fopacity%2Fletters%3Flang%3Dfr.json"
+  },
+  "data/lexicon/vocab?lang=fr&limit=400": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400.json"
+  },
+  "rules/fr?limit=50&offset=0&split=train": {
+   "status": 200,
+   "file": "api/rules%2Ffr%3Flimit%3D50%26offset%3D0%26split%3Dtrain.json"
+  },
+  "rules/fr?limit=50&offset=0&split=val": {
+   "status": 200,
+   "file": "api/rules%2Ffr%3Flimit%3D50%26offset%3D0%26split%3Dval.json"
+  },
+  "rules/fr?limit=50&offset=0&split=test": {
+   "status": 200,
+   "file": "api/rules%2Ffr%3Flimit%3D50%26offset%3D0%26split%3Dtest.json"
+  },
+  "rules/fr?limit=50&offset=0": {
+   "status": 200,
+   "file": "api/rules%2Ffr%3Flimit%3D50%26offset%3D0.json"
+  },
+  "data/lexicon/vocab?lang=fr&limit=400&split=train": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400%26split%3Dtrain.json"
+  },
+  "data/lexicon/vocab?lang=fr&limit=400&split=test": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400%26split%3Dtest.json"
+  },
+  "data/lexicon/vocab?lang=fr&limit=400&split=val": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400%26split%3Dval.json"
+  },
+  "results/latent/en": {
+   "status": 200,
+   "file": "api/results%2Flatent%2Fen.json"
+  },
+  "letters?lang=en": {
+   "status": 200,
+   "file": "api/letters%3Flang%3Den.json"
+  },
+  "rules/en?limit=1": {
+   "status": 200,
+   "file": "api/rules%2Fen%3Flimit%3D1.json"
+  },
+  "phonemes/en": {
+   "status": 200,
+   "file": "api/phonemes%2Fen.json"
+  },
+  "lexicon/en?limit=1": {
+   "status": 200,
+   "file": "api/lexicon%2Fen%3Flimit%3D1.json"
+  },
+  "lexicon/en?kind=words&limit=50&offset=0": {
+   "status": 200,
+   "file": "api/lexicon%2Fen%3Fkind%3Dwords%26limit%3D50%26offset%3D0.json"
+  },
+  "data/opacity/letters?lang=en": {
+   "status": 200,
+   "file": "api/data%2Fopacity%2Fletters%3Flang%3Den.json"
+  },
+  "data/lexicon/vocab?lang=en&limit=400": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400.json"
+  },
+  "rules/en?limit=50&offset=0&split=train": {
+   "status": 200,
+   "file": "api/rules%2Fen%3Flimit%3D50%26offset%3D0%26split%3Dtrain.json"
+  },
+  "rules/en?limit=50&offset=0&split=val": {
+   "status": 200,
+   "file": "api/rules%2Fen%3Flimit%3D50%26offset%3D0%26split%3Dval.json"
+  },
+  "rules/en?limit=50&offset=0&split=test": {
+   "status": 200,
+   "file": "api/rules%2Fen%3Flimit%3D50%26offset%3D0%26split%3Dtest.json"
+  },
+  "rules/en?limit=50&offset=0": {
+   "status": 200,
+   "file": "api/rules%2Fen%3Flimit%3D50%26offset%3D0.json"
+  },
+  "data/lexicon/vocab?lang=en&limit=400&split=val": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400%26split%3Dval.json"
+  },
+  "data/lexicon/vocab?lang=en&limit=400&split=train": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400%26split%3Dtrain.json"
+  },
+  "data/lexicon/vocab?lang=en&limit=400&split=test": {
+   "status": 200,
+   "file": "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400%26split%3Dtest.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fphonemes_eq3%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fphonemes_eq3%252Fes%252Fs0.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fphonemes_eq3%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fphonemes_eq3%252Ffr%252Fs0.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fphonemes_eq3%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fphonemes_eq3%252Fen%252Fs0.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fwords_eq3%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fes%252Fs0.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fwords_eq3%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fes%252Fs1.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fwords_eq3%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Ffr%252Fs0.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fwords_eq3%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Ffr%252Fs1.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fwords_eq3%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fen%252Fs0.json"
+  },
+  "reports/judges/detail?id=runs%2Fjudges%2Fwords_eq3%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fen%252Fs1.json"
+  },
+  "reports/eyes/detail?id=runs%2Feyes%2Frule%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Feyes%2Fdetail%3Fid%3Druns%252Feyes%252Frule%252Fes%252Fs0.json"
+  },
+  "reports/eyes/detail?id=runs%2Feyes%2Frule%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Feyes%2Fdetail%3Fid%3Druns%252Feyes%252Frule%252Ffr%252Fs0.json"
+  },
+  "reports/eyes/detail?id=runs%2Feyes%2Frule%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Feyes%2Fdetail%3Fid%3Druns%252Feyes%252Frule%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_azar%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_barajado%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Flectura_sin_entrenar%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_azar%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_barajado%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Foraculo_sin_entrenar%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fes%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fes%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fes%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fes%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fes%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Ffr%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Ffr%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Ffr%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Ffr%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Ffr%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs4.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fen%2Fs0": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs0.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fen%2Fs1": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs1.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fen%2Fs2": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs2.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fen%2Fs3": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs3.json"
+  },
+  "reports/reader/detail?id=runs%2Freader%2Fregla%2Fen%2Fs4": {
+   "status": 200,
+   "file": "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs4.json"
+  },
+  "experiments/EXP-001": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=reglas": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dreglas.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=letras": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dletras.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=jueces_palabras": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Djueces_palabras.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=jueces_fonemas": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Djueces_fonemas.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=centroides": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dcentroides.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=tinyeyes": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dtinyeyes.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=tinyreader": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dtinyreader.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=nulos": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dnulos.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=compuerta_oraculo": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dcompuerta_oraculo.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=comparacion": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dcomparacion.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=juez_independiente": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Djuez_independiente.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=sonda_orden": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dsonda_orden.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=espacios": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Despacios.json"
+  },
+  "experiments/EXP-001/log?lines=200&stage=paquete": {
+   "status": 200,
+   "file": "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dpaquete.json"
+  }
+ },
+ "faltan": [],
+ "files": {
+  "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400%26split%3Dtest.json": {
+   "sha256": "60bcf97f5cc86dd2d483a03fd84b5b3059fd62f28859678b75e808a4ce2f9fdc",
+   "bytes": 34059
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400%26split%3Dtrain.json": {
+   "sha256": "b5a6dd6487d8ab034c101f12b2f408aaeeb864294817c0737876bf2d18122781",
+   "bytes": 67867
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400%26split%3Dval.json": {
+   "sha256": "8b52203a9ae3748c0b6db3a533e368881d53a63e6730b9f4f457f61d43708379",
+   "bytes": 33904
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Den%26limit%3D400.json": {
+   "sha256": "54db7452d67387cfc7ad56c9425c265ceb0c8a224def5526e21f9b893d9ebfa8",
+   "bytes": 67340
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400%26split%3Dtest.json": {
+   "sha256": "617f9667b34591bc309e243cace474dd95629ba1902bbd9018d2d1c64a46005d",
+   "bytes": 33477
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400%26split%3Dtrain.json": {
+   "sha256": "96a28249fe44da3006dcb4e1e5348b36506b528f48b479d8d17efda433921360",
+   "bytes": 66598
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400%26split%3Dval.json": {
+   "sha256": "190aa84be4d41db4dc1e529430a398efaa0c684564ae11f6fbf43781ef77d8b9",
+   "bytes": 33241
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Des%26limit%3D400.json": {
+   "sha256": "215e4477c7f9484573ee867b1319a5dae15e32d4500f45750621043dc73c165a",
+   "bytes": 66213
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400%26split%3Dtest.json": {
+   "sha256": "80ae1dfb15bcf10f5fcd438cdf8a08e106dc08c6d3010db3c95861b845313a6a",
+   "bytes": 34226
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400%26split%3Dtrain.json": {
+   "sha256": "692f692f2e69f4018afdf9d4cf63256f2c66b79b5cf392adce100a49f7baab4e",
+   "bytes": 67966
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400%26split%3Dval.json": {
+   "sha256": "de3cdfce7a64e222ff15326e54335fab40de38b72dbf2a4349b50893324f7818",
+   "bytes": 33988
+  },
+  "api/data%2Flexicon%2Fvocab%3Flang%3Dfr%26limit%3D400.json": {
+   "sha256": "d11fd4ef6eab666b639c86a36288aa4baf8a8836f352bc3406b899a8d965bc4a",
+   "bytes": 67629
+  },
+  "api/data%2Flexicon.json": {
+   "sha256": "f184776af9bee69f81abcab2c95946539a86d270c8c6d82110517dc4270fa4db",
+   "bytes": 1794
+  },
+  "api/data%2Fopacity%2Fletters%3Flang%3Den.json": {
+   "sha256": "d030ba2a76a67fea3a72da0af7b737dee45384820cee97b169d0076291c385b8",
+   "bytes": 4387
+  },
+  "api/data%2Fopacity%2Fletters%3Flang%3Des.json": {
+   "sha256": "1381f8d154114ae26ee3d180fe4423eb910018635d42f87197eb820edc9b647b",
+   "bytes": 4032
+  },
+  "api/data%2Fopacity%2Fletters%3Flang%3Dfr.json": {
+   "sha256": "2699a5c9081628a5d2b7c02352dac929e28b526162d650f472faf0d329b1664e",
+   "bytes": 5262
+  },
+  "api/data%2Fopacity.json": {
+   "sha256": "a6e2af98ba5df15c471c0009fd4bb985552703e9bdcaa9ffad272374e694a1e5",
+   "bytes": 125485
+  },
+  "api/data%2Fpilot.json": {
+   "sha256": "28d11c8d4de914f1128526cea021b7a4d6f2864a42aa484fe5f7affdbeba787f",
+   "bytes": 41181
+  },
+  "api/data%2Fplan.json": {
+   "sha256": "9eb3d5f342b74be36724ec1d72134c3a0da876228e493bffed2fcde492944ccd",
+   "bytes": 23534
+  },
+  "api/data%2Fvoices.json": {
+   "sha256": "175cfc38f0f742844b0a52ea669bb3ebf821b5147f5077c4fd4d7e92d53e0710",
+   "bytes": 55633
+  },
+  "api/docs%2Ffonemas.json": {
+   "sha256": "313c6bf26460187862befb843120ef855c8944c595213ce3ea34c76c35225f09",
+   "bytes": 27052
+  },
+  "api/docs%2Fmigracion.json": {
+   "sha256": "24d458c42ccdb35a360232feb49cc04ad325eaa69a108e9d7bff6457fb595570",
+   "bytes": 703
+  },
+  "api/docs%2Fplan_datos.json": {
+   "sha256": "34203f289b6104cc9a340a85bbfea5c694b0bb5fdd6b8c0b72177256c1cff0f4",
+   "bytes": 39051
+  },
+  "api/docs%2Fplan_ipa.json": {
+   "sha256": "abd8c661e0b27e30350a950a28e70db2e6cb0123b8f1b668fefe5ff0aaac1b86",
+   "bytes": 41882
+  },
+  "api/docs%2Fpreregistro.json": {
+   "sha256": "0973512eaa24c8d5c2b38fbbbdd7fc517c9dcb790b59a8af95f1601fe59ecc65",
+   "bytes": 981
+  },
+  "api/docs%2Ftesis.json": {
+   "sha256": "a29ea8b00dc106b3187ae716536e5905c02e7e2ee87e9a44b11f57a95cf568a9",
+   "bytes": 32868
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dcentroides.json": {
+   "sha256": "41fe2074a9f840a22ec2d3d0f98d3c3ef1329e45e6f12462fd00d722b4229321",
+   "bytes": 9066
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dcomparacion.json": {
+   "sha256": "58a09548ffcc10ff9862c9e8ae1d936e8bfad59cc7f349b85d8821876302d0ce",
+   "bytes": 4194
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dcompuerta_oraculo.json": {
+   "sha256": "c1a5dba7125b64d2a3e41aa08603765ddd2b81b26d2d710e3d2e141beb284555",
+   "bytes": 295
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Despacios.json": {
+   "sha256": "bb702f9c19cdf4b65dad66e96d792823b0a1d47bbcf5e9caf67f643de0f5ec84",
+   "bytes": 401
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Djueces_fonemas.json": {
+   "sha256": "4c627def8701a4d0dfb1d013a0514fa0c71b977dc1b05ca87df34bc8d38c919a",
+   "bytes": 7095
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Djueces_palabras.json": {
+   "sha256": "11b8c4a11a8aaaf478e7acde974d4747c144b73d4f26e6a31b9275b260636247",
+   "bytes": 11040
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Djuez_independiente.json": {
+   "sha256": "fa64d98671610fb4fe247290c29371291570baed2d022b2a0ce713798e2e3dbf",
+   "bytes": 3319
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dletras.json": {
+   "sha256": "2957ca398b935b002482643c3cd2a179ebf6226acffdc879043221a677ff7f9f",
+   "bytes": 532
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dnulos.json": {
+   "sha256": "f01ed705253f776ce8b55980cf454c6be9cd136aa7dcc0ae0c8f8a486398747a",
+   "bytes": 16736
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dpaquete.json": {
+   "sha256": "d9da9bd200304c30404edda7fcdedaeade65d41b10a963126607e769bbba3d39",
+   "bytes": 280
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dreglas.json": {
+   "sha256": "8a97be4e25adcc4cd44b1a24db7fda75a1efca5db2b6d84e272a6ab6ae1d0d07",
+   "bytes": 2444
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dsonda_orden.json": {
+   "sha256": "75a7c0eb42c43fa436e5ff1a79907ac1e007a69b3a813a2a59d9c7f55819eaa4",
+   "bytes": 1763
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dtinyeyes.json": {
+   "sha256": "8f7d57ec759a69285ca9a2b71dced922cab8af32ef7bd8296e9556e4ef040ff2",
+   "bytes": 5886
+  },
+  "api/experiments%2FEXP-001%2Flog%3Flines%3D200%26stage%3Dtinyreader.json": {
+   "sha256": "81647121dabce9b0af7fd5a8d5ddb494854fa076e82385e3d83586e3197353aa",
+   "bytes": 16222
+  },
+  "api/experiments%2FEXP-001.json": {
+   "sha256": "ab9fc80a1bd392cb206b4e4b574f44040c77cb4b06d9990b34003c1fac1a58e9",
+   "bytes": 12768
+  },
+  "api/letters%3Flang%3Den.json": {
+   "sha256": "5112f53070166ff2c8b9b96db1871d11863cf32b5c9fb69c02b9ebb2fe26cfc0",
+   "bytes": 3451
+  },
+  "api/letters%3Flang%3Des.json": {
+   "sha256": "ee1aaf2021f1be7c672d18338e9e58339e5786c42ee2348d1601975c6d7948cc",
+   "bytes": 4123
+  },
+  "api/letters%3Flang%3Dfr.json": {
+   "sha256": "c08b7e98d82fed2e0594d60e83df298a8bfe34884eb34c82b57ce6dcb7db2b6a",
+   "bytes": 4603
+  },
+  "api/lexicon%2Fen%3Fkind%3Dwords%26limit%3D50%26offset%3D0.json": {
+   "sha256": "e52fd6020e410926dfdeacf013247b8f77582c8463476a89048e209e5f635a60",
+   "bytes": 19294
+  },
+  "api/lexicon%2Fen%3Flimit%3D1.json": {
+   "sha256": "a07041dff83701889c8d62a5ced3024f99f0447b006246cafea461c5be60a602",
+   "bytes": 1302
+  },
+  "api/lexicon%2Fes%3Fkind%3Dwords%26limit%3D50%26offset%3D0.json": {
+   "sha256": "78a3f291a1c8ed556f603d61782fe18e66555fb602cfde1ce740f11ad382b550",
+   "bytes": 17678
+  },
+  "api/lexicon%2Fes%3Flimit%3D1.json": {
+   "sha256": "80e6379d179eb8ce9537180dbce1052b82436f6097164c333aee275571c2af83",
+   "bytes": 1304
+  },
+  "api/lexicon%2Ffr%3Fkind%3Dwords%26limit%3D50%26offset%3D0.json": {
+   "sha256": "4c9d318aacc15ece3b23eb267bc3cbc99fceffdbf15a45b2686d8cd11eef1668",
+   "bytes": 19454
+  },
+  "api/lexicon%2Ffr%3Flimit%3D1.json": {
+   "sha256": "a9ff484f1526d6522bd756266a30557390694fc8d91765fa7448c76324db7f84",
+   "bytes": 1264
+  },
+  "api/meta.json": {
+   "sha256": "74031e36f7f08bce9e296b37e85d6450750c1faa3b669fa919e26d3439145f09",
+   "bytes": 7231
+  },
+  "api/paper.json": {
+   "sha256": "b386cb7103045f26b6623c5c60a192619f3f7b5c6d5d78a1a09cd788e52414e0",
+   "bytes": 63748
+  },
+  "api/phonemes%2Fen.json": {
+   "sha256": "66850008be71ce292559d6647243d155e756a48ab39a66a97bdabc13e74475ef",
+   "bytes": 72906
+  },
+  "api/phonemes%2Fes.json": {
+   "sha256": "cc6d54e7c7e1d805f707c2e3e115aeb30878bfe2160ed5e1fa9d93acffd1bf97",
+   "bytes": 38933
+  },
+  "api/phonemes%2Ffr.json": {
+   "sha256": "d23884c94f79029401a8503bc1c37e05f58cbdec689c1bfb8ba455acc1c4d59b",
+   "bytes": 62016
+  },
+  "api/pipeline.json": {
+   "sha256": "df025455f585a0bf56d5c40a04e7da5921f3848407d6eeb16816b7fc3d2f7a3c",
+   "bytes": 61187
+  },
+  "api/project%2Fdecisions.json": {
+   "sha256": "624fc339e679484c74e64ec0a9c131b316fb884f6adab117019c0a994cae8886",
+   "bytes": 8637
+  },
+  "api/project%2Fhypothesis.json": {
+   "sha256": "daca70a8b50272fd544a28eb7d40645d3b7fd72a5f485e2ecf7bb40e74a4059a",
+   "bytes": 9411
+  },
+  "api/project%2Fmethod.json": {
+   "sha256": "b51ef913b2be5ebe5a98008c38cb08e9b0849afe90138fb951d2c33bce7b1e32",
+   "bytes": 28948
+  },
+  "api/project%2Fplan.json": {
+   "sha256": "151ec20a149e4c31db1bf4a2e90516120d6f24f0195cd216c558d8277e38d473",
+   "bytes": 48951
+  },
+  "api/project%2Fprocess.json": {
+   "sha256": "e1abf72a5ceae734384b1af4dee0396f27aba8013517a0d8730f8efd4104a344",
+   "bytes": 8088
+  },
+  "api/reports%2Feyes%2Fdetail%3Fid%3Druns%252Feyes%252Frule%252Fen%252Fs0.json": {
+   "sha256": "955119151e9086aa11a3c1c3551a339de2d6fe00f23bc02ac29ba8f5d5778cd0",
+   "bytes": 11965
+  },
+  "api/reports%2Feyes%2Fdetail%3Fid%3Druns%252Feyes%252Frule%252Fes%252Fs0.json": {
+   "sha256": "1a844a8977034cf1107038b82b2abe4c48264d28056cf17f5c3492c917f46eb1",
+   "bytes": 12218
+  },
+  "api/reports%2Feyes%2Fdetail%3Fid%3Druns%252Feyes%252Frule%252Ffr%252Fs0.json": {
+   "sha256": "177ed02fee20748894a3d75c2e32ee4e6a95efae35b2470d46ba47d1c0a91bd9",
+   "bytes": 12760
+  },
+  "api/reports%2Feyes.json": {
+   "sha256": "a2fd3f7e141c7cad1a3da12645c50b76d9bf2eb568624ec124905cf7ce887b2d",
+   "bytes": 2788
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fphonemes_eq3%252Fen%252Fs0.json": {
+   "sha256": "2e13a8d651a47d58bc298ed48cea652b3b79a33a26c9d6b3aa0bae9925fa27b2",
+   "bytes": 25496
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fphonemes_eq3%252Fes%252Fs0.json": {
+   "sha256": "a24c6a024c9d9cf7a4b56bd52b1f110caf69664db4fec7ae01fb2eb061111767",
+   "bytes": 21882
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fphonemes_eq3%252Ffr%252Fs0.json": {
+   "sha256": "af1511eeeca18b0aa17951746007801fec7609ce69a2a79708bc4b452f34dcdf",
+   "bytes": 24265
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fen%252Fs0.json": {
+   "sha256": "bfe11a276d4502e777efc148a58d51cde58254409b034bfb8279e99b1dac1c99",
+   "bytes": 262787
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fen%252Fs1.json": {
+   "sha256": "a9b27ef0bdcfc1d28d3220c6f2acc8c844b2affa7c9e14674939c14789d9f8e2",
+   "bytes": 263307
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fes%252Fs0.json": {
+   "sha256": "acda6fd44a9ff46ee6157078bcb296c9d0489939b595571519761257ba943d9c",
+   "bytes": 262643
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Fes%252Fs1.json": {
+   "sha256": "a4901c01be8eb456c8d839c07fc5830322b4f9bf63f7fc744e65f9c0fc038c8c",
+   "bytes": 262590
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Ffr%252Fs0.json": {
+   "sha256": "33b12f0e4b5c6ed9d397c9e7e7b1aae10732aab248afee676eb7ce756ebf4741",
+   "bytes": 261934
+  },
+  "api/reports%2Fjudges%2Fdetail%3Fid%3Druns%252Fjudges%252Fwords_eq3%252Ffr%252Fs1.json": {
+   "sha256": "0daa06e5273ff6ab1e9f6887e9960b956ed3a854aafa614301f2ad0518d149d5",
+   "bytes": 262060
+  },
+  "api/reports%2Fjudges%3Fjudge%3Dphonemes.json": {
+   "sha256": "f9d66907b8fd95e8832a897de4595d02768e62d93ffd9410efa2c9dbab511dc4",
+   "bytes": 6629
+  },
+  "api/reports%2Fjudges%3Fjudge%3Dwords.json": {
+   "sha256": "5868bf9b229e9fe30f062df56f62d9a4d6307cba38d211960bde3bd4d9ddbd5c",
+   "bytes": 12739
+  },
+  "api/reports%2Fjudges.json": {
+   "sha256": "173476fc5017537ab48f9003a75d49a175c2418f088dda91b91c0ab1c0098917",
+   "bytes": 19025
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs0.json": {
+   "sha256": "552f54fc13af94f316f5814e169b1d5e0f78d08d589f3188ab97eb8d10f2ea3c",
+   "bytes": 124400
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs1.json": {
+   "sha256": "0ff7a2b19f1bd633ad945c1880459691400f9238ef02c9d320189b315fef6374",
+   "bytes": 124470
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs2.json": {
+   "sha256": "0da22ebd5314ed11ae388ed8cd46ab9f9455a33a7f2419521fd4db2174902bcf",
+   "bytes": 124413
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs3.json": {
+   "sha256": "8b336c87159c687904d2ab4b9227048545e7677929e7fb75989f2a467111cf01",
+   "bytes": 124853
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fen%252Fs4.json": {
+   "sha256": "ab25a2f1307140bd596da9c7be2bfbe982315db6795be755bd49c9a8cbd3fa0d",
+   "bytes": 124507
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs0.json": {
+   "sha256": "1c8919ce1e68d68a549c6017ad2f2922bd48c6f9397dcc258d179d57ad5e413b",
+   "bytes": 123343
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs1.json": {
+   "sha256": "b121a9926cb2fd0554b2aacee4d277432c4647387a9d942f60fad41178965e45",
+   "bytes": 123359
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs2.json": {
+   "sha256": "e7358060681c90482cddfbe2ae10c4ae78eab72d2a9016b29c0e3a3690784608",
+   "bytes": 123355
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs3.json": {
+   "sha256": "c5200cdc58fd8b15c38633703fc8afcab89c5438bdfca6d0c094a79786a3b372",
+   "bytes": 123405
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Fes%252Fs4.json": {
+   "sha256": "927d65db674f8122cb472dbcd3060b51995257812409b1312a8ccbfeb910d749",
+   "bytes": 123420
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs0.json": {
+   "sha256": "fd77bc352d3eab5b92b25fe5e5cf432e04aa9b56f624be53652d9e30a51c7f38",
+   "bytes": 124590
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs1.json": {
+   "sha256": "1cdbf11a70ae1bce0939fbd8ef5a42cb67223fcb4f45abd032c9587e8dee9b2f",
+   "bytes": 124427
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs2.json": {
+   "sha256": "bb1aa1783c71425bc7af24880646ad9d3568143f2f17e6947aa760e78405f4ba",
+   "bytes": 124638
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs3.json": {
+   "sha256": "c194d4422aa5cb63ba7ce3c24caa7e6756861f5521d2142ce4803a67906f761d",
+   "bytes": 124538
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura%252Ffr%252Fs4.json": {
+   "sha256": "f7eb7c4df59b605559db0552f689b37b036ad83504781ddaad0b80e7cff52b6c",
+   "bytes": 124901
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs0.json": {
+   "sha256": "c8b511640c5f357d4217bf992e612409673620c74e455e382e13ed2e095e9c9b",
+   "bytes": 108123
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs1.json": {
+   "sha256": "5c2985eeb796d7696c1f99cb587df2c1e3252280ec9a2b0de9d87f2a425519f4",
+   "bytes": 108173
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs2.json": {
+   "sha256": "f8480df23687b013119469699077ae9ab88306f7fe78a7187f9eeac6c97235c8",
+   "bytes": 108144
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs3.json": {
+   "sha256": "a3bf17bf7a04179f878218343ac478140b7f2c1a2abbb80d3f62a431eaa2bd76",
+   "bytes": 107374
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fen%252Fs4.json": {
+   "sha256": "8f55e8152bf74e566a238b78d0d5e1b8dbb733def38a9c9bfd467a2e72248b48",
+   "bytes": 108126
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs0.json": {
+   "sha256": "22e294b1cb66cabe55d806dc0a14c5154b30c68ad727ffb2e3b3bffc8f4e9ae9",
+   "bytes": 107783
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs1.json": {
+   "sha256": "090d010ad366a7c1dad9045fc48cbaa177a1bb3060f07410e7ce26c8580641a9",
+   "bytes": 107690
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs2.json": {
+   "sha256": "1ff46faa33680d71a39db9adb48cb84bebe163f87da5505e768cf2e379e4aaaa",
+   "bytes": 107917
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs3.json": {
+   "sha256": "7c4e0abf3906fddd003fc163f84284cc165fff521aae33599feb00fe13963658",
+   "bytes": 106532
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Fes%252Fs4.json": {
+   "sha256": "79800dbe797ab48d893658ddc3783b07b5433d888ac1ead854885cff4151b148",
+   "bytes": 107794
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs0.json": {
+   "sha256": "f5be3bcc09786d8f23bb4b7966de19f074375be82b70e4c921f2771014fe9ced",
+   "bytes": 108645
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs1.json": {
+   "sha256": "8bd707871818eb0b6c0155ab5b9191872d346b7c02dfcbd56e3dc226ea9af68b",
+   "bytes": 107679
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs2.json": {
+   "sha256": "615e176cc0b9332be51eb83b91a58df30451688f485e3293f23f131e9da82cc1",
+   "bytes": 107641
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs3.json": {
+   "sha256": "a8ef777fadad75eca292da195b29429dfd82ef1b693b008e49cb7696bf621128",
+   "bytes": 108587
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_azar%252Ffr%252Fs4.json": {
+   "sha256": "56f63f99491701a11a587121e65af5a9e2c97f77e226bfb5d2da8d615b23d824",
+   "bytes": 107847
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs0.json": {
+   "sha256": "c8c5038f545412195f694ddee00bd2f0945ffbe8a0cdaae0a4eec0e1a5e3c87c",
+   "bytes": 125642
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs1.json": {
+   "sha256": "df4cd50acbb2a544a10d3dbb49c6665be954c376c3c54700bfb711d0862ffa8a",
+   "bytes": 125728
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs2.json": {
+   "sha256": "cad7f89cd8137ae2877eba6ebc8c254e441e1d0b1487eaf87ceddd1f8349ac6c",
+   "bytes": 125919
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs3.json": {
+   "sha256": "8a3394f242d26f08a992f8afed40768be3333a83f5e605e2e291554e919e7ad2",
+   "bytes": 125977
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fen%252Fs4.json": {
+   "sha256": "8dce60a3b869507a6f9c36887a3457634f6efe9911bb0d7505a421783117cf11",
+   "bytes": 125546
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs0.json": {
+   "sha256": "904c3380ae8e7a79bb63b703d7554fbd63632e8572da9033bbb828836321744e",
+   "bytes": 125792
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs1.json": {
+   "sha256": "e623a7a6ce06e445e539faa395b6ab1554ce8ce2f784c3bf196877f4d647b8af",
+   "bytes": 125938
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs2.json": {
+   "sha256": "8054e7c4457fb3c7d6f7f617551d1a2097ce7b611e0c76d50e6ff13385a8e5da",
+   "bytes": 125815
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs3.json": {
+   "sha256": "53c7404cea1fb2daf3b59764824ca41089585f1e4e410e54627aafdb004ba5ef",
+   "bytes": 125763
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Fes%252Fs4.json": {
+   "sha256": "b668e223b835b6845581eb9e764bf305ac27cf3a6e4024596ca7ade6286250da",
+   "bytes": 125753
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs0.json": {
+   "sha256": "89b1499fa18318843dfa9cb423fd3851982ea303172e6fd47d660b339d4b6468",
+   "bytes": 126074
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs1.json": {
+   "sha256": "0407e3bee983e69c2f1dca25adfb2faa60e306cdd0a0018dd8460fe15b47a4ce",
+   "bytes": 126336
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs2.json": {
+   "sha256": "f971ac01e076f6529cc85ef0cf086c7cbfe990edd44ea0d20646a9c632269d09",
+   "bytes": 126161
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs3.json": {
+   "sha256": "b11bb83969884bb045fe3b40c63bd9126683c3f91e0ed1fa67bf903fa815c4b2",
+   "bytes": 126144
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_barajado%252Ffr%252Fs4.json": {
+   "sha256": "e1060e2f92890dd452a3f108cc8eb29eb79b2bb1292c316d28a711eea4cc605a",
+   "bytes": 126009
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs0.json": {
+   "sha256": "0f25b415141bfa05d5d3297ebd1f35f677abba45689b82702b018c405df4f455",
+   "bytes": 91514
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs1.json": {
+   "sha256": "4f6312fa3c63223e7cca48b9389d7bbb989983d1b0da49a0ff2def35eabb5e83",
+   "bytes": 91465
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs2.json": {
+   "sha256": "22ae016f8e0bed0e3922bca07c0af6ebf4e29a5aecf830c3f879b315909f3af0",
+   "bytes": 91501
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs3.json": {
+   "sha256": "819093f08587a7126f9d6495fbb4404ba889d210a5dee4908a4a88a0f78caf15",
+   "bytes": 91514
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fen%252Fs4.json": {
+   "sha256": "e6f864981bde3f7f8b9cff03669475c7af5666caa7806f307027c65c01e5e618",
+   "bytes": 91469
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs0.json": {
+   "sha256": "64d1f304025b6d10fca0aa37ed9679bb7824d67a30f520214742bc3f7fd14042",
+   "bytes": 91233
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs1.json": {
+   "sha256": "8c36edfe6249014ba7517b4a12d99b4a5b5492e707516e33f406ea17c9772537",
+   "bytes": 91229
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs2.json": {
+   "sha256": "501297a1449715dc2ab5013b69bb4f548d0c5787e8673ffc972ba0521cdf4199",
+   "bytes": 91246
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs3.json": {
+   "sha256": "3ca010bffb459af60b786710294b69834ffacc8cabfec16a584f72b6ad900410",
+   "bytes": 91231
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Fes%252Fs4.json": {
+   "sha256": "0e3672114aca956e6c2babeced7cecfa62c70b6b35b940b031891805f5da1150",
+   "bytes": 91248
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs0.json": {
+   "sha256": "cf9b53bab7d67e65c1b6fb16754d480755c7e46b9517722f6346e25363782edb",
+   "bytes": 91966
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs1.json": {
+   "sha256": "867ea818c19711e259fb907a2dbbb2d7a37023235e94e90711640e6079b43742",
+   "bytes": 91964
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs2.json": {
+   "sha256": "24a3f3bacc89001282bf384bd2b56cb031df2dd178cc94a45d50b7376a22b0ef",
+   "bytes": 91998
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs3.json": {
+   "sha256": "8c8434ecdbee9da07448e4705f1ad54625176816404f7b7944c5acee13049461",
+   "bytes": 91964
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Flectura_sin_entrenar%252Ffr%252Fs4.json": {
+   "sha256": "44802b19e88afb44820e8550f065bceba64db43bd3366ac041067970e6e6c955",
+   "bytes": 91966
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs0.json": {
+   "sha256": "0b88dd82ede16a54f7e2243489e5e7dedf488a23a0cab1b9e82f0f6c1bb1947e",
+   "bytes": 123432
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs1.json": {
+   "sha256": "0b15e030be346d1d56b057a4a72a3e2fba771cd64d5b29824ecf68ab8015466e",
+   "bytes": 123410
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs2.json": {
+   "sha256": "2f35866c18a2a2b2484a14096df2187e20398cd203fe3091bbc61e839da54f6e",
+   "bytes": 123392
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs3.json": {
+   "sha256": "42e87162308e6ad8fb3e692aa513e5091e5201bdffae1321ff3a11cc65bfe5f7",
+   "bytes": 123460
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fen%252Fs4.json": {
+   "sha256": "9d7747ae42ca88787a645b92bfde588f5dfeb9190bf5e40f09f58c750848c7ce",
+   "bytes": 123441
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs0.json": {
+   "sha256": "b2d205ba0371f4b851736e0c3056748a1683f8c83d09cd5c17b553f2fd574b5e",
+   "bytes": 123171
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs1.json": {
+   "sha256": "8fb155e1d8d3ad74bf5b49b43a8479fab48960701e61e5f6fbc11507b6568781",
+   "bytes": 123003
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs2.json": {
+   "sha256": "26e5e69ce714a248023b3aae2892dfc4cdf88abe06433e76b456e851f6ab4f4b",
+   "bytes": 123094
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs3.json": {
+   "sha256": "f73447196a5255070d6858bb9d96210d9b15a00123112580b447a77f4537f545",
+   "bytes": 122957
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Fes%252Fs4.json": {
+   "sha256": "5c08f76d8cd471ded881c55e393e87ecaa72f104b2f3f30f2d233851d31d78a5",
+   "bytes": 123108
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs0.json": {
+   "sha256": "3b6b0ddd17195534a472078b77a9b5b5ac360ff6b79c9b59d4708a8498670a47",
+   "bytes": 123735
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs1.json": {
+   "sha256": "8c25c6d4bbb2bfa402dc75077aa024d5dd008cfc2b71cd8760c4c29fedb68f0c",
+   "bytes": 123729
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs2.json": {
+   "sha256": "2322c01f80404691eb8a2ff9192daefe9895b9fbd77d56b5f949b395055705c9",
+   "bytes": 123837
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs3.json": {
+   "sha256": "68268d756020f32b62d8903210f3632b3da1b58fc79b9e8dc6c0cc79ac95cd33",
+   "bytes": 123782
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo%252Ffr%252Fs4.json": {
+   "sha256": "f8b8dc4f4b41a117843bfd7177c4f114ba6b106b288289d191e95629dc7fa181",
+   "bytes": 123832
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs0.json": {
+   "sha256": "86c28bb8d6621ee66c20a58d68a5244b113627e457d3ff89379889af46c12540",
+   "bytes": 107232
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs1.json": {
+   "sha256": "2e360712d6f22c9e8520fd918cf43c4193f028645bf3c181a487ece4e1e6a167",
+   "bytes": 107639
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs2.json": {
+   "sha256": "2042a0ba0b5c35f4ea942a6a2dbad1211bdc3fe3171c514ab7bbc13a9c028a2b",
+   "bytes": 108128
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs3.json": {
+   "sha256": "a6f88478adf7aea82e4be1d253e52e7c90c4a380649d53692e454c454f3386d8",
+   "bytes": 108001
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fen%252Fs4.json": {
+   "sha256": "fe07bb3490a46fe26e53078ae414b2acf8eb4c10ae9af4f9417828533857b2a7",
+   "bytes": 108082
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs0.json": {
+   "sha256": "f85e0aff39840587be2b708495e44139b67531ba452c90320b3f76ca72670c5b",
+   "bytes": 107827
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs1.json": {
+   "sha256": "c065398b2146084724068f59d6c60e7d609795f55175d8f295cea5b592e039cf",
+   "bytes": 106724
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs2.json": {
+   "sha256": "af36cf48d6a1eedbf739441c44718544520d5e0b611ec593e0449068b7ce8b6a",
+   "bytes": 107709
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs3.json": {
+   "sha256": "425d3e149f43ca794a7f72d4c4b4d79208897a2b2eb8a7f9e5131ecc32612676",
+   "bytes": 107153
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Fes%252Fs4.json": {
+   "sha256": "402a609ac43e394079a4b3864b10df1d3d56a0473a0af9eb950a3bf0bba31aa2",
+   "bytes": 107718
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs0.json": {
+   "sha256": "9147416ac16266e9f701295ca8f153322a5453602c4bb3ee548c1888412042fb",
+   "bytes": 108596
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs1.json": {
+   "sha256": "ca2fd13ecb57223a976126326eb8317862a7caadbd89fa0a115f5bcad5012cdf",
+   "bytes": 107274
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs2.json": {
+   "sha256": "7829504f302a3d6e38b0027d8a4744e0064f099ebffd34f733cead600bff9340",
+   "bytes": 106616
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs3.json": {
+   "sha256": "0eb0374e4672aa673f0259e80b386d711db5f17e96c30cf6105bf417cc69e06e",
+   "bytes": 108542
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_azar%252Ffr%252Fs4.json": {
+   "sha256": "954284dbd52bc0c195f9e39350ce7484ab6eac61583815e0193a4eea469c5332",
+   "bytes": 108374
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs0.json": {
+   "sha256": "7f5c4eb349c9363b5642e2251119a92af9d8a8af856c6b6c8d42de09d89e1dd4",
+   "bytes": 125225
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs1.json": {
+   "sha256": "72b3cb03a0c94d0d712f447cceb51518bdc61f2864a50e015a29167d187f6bef",
+   "bytes": 125497
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs2.json": {
+   "sha256": "5e4f7652a8dc68fc3456ea3979543d4350357fe46eb014844053038f52640457",
+   "bytes": 125422
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs3.json": {
+   "sha256": "299589a71b9d82829bb9f6700d1c87481ac0c8b3b2491a19636cf900a0bc5abc",
+   "bytes": 125442
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fen%252Fs4.json": {
+   "sha256": "f75ea1a30e2edb541ecc6e904300e57b1a9c04fb65e172aaeccba0f79b9f52ba",
+   "bytes": 125202
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs0.json": {
+   "sha256": "ad5471256e113623a665f3e03017f63e5800affe01294a9b5aa098d3d2e50920",
+   "bytes": 125039
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs1.json": {
+   "sha256": "5375b2a7ad04e98c4a4fb4a04978c7db28b7693c9221db32b69757a34f7d809d",
+   "bytes": 124921
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs2.json": {
+   "sha256": "1982dd62914e79b5cdf10a97abd0bd3afb97a84a2767c29a8b279bb111f2fcc5",
+   "bytes": 125074
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs3.json": {
+   "sha256": "9d772103299163cfca1168ba723d2ac17f7555ac4d03d10889ff7f2d3ff927b0",
+   "bytes": 124860
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Fes%252Fs4.json": {
+   "sha256": "16b499c7fde117db3089bb85ee9fb089faf9bb3de5e933f32647e9e2b31997ec",
+   "bytes": 124943
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs0.json": {
+   "sha256": "c4a0c65ba9436c1902f8a40a28c086e04492edc1fafa52ec4d724e8fb79fa419",
+   "bytes": 126193
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs1.json": {
+   "sha256": "b289835278d915cd9acd9fc4e5605079a0d1adf60ea62952234448e2df1dbbb4",
+   "bytes": 126084
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs2.json": {
+   "sha256": "facdfcd4db53042c7b39a25b4df8fd30d5cfb5d16b2c9bfb1f05b417fba287c8",
+   "bytes": 125992
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs3.json": {
+   "sha256": "4d9b1f205482788ed846af05f418ec7506d9e991c3c51d8c217e7000c7482947",
+   "bytes": 126052
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_barajado%252Ffr%252Fs4.json": {
+   "sha256": "7677f464d89bd1dce8fbf2e1d61938a6bc683f3f06192046c517f22b1a58af57",
+   "bytes": 125940
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs0.json": {
+   "sha256": "61cd279dea6c681c12f0f9c7b6186aa5d019514430d6353c1c570a58778bb649",
+   "bytes": 91501
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs1.json": {
+   "sha256": "0df1b72aba2725a3c81f48af668d217043a5daee6a06cc3a729da6dea028f292",
+   "bytes": 91497
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs2.json": {
+   "sha256": "19ce665be074feddf82e5569f8ecf2671727ff20a6e9c9d25f28cb1d8fd926e5",
+   "bytes": 91501
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs3.json": {
+   "sha256": "52481041776bfc656245c0c54184c70274a99ab860804bfe6aaf4fabaddeaea4",
+   "bytes": 91501
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fen%252Fs4.json": {
+   "sha256": "40c657c3b27b40fa19311ec82562f6e8e5cb2ae15e7b58a955972d51708022ab",
+   "bytes": 91467
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs0.json": {
+   "sha256": "01bc1a1491a78c2257a2458a96e38b05628ad89e165ed23327dda7599c940a78",
+   "bytes": 91233
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs1.json": {
+   "sha256": "650614dad67654757e6b6f57d0b4cbba67526ca7ce4113590460357e048361cd",
+   "bytes": 91231
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs2.json": {
+   "sha256": "4192739174e9ff56f4cc0bb4ef61f1585a05f7de4a6a1706d08ee66711998ea3",
+   "bytes": 91231
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs3.json": {
+   "sha256": "29700287016a6f2ed612beb6904f79ac8a1b034a4e07306f79c99344998f005f",
+   "bytes": 91233
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Fes%252Fs4.json": {
+   "sha256": "407f91d3226ad6d5e2d430e410756e28f9d24eaacf3cdccef06a28d870e5c222",
+   "bytes": 91231
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs0.json": {
+   "sha256": "216aa40e6a3c6c25745f71eee63f3c08095f0c47fd31a66011a17059d6db4555",
+   "bytes": 91934
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs1.json": {
+   "sha256": "a4fe3a9b96505c5e88f90649ac989aa9082dfe5024c650b9783c9ac80a12affe",
+   "bytes": 91966
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs2.json": {
+   "sha256": "90aecbc1507de5b2fc35bc6ea3341476f9aa23afba785c5029bf1549eeb0b8f3",
+   "bytes": 91932
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs3.json": {
+   "sha256": "f2cc26b6ab68186ca852d4f648cd7a27357003abd37f2f16f6bf426a567d27ae",
+   "bytes": 91968
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Foraculo_sin_entrenar%252Ffr%252Fs4.json": {
+   "sha256": "f958b9bb6a8a317c914de8168bc79189c0286c4426a0581bc573b6f033e564b2",
+   "bytes": 91966
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs0.json": {
+   "sha256": "cc01e378eea064ed56bf54db40e18c27a66666f593d2bc2c9e717957b155647f",
+   "bytes": 122966
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs1.json": {
+   "sha256": "0c87e5b17fe4d5921e1f329ffdc128416de75a9482549897e043849ce0c7ce69",
+   "bytes": 123075
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs2.json": {
+   "sha256": "0181928a4063a4ac8cc10e78b12515404ee03e568075ee382447fed82d5c1e36",
+   "bytes": 123307
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs3.json": {
+   "sha256": "d1158bfe77e3ee35e4e5b1d1ec3f8292c68935025c523b24f04b295674216968",
+   "bytes": 123369
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fen%252Fs4.json": {
+   "sha256": "b72626d166492986af6a25e117f1b17872598ed6bfaff1d893eeb43888c942e1",
+   "bytes": 123252
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs0.json": {
+   "sha256": "b69f5fd688307046c409606ac56fe3839dce35622004b78e4f9e36a459701cbf",
+   "bytes": 123140
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs1.json": {
+   "sha256": "a353d915eb5b48e738a73aa2d0178399c2f3c827d34524fa4bb4cc29cc473115",
+   "bytes": 123140
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs2.json": {
+   "sha256": "b661c8ac3140e5107a3cc3c16faaec6201b0d0c884d03215ef5320e67e19ffa3",
+   "bytes": 123167
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs3.json": {
+   "sha256": "3da002374ec41d14df404e18323dedc82f929365e33c2cff5af0efaac4cbc660",
+   "bytes": 123001
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Fes%252Fs4.json": {
+   "sha256": "28ba35cca656bf304c1c7f145e2a858975b8b4b9adfdd51659caed68ac735eb2",
+   "bytes": 123100
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs0.json": {
+   "sha256": "9c8ee6255261363e2138a98b51c31ee6f4539ffb2f0f861bab2a37280b830623",
+   "bytes": 123822
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs1.json": {
+   "sha256": "d2a501f6496b124a1ffef2a38f51cc34506c5bafd652f215c346b81465619e55",
+   "bytes": 123654
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs2.json": {
+   "sha256": "75ea6efb128879fc408c324df809cd975d4f78bf3ab7d6e855bb0d48ad6d7d00",
+   "bytes": 123855
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs3.json": {
+   "sha256": "a522e6b4f6e9da99406336ca9963532aff25dcce727b23204d2d93eb332b6cac",
+   "bytes": 123818
+  },
+  "api/reports%2Freader%2Fdetail%3Fid%3Druns%252Freader%252Fregla%252Ffr%252Fs4.json": {
+   "sha256": "fec1d3a368cc3355e20945402b1dc1fed602cfa70c8a4bd72c91673c7e7ff259",
+   "bytes": 123770
+  },
+  "api/reports%2Freader.json": {
+   "sha256": "3c6f8bf423af3e6d099ca27ceb9d61f8af122287a4e2312694b7c22f8015f4eb",
+   "bytes": 155637
+  },
+  "api/results%2Flatent%2Fen.json": {
+   "sha256": "749df4e642d3901b2dfbc21d9b2fe2485aced59c7669ee4dd1b6d727371465cb",
+   "bytes": 353022
+  },
+  "api/results%2Flatent%2Fes.json": {
+   "sha256": "6653af5dbdd5cce851b12fec1fae91c3d593f1b9cf7e7e944c88a4e85b377348",
+   "bytes": 343698
+  },
+  "api/results%2Flatent%2Ffr.json": {
+   "sha256": "8d50df7e97891432002843c4bd2aec43974a36d7b1ee33cb52e32efad5f2a630",
+   "bytes": 351397
+  },
+  "api/results%2Flatent.json": {
+   "sha256": "d048f09c38a7f21c56a6fe545853368df4ca6d132dcad25bb0774bd39922cc9b",
+   "bytes": 11428
+  },
+  "api/results%2Ftransparency.json": {
+   "sha256": "fd7f61702cae813c27a40b8b12506ffce94a55f37bec8b8481cd180fd244dc54",
+   "bytes": 16503
+  },
+  "api/rules%2Fen%3Flimit%3D1.json": {
+   "sha256": "1b9f5982cef53b6df43c4d9a8f45142dc64c59dff24b2574aa04971da9a23dce",
+   "bytes": 7591
+  },
+  "api/rules%2Fen%3Flimit%3D50%26offset%3D0%26split%3Dtest.json": {
+   "sha256": "7a3fe737732425f26a04b09c7bedb6e4ca7aad844732a0103aa9083479d82382",
+   "bytes": 24327
+  },
+  "api/rules%2Fen%3Flimit%3D50%26offset%3D0%26split%3Dtrain.json": {
+   "sha256": "151d5a18b2638063d46ce8827387482e7f7fb00c553ad9be4477e679cfff060b",
+   "bytes": 23440
+  },
+  "api/rules%2Fen%3Flimit%3D50%26offset%3D0%26split%3Dval.json": {
+   "sha256": "c9b4490ebe545ad262310c7798fdeaafda5f7c96d68e8a4d1f8406821c0ce9d4",
+   "bytes": 24346
+  },
+  "api/rules%2Fen%3Flimit%3D50%26offset%3D0.json": {
+   "sha256": "8ad17f8cf319df0f5d24228e215d70966ef8471e7feec6a748362f65e70e5d48",
+   "bytes": 23260
+  },
+  "api/rules%2Fes%3Flimit%3D1.json": {
+   "sha256": "3555a32b44c121c2fee137d975e40943d74c5cc21b720bc296d9ea11d657be5d",
+   "bytes": 7517
+  },
+  "api/rules%2Fes%3Flimit%3D50%26offset%3D0%26split%3Dtest.json": {
+   "sha256": "969d7535af955f965af9c8e651370cac95e6161d944b8918d4aa9c6e63f5072d",
+   "bytes": 23937
+  },
+  "api/rules%2Fes%3Flimit%3D50%26offset%3D0%26split%3Dtrain.json": {
+   "sha256": "e1b07c9d5842d6ca7ccb1ef479b1eecc1f667e1b80c33174a1cfc936bd23f57e",
+   "bytes": 22830
+  },
+  "api/rules%2Fes%3Flimit%3D50%26offset%3D0%26split%3Dval.json": {
+   "sha256": "33dc96ba516913d557be7963e7c7fd1b69058e93e1e9a8ac236236feab7c4f54",
+   "bytes": 23611
+  },
+  "api/rules%2Fes%3Flimit%3D50%26offset%3D0.json": {
+   "sha256": "a0078d46f3bfbef85312d6c948f61812237482314217bc0ca08f148c5e655a77",
+   "bytes": 22558
+  },
+  "api/rules%2Ffr%3Flimit%3D1.json": {
+   "sha256": "2827e92c7db6a778e51f8df6fc97155beb9ee9c753ce01dfd907561027ac2332",
+   "bytes": 9050
+  },
+  "api/rules%2Ffr%3Flimit%3D50%26offset%3D0%26split%3Dtest.json": {
+   "sha256": "31c01464baa3b735d28ea25c012086e087ba87bf0b87a8b4ff2223067f2e3ee0",
+   "bytes": 25680
+  },
+  "api/rules%2Ffr%3Flimit%3D50%26offset%3D0%26split%3Dtrain.json": {
+   "sha256": "190b1f3ca02592ba0741376f735323b4dc5883f591a5586daecf4b70f51d2193",
+   "bytes": 24672
+  },
+  "api/rules%2Ffr%3Flimit%3D50%26offset%3D0%26split%3Dval.json": {
+   "sha256": "b6608ccc85698979c83c803013c9a30da671f9fd1617b9e616e4924f97761b58",
+   "bytes": 25719
+  },
+  "api/rules%2Ffr%3Flimit%3D50%26offset%3D0.json": {
+   "sha256": "ce1d0c0a740cb61d4f0e419c57f435d858099dc74cedd8952faf4f70bc7b6ed1",
+   "bytes": 24394
+  },
+  "api/steps.json": {
+   "sha256": "45d4028e965d9df5fed450cbafd90869158e656067c53d99d39539e8823bee81",
+   "bytes": 25040
+  },
+  "experiments/latent/latent_fonemas.png": {
+   "sha256": "7a2c5345963f59f9944121b46e978e415b5e02df7ffcec390922af64ea850984",
+   "bytes": 132042
+  },
+  "experiments/latent/latent_palabras.png": {
+   "sha256": "a11bcd94b2c371a79ee383f381f378d9a0244222bfc2538157365a5e42825ed7",
+   "bytes": 527652
+  },
+  "experiments/transparency/curvas.png": {
+   "sha256": "01b78687dd9a45f28b1f17d8bbfdd875d0c9f469986cb8c901f9c74790b8d5e1",
+   "bytes": 125950
+  },
+  "experiments/transparency/por_palabra.png": {
+   "sha256": "294aee46ff7ea5c1888a68e67e848a7feba983273ea809bcd46df47c2488cf8b",
+   "bytes": 62531
+  },
+  "paper/paper.html": {
+   "sha256": "f9d3d5d4f863c40f2ea780366cdc98f7cb9c02006c194826e5fc53a6f875324c",
+   "bytes": 71195
+  },
+  "paper/paper.pdf": {
+   "sha256": "883a15e9245d1ad055fb595cc3b4b012e42c896ae0e42ec90f6598665fdcc9be",
+   "bytes": 1034284
+  }
+ }
+}

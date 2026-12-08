@@ -1,0 +1,57 @@
+{
+ "passed": true,
+ "kind": "words",
+ "metric": "centroid_self_accuracy",
+ "value": 0.996666669845581,
+ "threshold": 0.95,
+ "threshold_source": "Decisión del 2026-12-04: el juez reconoce sus centroides (docs/pasos/02_jueces.md)",
+ "split": "test",
+ "language": "es",
+ "voices": {
+  "train": [
+   "es_ES-davefx-medium",
+   "es_MX-claude-high",
+   "mswc train (6399 hablantes)"
+  ],
+  "test": [
+   "es_AR-daniela-high",
+   "es_ES-sharvard-medium#0",
+   "mswc test (1225 hablantes)"
+  ],
+  "unseen": true
+ },
+ "reasons": [],
+ "created": "2026-12-08T12:47:01",
+ "checkpoint": "best_model.ckpt",
+ "checkpoint_sha256": "9fab653f43bd4c44f8d17f641dc4635ea24529a9b77297ccb62ff7565da0e48a",
+ "criterion": "centroides",
+ "centroids_misclassified": [
+  {
+   "class": "w_0116",
+   "as": "w_0012"
+  },
+  {
+   "class": "w_0131",
+   "as": "w_0424"
+  },
+  {
+   "class": "w_0252",
+   "as": "w_0031"
+  },
+  {
+   "class": "w_0778",
+   "as": "w_1177"
+  }
+ ],
+ "audio_gate": {
+  "metric": "accuracy",
+  "value": 0.6959109625341433,
+  "threshold": 0.9,
+  "threshold_source": "PLAN_IPA §5: TinyEars-palabras ≥ 90 % en test",
+  "passed": false,
+  "reasons": [
+   "accuracy = 0.6959 < 0.9"
+  ]
+ },
+ "updated": "2026-12-08T14:23:49"
+}
