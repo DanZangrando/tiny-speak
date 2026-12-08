@@ -342,13 +342,35 @@ def install(src: Path, dest_root: Path, entry: dict) -> Path:
     return target
 
 
-def publish(ws: Path, web_dest: Path | None, visor_dest: Path | None) -> dict:
+def republication(m: dict, exp_id: str, motivo: str | None) -> dict | None:
+    """Si se publica fuera de la etapa «paquete» de la propia corrida (que ya terminó), es una
+    republicación: exige un motivo y deja fecha, motivo y la huella y el commit del paper que lleva."""
+    inside_run = os.environ.get("TINYSPEAK_EXPERIMENT_ID") == exp_id
+    done = any(s.get("id") == PAPER_STAGE and s.get("status") == "hecha" for s in m.get("stages", []))
+    if inside_run or not done:
+        return None
+    if not motivo:
+        raise SystemExit(f"{exp_id} ya publicó su paquete: republicar exige --motivo (queda en el manifiesto del paquete)")
+
+    def git(*a: str) -> str:
+        return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
+
+    pdf, html = ROOT / "paper" / "paper.pdf", ROOT / "paper" / "paper.html"
+    return {"fecha": datetime.now().isoformat(timespec="seconds"), "motivo": motivo,
+            "paper_html_sha256": sha256(html) if html.is_file() else None,
+            "paper_pdf_sha256": sha256(pdf) if pdf.is_file() else None,
+            "paper_commit": git("log", "-1", "--format=%H", "--", "paper/paper.html") or None,
+            "paper_sin_commitear": bool(git("status", "--porcelain", "--", "paper/"))}
+
+
+def publish(ws: Path, web_dest: Path | None, visor_dest: Path | None, motivo: str | None = None) -> dict:
     ws = ws.resolve()
     m = read_manifest(ws)
     exp_id = m.get("id") or ws.name
     ok, shown, note = publishable(m)
     if not ok:
         raise SystemExit(f"No se publica: {note}")
+    repub = republication(m, exp_id, motivo)
     os.environ["TINYSPEAK_WORKSPACE"] = str(ws)  # antes de importar la API: lee runs/ y experiments/ de la corrida
     os.environ["TINYSPEAK_CORRIDAS_DIR"] = str(ws.parent)  # /api/experiments/<ID> (manifiesto y logs)
     if "api.reports" in sys.modules and Path(sys.modules["api.reports"].BASE).resolve() != ws:
@@ -396,6 +418,14 @@ def publish(ws: Path, web_dest: Path | None, visor_dest: Path | None) -> dict:
     }
     leftovers = absolute_paths(tmp)
     pub["publicacion"]["rutas_absolutas"] = leftovers
+    if repub:
+        # Historial: las republicaciones anteriores (corridas/<ID>/republicaciones.jsonl) más ésta
+        hist = ws / "republicaciones.jsonl"
+        previous = [json.loads(l) for l in hist.read_text(encoding="utf8").splitlines() if l.strip()] if hist.is_file() else []
+        pub["republicaciones"] = previous + [repub]
+        pub["status_note"] = ((pub.get("status_note") or "") + f" Republicado el {repub['fecha']}: {repub['motivo']}").strip()
+        with hist.open("a", encoding="utf8") as fh:
+            fh.write(json.dumps(repub, ensure_ascii=False) + "\n")
     (tmp / "manifest.json").write_text(json.dumps(pub, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
     shutil.rmtree(out, ignore_errors=True)
     tmp.replace(out)
@@ -425,11 +455,12 @@ def main(argv=None) -> None:
     ap.add_argument("--visor", type=Path, default=ROOT / "visor",
                     help="visor estático (por defecto visor/): se copia a <visor>/paquete si existe <visor>/index.html")
     ap.add_argument("--sin-copia", action="store_true", help="sólo corridas/<ID>/paquete, sin copiar a la web ni al visor")
+    ap.add_argument("--motivo", help="obligatorio al republicar una corrida que ya publicó: queda en el manifiesto del paquete")
     args = ap.parse_args(argv)
     ws = choose(args.experiment, workspace.CORRIDAS)
     web = None if args.sin_copia else args.web
     visor = None if args.sin_copia or not (args.visor / "index.html").is_file() else args.visor / "paquete"
-    publish(ws, web, visor)
+    publish(ws, web, visor, args.motivo)
 
 
 if __name__ == "__main__":

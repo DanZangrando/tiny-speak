@@ -64,7 +64,8 @@ def main(argv=None):
                 rep = train(lang, config, out, seed, out / "history.jsonl")
                 run = {"step": args.step, "name": name, "lang": lang, "seed": seed,
                        "config_file": f"configs/{args.step}/{name}.json", "config": cfg, "argv": sys.argv[1:],
-                       "seconds": round(time.time() - t0), "finished": datetime.now().isoformat(timespec="seconds")}
+                       "seconds": round(time.time() - t0), "finished": datetime.now().isoformat(timespec="seconds"),
+                       "provenance": rep.get("provenance")}
                 (out / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=1))
                 publish(out, rec, COPY)
                 key = {"eyes": lambda r: {s: round(r[s]["letter_accuracy"], 4) for s in ("val", "test")},

@@ -48,6 +48,20 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+def fixed_inputs(langs: list) -> dict:
+    """Huellas de las entradas fijas que no cambia ninguna etapa: el léxico, los índices de audio
+    (cada uno lista sus clips: si cambia un clip o la partición, cambia la huella) y las fuentes."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from render_letters import FONT_GROUPS  # noqa: PLC0415
+
+    audio = {lang: {p.parent.name: sha256(p) for p in sorted((ROOT / "data" / "audios" / lang).glob("*/index.tsv"))}
+             for lang in langs}
+    fonts = {f: (sha256(Path(f)) if Path(f).is_file() else None)
+             for _, files in FONT_GROUPS.values() for f in files}
+    return {"lexicon": {lang: {f: sha256(ROOT / "data" / "lexicon" / lang / f) for f in INPUTS} for lang in langs},
+            "audio_index": audio, "fonts": fonts}
+
+
 def git_state() -> dict:
     from utils.provenance import git_info  # noqa: PLC0415  (sólo git; utils.provenance no carga torch)
 
@@ -159,7 +173,7 @@ def main(argv=None):
         "config": {"name": args.config, "file": str(cfg_path.relative_to(ROOT)), "sha256": sha256(cfg_path), "content": cfg},
         "git": g, "started": datetime.now().isoformat(timespec="seconds"), "finished": None,
         "host": {"node": platform.node(), "python": platform.python_version(), "gpu": gpu()},
-        "inputs": {lang: {f: sha256(ROOT / "data" / "lexicon" / lang / f) for f in INPUTS} for lang in langs},
+        "inputs": fixed_inputs(langs),
         "step_configs": {str(p.relative_to(ROOT)): sha256(p) for p in sorted((ROOT / "configs").rglob("*.json"))},
         "argv": sys.argv[1:],
         "stages": [{"id": s["id"], "label": s.get("label", s["id"]), "status": "pendiente"} for s in cfg["stages"]],

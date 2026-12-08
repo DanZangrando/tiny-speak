@@ -54,6 +54,10 @@ def run_provenance(output_dir=None) -> Dict[str, Any]:
            "packages": package_versions(PROVENANCE_PACKAGES), "python": platform.python_version(),
            "host": platform.node(), "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
            "started": datetime.now().isoformat(timespec="seconds")}
+    # Dentro de una corrida del experimento: su ID y el commit del inicio (contra el que se mide «dirty»)
+    for k in ("experiment", "experiment_commit", "dirty_scope"):
+        if g.get(k):
+            out[k] = g[k]
     if g["dirty"] and output_dir is not None:
         Path(output_dir).mkdir(parents=True, exist_ok=True)
         diff = subprocess.run(["git", "diff", "HEAD"], capture_output=True, text=True).stdout

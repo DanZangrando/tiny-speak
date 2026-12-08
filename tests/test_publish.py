@@ -98,13 +98,17 @@ def make_ws(corridas: Path, exp_id="EXP-001", **kw) -> Path:
     return ws
 
 
-def publish(ws: Path, tmp_path: Path, *extra) -> subprocess.CompletedProcess:
+def publish(ws: Path, tmp_path: Path, *extra, in_run: bool = True) -> subprocess.CompletedProcess:
+    """Por defecto como la etapa «paquete» de la corrida (run_experiment.py pone TINYSPEAK_EXPERIMENT_ID);
+    con in_run=False, una republicación posterior."""
     visor = tmp_path / "visor"
     visor.mkdir(exist_ok=True)
     if not (visor / "index.html").exists():  # un visor mínimo, salvo que el test traiga el de verdad
         (visor / "index.html").write_text("<html></html>", encoding="utf8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("TINYSPEAK_")}
     env["TINYSPEAK_WORKSPACE"] = str(ws)
+    if in_run:
+        env["TINYSPEAK_EXPERIMENT_ID"] = ws.name
     return subprocess.run([sys.executable, "scripts/publish_results.py", "--web", str(tmp_path / "web"), "--visor", str(visor), *extra],
                           cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
 
@@ -290,3 +294,19 @@ def test_arbol_sucio_no_cuenta_informes_nuevos():
     from api import experiments
 
     assert all(not l.startswith(("?? experiments/", "?? corridas/")) for l in experiments.git_dirty())
+
+
+def test_republicar_exige_motivo_y_queda_registrado(corridas, tmp_path):
+    ws = make_ws(corridas)
+    assert publish(ws, tmp_path).returncode == 0
+    r = publish(ws, tmp_path, in_run=False)
+    assert r.returncode != 0 and "--motivo" in r.stderr
+    r = publish(ws, tmp_path, "--motivo", "paper corregido", in_run=False)
+    assert r.returncode == 0, r.stderr
+    man = json.loads((ws / "paquete" / "manifest.json").read_text(encoding="utf8"))
+    assert [x["motivo"] for x in man["republicaciones"]] == ["paper corregido"]
+    assert "Republicado" in man["status_note"]
+    r = publish(ws, tmp_path, "--motivo", "otra vez", in_run=False)
+    man = json.loads((ws / "paquete" / "manifest.json").read_text(encoding="utf8"))
+    assert [x["motivo"] for x in man["republicaciones"]] == ["paper corregido", "otra vez"]
+    assert len((ws / "republicaciones.jsonl").read_text(encoding="utf8").splitlines()) == 2
