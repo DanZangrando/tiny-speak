@@ -41,8 +41,19 @@ def git_info(cwd: Path | str = ROOT) -> dict:
     # Informes nuevos de corridas (experiments/ sin versionar todavía) no son cambios de código:
     # una corrida no debe volver "sucio" el árbol de la siguiente.
     code = [l for l in status if not (l.startswith("??") and l[3:].startswith(OUTPUT_DIRS))]
-    return {"commit": commit, "commit_short": commit[:7], "branch": branch, "dirty": bool(code),
-            "status": status, "untracked": untracked, "diff_stat": diff_stat}
+    out = {"commit": commit, "commit_short": commit[:7], "branch": branch, "dirty": bool(code),
+           "status": status, "untracked": untracked, "diff_stat": diff_stat}
+    import os
+
+    if os.environ.get("TINYSPEAK_EXPERIMENT_COMMIT"):
+        # Dentro de un experimento: lo que importa es el código y las configuraciones (utils/runs.py
+        # CODE_PATHS); cambios en documentos o en la app durante la corrida no la afectan.
+        from utils.runs import CODE_PATHS
+
+        out["dirty"] = any(l[3:].startswith(CODE_PATHS) for l in code)
+        out["dirty_scope"] = "código y configuraciones (corrida del experimento)"
+        out["experiment"] = os.environ.get("TINYSPEAK_EXPERIMENT_ID")
+    return out
 
 
 def _sha(path: Path) -> str:

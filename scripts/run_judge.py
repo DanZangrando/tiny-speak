@@ -68,11 +68,12 @@ def main(argv=None):
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args(argv)
 
-    from utils.provenance import git_info
+    from utils.runs import require_clean
 
-    if git_info(ROOT)["dirty"] and not args.allow_dirty:
-        raise SystemExit("el árbol de git tiene cambios: commitear antes de correr, o --allow-dirty")
-    cfg = json.loads((ROOT / "configs" / "judges" / f"{args.config}.json").read_text())
+    require_clean(args.allow_dirty)
+    from workspace import apply_smoke
+
+    cfg = apply_smoke("judges", json.loads((ROOT / "configs" / "judges" / f"{args.config}.json").read_text()))
     for lang in args.langs:
         for seed in args.seeds:
             print("DONE", json.dumps(run_one(args.config, cfg, lang, seed, args.overwrite)), flush=True)

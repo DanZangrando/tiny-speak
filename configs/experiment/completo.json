@@ -1,0 +1,21 @@
+{
+ "_doc": "El experimento completo, de punta a punta (paper §3–§7). Cada etapa lee sólo lo que produjeron las anteriores en la misma corrida (corridas/<EXP-NNN>/). {langs} se expande a los idiomas; {ws} es la carpeta de la corrida; for_each repite la etapa.",
+ "langs": ["es", "fr", "en"],
+ "stages": [
+  {"id": "reglas", "label": "Reglas por letra (paso 0)", "cmd": ["scripts/build_letter_rules.py", "--langs", "{langs}"]},
+  {"id": "letras", "label": "Imágenes de letras", "cmd": ["scripts/render_letters.py"]},
+  {"id": "jueces_palabras", "label": "Jueces de palabras (paso 1; semilla 1 = juez independiente)", "cmd": ["scripts/run_judge.py", "words_eq3", "--langs", "{langs}", "--seeds", "0", "1"]},
+  {"id": "jueces_fonemas", "label": "Jueces de fonemas (paso 1)", "cmd": ["scripts/run_judge.py", "phonemes_eq3", "--langs", "{langs}", "--seeds", "0"]},
+  {"id": "centroides", "label": "Centroides y compuerta de los jueces", "cmd": ["scripts/build_centroids.py", "{ws}/runs/judges/{judge}/{lang}/{seed}"],
+   "for_each": {"judge_seed": [["words_eq3", "s0"], ["words_eq3", "s1"], ["phonemes_eq3", "s0"]], "lang": "{langs}"}},
+  {"id": "tinyeyes", "label": "TinyEyes (paso 2)", "cmd": ["scripts/run_step.py", "eyes", "rule", "--langs", "{langs}", "--seeds", "0"]},
+  {"id": "tinyreader", "label": "TinyReader: condiciones y blancos al azar (paso 3)", "cmd": ["scripts/run_step.py", "reader", "oraculo", "regla", "lectura", "lectura_azar", "oraculo_azar", "--langs", "{langs}", "--seeds", "0", "1", "2", "3", "4"]},
+  {"id": "nulos", "label": "TinyReader: controles nulos (sin entrenar, orden barajado)", "cmd": ["scripts/run_step.py", "reader", "oraculo_sin_entrenar", "lectura_sin_entrenar", "oraculo_barajado", "lectura_barajado", "--langs", "{langs}", "--seeds", "0", "1", "2", "3", "4"]},
+  {"id": "compuerta_oraculo", "label": "Compuerta funcional del oráculo", "cmd": ["scripts/check_oracle_gate.py", "--config", "oraculo", "--langs", "{langs}"]},
+  {"id": "comparacion", "label": "Efecto ortográfico y análisis por palabra (§7.3–7.4)", "cmd": ["scripts/analyze_transparency.py"]},
+  {"id": "juez_independiente", "label": "Evaluación con el juez independiente", "cmd": ["scripts/eval_independent_judge.py", "--langs", "{langs}"]},
+  {"id": "sonda_orden", "label": "Sonda de orden", "cmd": ["scripts/eval_order_probe.py", "--langs", "{langs}"]},
+  {"id": "espacios", "label": "Espacios latentes (§7.6)", "cmd": ["scripts/analyze_latent.py", "--langs", "{langs}"]},
+  {"id": "paquete", "label": "Paquete de resultados (visible sin GPU)", "cmd": ["scripts/publish_results.py"]}
+ ]
+}

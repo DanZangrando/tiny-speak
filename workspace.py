@@ -67,3 +67,18 @@ def letters_dir() -> Path:
 def lexicon_input(lang: str) -> Path:
     """Entradas fijas del léxico (vocab.tsv, align.tsv, units.json): siempre las del repo."""
     return ROOT / "data" / "lexicon" / lang
+
+
+# ---- modo prueba: el mismo experimento con pocas épocas, para comprobar que corre de punta a punta ----
+SMOKE_EPOCHS = {"judges": 1, "eyes": 2, "reader": 3}
+
+
+def smoke() -> bool:
+    return os.environ.get("TINYSPEAK_SMOKE", "") == "1"
+
+
+def apply_smoke(step: str, cfg: dict) -> dict:
+    """En una corrida de prueba (no citable) baja las épocas; si no, devuelve la configuración igual."""
+    if not smoke() or step not in SMOKE_EPOCHS:
+        return cfg
+    return {**cfg, "epochs": SMOKE_EPOCHS[step], "_prueba": "épocas reducidas: corrida de prueba, no citable"}
