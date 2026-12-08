@@ -2,7 +2,7 @@ project: tiny-speak
 title: "TinySpeak: opacidad ortográfica y síntesis fonémica (es/fr/en)"
 question: "¿La dificultad de aprender a pasar de una serie de fonemas imaginados a partir de letras a la imagen auditiva de la palabra crece con la opacidad grafema → fonema de la ortografía? Modelo de cuatro redes (paper/paper.html): dos jueces auditivos congelados (TinyEars-Fonemas y TinyEars-Palabras) hacen de lenguaje oral previo; TinyEyes aprende a imaginar el sonido por regla de cada letra suelta; TinyReader aprende a imaginar la palabra a partir de esa serie. La medida central es la lectura de las 200 palabras de test, que los jueces conocen de oído y TinyReader nunca leyó. Efecto ortográfico = diferencia entre idiomas en la condición de lectura − la misma diferencia con los fonemas reales (oráculo). Predicción: es < fr < en en dificultad, siguiendo H(P|G) = 0,30 / 1,12 / 1,47 bits. Lo refutaría que el orden no aparezca, o que aparezca igual en el oráculo (sería fonológico, no ortográfico)."
 sample: "Estímulos sintéticos y habla real: audio de Piper desde la IPA normalizada (4 voces por idioma, 2 de test) y clips de MSWC (miles de hablantes, separados por rol), igualados entre idiomas; imágenes de letras sueltas en minúscula con 12 diseños de fuente del sistema, 2 reservados para test."
-replicates: "Unidad de réplica: la semilla de entrenamiento (seed_everything). Plan: ≥ 5 semillas por idioma y condición en TinyReader; los jueces, 1 semilla por ahora (su varianza no se mide: pendiente). Cada corrida con scripts/run_judge.py o scripts/run_step.py, que registran commit, versiones, GPU y diff."
+replicates: "Unidad de réplica: la semilla de entrenamiento (seed_everything). Plan: ≥ 5 semillas por idioma y condición en TinyReader; los jueces, 1 semilla por ahora (su varianza no se mide: pendiente). Resultados citables: sólo los de una corrida del experimento completo (scripts/run_experiment.py → corridas/EXP-NNN/), que corre todas las etapas de configs/experiment/completo.json de punta a punta desde un commit limpio y publica su paquete. scripts/run_judge.py y scripts/run_step.py (y la app) son exploración: registran commit, versiones, GPU y diff, pero no se citan."
 conditions:
   - {name: es, label: Español, orthography: transparente, opacity_index: "H(P|G) por tipo 0,30 [0,28; 0,32] bits (PREREGISTRO.md)"}
   - {name: fr, label: Francés, orthography: opaca en lectura, opacity_index: "H(P|G) por tipo 1,12 [1,10; 1,15] bits; cota baja (se filtraron 4744 homófonos)"}
@@ -12,7 +12,7 @@ channels:
   - {name: visual, marker: "Render PIL de letras sueltas", target: "Letras del idioma en minúscula (es 33, fr 38, en 26), sin dígrafos", laser_nm: no aplica, band_nm: no aplica}
 channel_notes: "Todo el audio está separado por idioma (data/audios/<lang>/<tipo>/index.tsv). Los índices y el audio no se versionan; sí sus informes y la procedencia."
 metadata:
-  authority: "paper/paper.html (método) y experiments/ (cifras de cada corrida)"
+  authority: "paper/paper.html (método) y corridas/EXP-NNN/ (cifras citables: manifiesto, experiments/ de la corrida y su paquete)"
   source: "data/lexicon/<lang>/ (vocabulario, alineación, reglas por letra), data/audios/<lang>/, data/visual/letters/, runs/ y experiments/"
   observed: "2026-12-04: léxico, audio, reglas y letras generados; jueces piloto sin pasar la compuerta; piloto de TinyEyes y TinyReader en es."
 graph:
@@ -321,9 +321,14 @@ measures:
   - {name: Opacidad ortográfica, from: [d_opacity], description: "H(fonema | letra) por tipo y token con IC 95 %; H(letra | fonema); con contexto; techo de Bayes"}
   - {name: Distancia de reparación y techo, from: [d_rules], description: "Por palabra: distancia de edición entre lectura por regla y pronunciación real; fracción de palabras recuperables"}
   - {name: Efecto ortográfico, from: [d_transp], description: "(lectura − oráculo) entre idiomas, media y dispersión entre semillas; análisis por palabra"}
+experiment:
+  runner: "scripts/run_experiment.py (configs/experiment/completo.json): 14 etapas en orden, cada una en su proceso, con TINYSPEAK_WORKSPACE = corridas/<ID>/ (workspace.py). Una etapa fallida deja la corrida «fallida»; no se retoma."
+  id: "EXP-NNN (citable) o PRUEBA-NNN (--prueba: épocas reducidas, jueces sin compuerta, no citable)"
+  code_freeze: "Durante la corrida no se puede cambiar training/, models/, utils/, scripts/, configs/ ni workspace.py: cada etapa compara contra el commit del inicio (utils/runs.require_clean)."
+  bundle: "Última etapa: scripts/publish_results.py → corridas/<ID>/paquete/, web/public/paquete/<ID>/ y visor/paquete/<ID>/ (respuestas de la API, figuras, paper, manifiesto con sha256). Se mira sin GPU ni Python científico: python3 ver_resultados.py."
 oversight:
   - {agent: pipeline-architect, when: al diseñar o cambiar el método, checks: "Pasos, agentes y controles que faltan"}
-  - {agent: protocol-auditor, when: en cada entrega entre pasos, checks: "Procedencia (commit limpio, semilla, versiones), particiones y controles antes de los pasos que dependen de ellos"}
+  - {agent: protocol-auditor, when: "en cada entrega entre pasos y antes de citar una corrida EXP-NNN o su paquete", checks: "Procedencia (commit limpio, semilla, versiones), particiones y controles antes de los pasos que dependen de ellos"}
   - {agent: scientific-reviewer, when: antes de aceptar una conclusión, checks: "Que el orden es < fr < en se sostenga sobre semillas y palabras nunca leídas, descontado el oráculo"}
 missing_controls:
   - "Varianza de los jueces: más semillas (hoy 2 de palabras, 1 de fonemas)"
