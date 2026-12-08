@@ -1036,6 +1036,67 @@
     }
    }
   },
+  "/api/results/latent": {
+   "get": {
+    "summary": "Results Latent",
+    "operationId": "results_latent_api_results_latent_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "type": "object",
+         "title": "Response Results Latent Api Results Latent Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/results/latent/{lang}": {
+   "get": {
+    "summary": "Results Latent Lang",
+    "operationId": "results_latent_lang_api_results_latent__lang__get",
+    "parameters": [
+     {
+      "name": "lang",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "additionalProperties": true,
+         "title": "Response Results Latent Lang Api Results Latent  Lang  Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/project/hypothesis": {
    "get": {
     "summary": "Project Hypothesis",

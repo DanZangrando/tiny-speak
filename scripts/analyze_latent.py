@@ -323,16 +323,17 @@ def figures(ph: dict, wd: dict, langs):
     plt.close(fig)
 
     fig, axes = plt.subplots(1, len(langs), figsize=(5.2 * len(langs), 5))
-    lengths = sorted({w["n_phonemes"] for lang in langs for w in wd[lang]["words"]})
-    norm = matplotlib.colors.Normalize(min(lengths), max(lengths))
     for ax, lang in zip(np.atleast_1d(axes), langs):
-        xy = np.array([w["tsne"] for w in wd[lang]["words"]])
-        sc = ax.scatter(xy[:, 0], xy[:, 1], c=[w["n_phonemes"] for w in wd[lang]["words"]], cmap="viridis",
-                        norm=norm, s=6)
+        ws = wd[lang]["words"]
+        xy = np.array([w["tsne"] for w in ws])
+        ax.scatter(xy[:, 0], xy[:, 1], c=[col[w["onset_class"]] for w in ws], s=7)
         ax.set_title(f"{names[lang]} · 1200 palabras (t-SNE)")
         ax.set_xticks([]); ax.set_yticks([])
-    fig.colorbar(sc, ax=axes, label="número de fonemas", shrink=0.8)
-    fig.savefig(OUT / "latent_palabras.png", dpi=150, bbox_inches="tight")
+    present = {w["onset_class"] for lang in langs for w in wd[lang]["words"]}
+    handles = [plt.Line2D([], [], marker="o", ls="", color=col[k], label=k) for k in order if k in present]
+    fig.legend(handles=handles, loc="lower center", ncol=7, fontsize=9, frameon=False, title="primer fonema")
+    fig.tight_layout(rect=(0, 0.12, 1, 1))
+    fig.savefig(OUT / "latent_palabras.png", dpi=150)
     plt.close(fig)
 
 

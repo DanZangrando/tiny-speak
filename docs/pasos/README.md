@@ -10,6 +10,7 @@ Un documento por paso, todos con la misma plantilla: **qué representa · datos 
 | 2 | [03_tinyeyes.md](03_tinyeyes.md) | TinyEyes | Decodificar: imaginar el sonido de una letra |
 | 3 | [04_tinyreader.md](04_tinyreader.md) | TinyReader | Síntesis y reparación: de la serie de sonidos a la palabra |
 | — | [05_comparacion.md](05_comparacion.md) | — | El efecto de la ortografía entre idiomas |
+| — | [06_espacios_latentes.md](06_espacios_latentes.md) | — | Complementario: cómo organizan los jueces fonemas y palabras, y a dónde van los errores de TinyReader |
 
 ## Cómo se corre cada cosa
 
@@ -22,6 +23,7 @@ Todas las corridas registran commit, versiones de paquetes, GPU y semilla, y se 
 .venv/bin/python scripts/build_centroids.py runs/judges/words_eq3/es/s0
 .venv/bin/python scripts/run_step.py eyes rule --langs es fr en      # paso 2
 .venv/bin/python scripts/run_step.py reader lectura oraculo --langs es fr en --seeds 0 1 2 3 4   # paso 3
+.venv/bin/python scripts/analyze_latent.py                           # complementario: espacios latentes
 ```
 
 Hardware: RTX 3080 de 12 GB; PyTorch 2.9, PyTorch Lightning 2.5.5, Python 3.14 (los DataLoader con procesos usan *forkserver*: los scripts que entrenan necesitan `if __name__ == "__main__":`).

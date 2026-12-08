@@ -625,3 +625,20 @@ def test_voces_registro_y_calidad(client, tmp_path, monkeypatch):
     v = client.get("/api/data/voices").json()
     assert v["quality"]["voices"][0]["pass"] is False and v["quality"]["voices"][0]["reasons"] == ["fonemas largos"]
     assert v["registry"]["estado"]["fr"] == "2 de 9" and v["registry"]["voices"][0]["role"] == "train"
+
+
+def test_espacios_latentes(client, tmp_path, monkeypatch):
+    from api import latent
+
+    monkeypatch.setattr(latent, "LATENT_DIR", tmp_path / "latent")
+    assert client.get("/api/results/latent").json()["available"] is False
+    assert client.get("/api/results/latent/es").status_code == 404
+    assert client.get("/api/results/latent/xx").status_code == 404
+    (tmp_path / "latent").mkdir()
+    (tmp_path / "latent" / "summary.json").write_text(json.dumps({"phonemes": {}, "provenance": {"commit": "x"}}))
+    (tmp_path / "latent" / "es.json").write_text(json.dumps(
+        {"language": "es", "phonemes": {"classes": ["a"], "linkage": [[0, 1]]}, "words": {}, "reader_errors": {}}))
+    s = client.get("/api/results/latent").json()
+    assert s["available"] and "provenance" not in s
+    d = client.get("/api/results/latent/es").json()
+    assert d["phonemes"]["classes"] == ["a"] and "linkage" not in d["phonemes"]

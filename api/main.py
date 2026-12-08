@@ -371,6 +371,25 @@ def results_transparency() -> dict:
     return out
 
 
+@app.get("/api/results/latent")
+def results_latent() -> dict:
+    from api import latent
+
+    return latent.summary()
+
+
+@app.get("/api/results/latent/{lang}")
+def results_latent_lang(lang: str) -> dict:
+    from api import latent
+
+    try:
+        return latent.language(lang)
+    except KeyError:
+        raise _not_found(f"Idioma desconocido: {lang}") from None
+    except FileNotFoundError:
+        raise _not_found(f"Falta experiments/latent/{lang}.json: correr scripts/analyze_latent.py") from None
+
+
 # ---------------------------------------------------------------------------
 # El proyecto: hipótesis, método, plan y datos nuevos (de los documentos)
 # ---------------------------------------------------------------------------
