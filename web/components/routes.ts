@@ -45,7 +45,7 @@ export const SECTIONS: Section[] = [
       { href: "/entrenamiento/centroides/", label: "1 · Centroides" },
       { href: "/entrenamiento/ojo/", label: "2 · TinyEyes" },
       { href: "/entrenamiento/lector/", label: "3 · TinyReader" },
-      { href: "/entrenamiento/corridas/", label: "Corridas" },
+      { href: "/entrenamiento/corridas/", label: "Corridas de exploración" },
     ],
   },
   {

@@ -29,12 +29,15 @@ if (cmd === "build") {
   const visor = join(web, "..", "visor");
   rmSync(visor, { recursive: true, force: true });
   cpSync(out, visor, { recursive: true });
+  // Las muestras de datos se versionan una sola vez (public/muestras): ver_resultados.py las sirve de ahí
+  rmSync(join(visor, "muestras"), { recursive: true, force: true });
   writeFileSync(
     join(visor, "LEEME.txt"),
     "Visor de resultados de TinySpeak (export estático del modo «resultados», generado con\n" +
       "`cd web && npm run build:resultados`; no editar a mano).\n\n" +
       "Para mirarlo sin Node ni torch, desde la raíz del repo:  python3 ver_resultados.py\n" +
-      "Los paquetes de cada corrida están en paquete/<ID>/ (manifest.json, api/*.json, figuras, paper).\n",
+      "Los paquetes de cada corrida están en paquete/<ID>/ (manifest.json, api/*.json, figuras, paper).\n" +
+      "Los audios, letras y entradas del diccionario están en web/public/muestras (scripts/publish_samples.py).\n",
   );
   console.log(`Visor estático actualizado en ${visor} (se mira con: python3 ver_resultados.py)`);
 }

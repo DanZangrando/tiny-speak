@@ -2,22 +2,19 @@
 // Escuchar el audio del experimento por idioma, tipo (Piper o MSWC, palabras o fonemas)
 // y voz o rol (train/val/test). Los cortes de fonema de MSWC los recorta la API con
 // start_ms/end_ms del índice, como el entrenamiento. Nada se calcula acá.
+// En modo resultados (sin API) se escucha la primera vista de cada tipo, que está en las muestras
+// de datos (scripts/publish_samples.py); los filtros y los espectrogramas necesitan la API.
 import { useEffect, useRef, useState } from "react";
 import { useAppData } from "./AppData";
 import { apiGet, qs, type Json } from "./api";
 import { RESULTS_MODE } from "./mode";
-import { OnlyProcessing } from "./ResultsMode";
+import { LIMITS, mediaUrl } from "./samples";
 import { Notice } from "./Badges";
 
 const ROLES = ["", "train", "val", "test"];
 
-/** Audio de Piper y MSWC por idioma y voz: lo sirve la API (no está en el paquete de resultados). */
+/** Audio de Piper y MSWC por idioma y voz. */
 export function AudioBrowser() {
-  if (RESULTS_MODE) return <OnlyProcessing what="Escuchar el audio y ver sus espectrogramas">{null}</OnlyProcessing>;
-  return <AudioBrowserLive />;
-}
-
-function AudioBrowserLive() {
   const { meta } = useAppData();
   const [lang, setLang] = useState("es");
   const [kind, setKind] = useState("mswc_words");
@@ -47,7 +44,7 @@ function AudioBrowserLive() {
     const ac = new AbortController();
     ctl.current = ac;
     setList(null);
-    apiGet(`/api/audio/browse${qs({ lang, kind, role: role || undefined, voice: voice || undefined, unit: unit || undefined, per_unit: 1, limit: 24 })}`, ac.signal)
+    apiGet(`/api/audio/browse${qs({ lang, kind, role: role || undefined, voice: voice || undefined, unit: unit || undefined, per_unit: 1, limit: LIMITS.browse })}`, ac.signal)
       .then(setList)
       .catch(() => undefined);
   }, [sum, lang, kind, role, voice, unit]);
@@ -80,6 +77,7 @@ function AudioBrowserLive() {
             ))}
           </select>
         </label>
+        {RESULTS_MODE ? null : (
         <label className="flex items-center gap-1.5">
           Rol
           <select value={role} onChange={(e) => setRole(e.target.value)}>
@@ -90,7 +88,8 @@ function AudioBrowserLive() {
             ))}
           </select>
         </label>
-        {sum?.voices?.length ? (
+        )}
+        {!RESULTS_MODE && sum?.voices?.length ? (
           <label className="flex items-center gap-1.5">
             Voz
             <select value={voice} onChange={(e) => setVoice(e.target.value)} className="max-w-[14rem]">
@@ -103,7 +102,7 @@ function AudioBrowserLive() {
             </select>
           </label>
         ) : null}
-        {sum?.units?.length ? (
+        {!RESULTS_MODE && sum?.units?.length ? (
           <label className="flex items-center gap-1.5">
             {kind.includes("phonemes") ? "Fonema" : "Palabra"}
             <select value={unit} onChange={(e) => setUnit(e.target.value)} className="ipa max-w-[12rem]">
@@ -138,6 +137,9 @@ function AudioBrowserLive() {
               : ""}{" "}
             · Fuente: <code>{sum.path}</code>
           </p>
+          {RESULTS_MODE ? (
+            <Notice>En el visor se escucha la primera vista de cada tipo: una muestra de {LIMITS.browse} unidades distintas, tal como están en data/audios. Filtrar por rol, voz o unidad y ver espectrogramas necesita la API (en la PC del experimento).</Notice>
+          ) : null}
           {sum.sliced ? (
             <Notice>Los cortes de fonema de MSWC son tramos del clip de la palabra: se recortan con start_ms/end_ms del índice, ±20 ms de margen y mínimo 60 ms, igual que al entrenar.</Notice>
           ) : null}
@@ -158,10 +160,12 @@ function AudioBrowserLive() {
                         {s.start_ms != null && kind === "mswc_phonemes" ? ` · ${s.start_ms}–${s.end_ms} ms del clip` : ""}
                       </span>
                     </div>
-                    <audio controls preload="none" src={`/api/audio/sample${src}`} className="mt-1 w-full" />
+                    <audio controls preload="none" src={mediaUrl(`/api/audio/sample${src}`, ".wav")} className="mt-1 w-full" />
+                    {RESULTS_MODE ? null : (
                     <button type="button" className="mt-1 text-xs underline" onClick={() => setOpen(open === s.sample_id ? null : s.sample_id)}>
                       {open === s.sample_id ? "Ocultar espectrograma" : "Ver espectrograma"}
                     </button>
+                    )}
                     {open === s.sample_id ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img alt={`Espectrograma mel de ${s.label}`} className="mt-1 w-full" src={`/api/audio/sample/preview${src}`} />

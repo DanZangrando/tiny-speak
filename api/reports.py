@@ -264,23 +264,45 @@ def _agg(vals: list[float]) -> dict:
             "values": vals}
 
 
+def experiment_configs() -> dict[str, set[str]]:
+    """Las configuraciones que corre el experimento (configs/experiment/completo.json): las de
+    exploración que no entran (p. ej. el aumento de datos de los jueces) no van a la comparación."""
+    cfg = json.loads((REPO / "configs" / "experiment" / "completo.json").read_text(encoding="utf8"))
+    used: dict[str, set[str]] = {"judges": set(), "eyes": set(), "reader": set()}
+    for st in cfg.get("stages", []):
+        cmd = [c for c in st.get("cmd", []) if not c.startswith("{")]
+        args = [c for c in cmd[1:] if not c.startswith("-")]
+        if cmd and cmd[0].endswith("run_judge.py") and args:
+            used["judges"].add(args[0])
+        elif cmd and cmd[0].endswith("run_step.py") and len(args) > 1 and args[0] in used:
+            used[args[0]].update(a for a in args[1:] if not a.isdigit() and a not in ("es", "fr", "en"))
+    return used
+
+
 def comparison() -> dict:
     """Por paso, configuración e idioma: media ± sd entre semillas de la métrica de test. Sin p-valores."""
     out = []
-    judges = [r for r in listing("judges")["rows"] if r["origin"] != "piloto"]
-    for cfg in sorted({r["cfg"] for r in judges}):
-        rs = [r for r in judges if r["cfg"] == cfg]
+    used = experiment_configs()
+    judges = [r for r in listing("judges")["rows"] if r["origin"] != "piloto" and r["cfg"] in used["judges"]]
+    # La semilla 1 del juez de palabras es el juez independiente (otro modelo, no una réplica): va aparte
+    groups = {}
+    for r in judges:
+        key = (r["cfg"], "independiente" if r["judge"] == "words" and r.get("seed") == 1 else "")
+        groups.setdefault(key, []).append(r)
+    for (cfg, role) in sorted(groups):
+        rs = groups[(cfg, role)]
         metric = "kappa" if rs[0]["judge"] == "phonemes" else "accuracy"
-        out.append({"step": "judges", "cfg": cfg, "label": f"Juez · {cfg}", "metric": metric,
+        label = f"Juez · {cfg} · juez independiente (semilla 1)" if role else f"Juez · {cfg}"
+        out.append({"step": "judges", "cfg": cfg + (" · independiente" if role else ""), "label": label, "metric": metric,
                     "langs": {l: {**_agg([r[metric] for r in rs if r["language"] == l]),
                                   "chance": next((r["chance"] for r in rs if r["language"] == l), None)} for l in LANGUAGE_ORDER}})
-    eyes = listing("eyes")["rows"]
+    eyes = [r for r in listing("eyes")["rows"] if r["cfg"] in used["eyes"]]
     for cfg in sorted({r["cfg"] for r in eyes}):
         rs = [r for r in eyes if r["cfg"] == cfg]
         out.append({"step": "eyes", "cfg": cfg, "label": f"TinyEyes · {cfg}", "metric": "letter_accuracy",
                     "langs": {l: {**_agg([r["letter_accuracy"] for r in rs if r["language"] == l]), "chance": None}
                               for l in LANGUAGE_ORDER}})
-    reader = listing("reader")["rows"]
+    reader = [r for r in listing("reader")["rows"] if r["cfg"] in used["reader"]]
     for cfg in sorted({r["cfg"] for r in reader}):
         rs = [r for r in reader if r["cfg"] == cfg]
         metric = rs[0]["metric"]

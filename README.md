@@ -36,7 +36,11 @@ Para mirarlo en una laptop (en una reunión), después de `git clone` (o `git pu
    cd web && npm ci && npm run resultados    # http://127.0.0.1:3001 (lee web/public/paquete/)
    ```
 
-La barra de arriba dice que es el **modo resultados**, qué corrida se mira (selector), si es citable o de prueba, las fechas de la corrida y de la publicación y el commit. Nada que necesite la API aparece (lanzar, parámetros, cancelar, audio); si una página pide algo que no está en el paquete, lo dice. *Resultados → Experimento* muestra el manifiesto, las etapas con su log, las figuras y el paper. Las imágenes son para mirar; las cifras salen de las tablas.
+La barra de arriba dice que es el **modo resultados**, qué corrida se mira (selector), si es citable o de prueba, las fechas de la corrida y de la publicación y el commit. Nada que necesite la API aparece (lanzar, parámetros, cancelar, filtrar el audio); si una página pide algo que no está en el paquete, lo dice. *Resultados → Experimento* muestra el manifiesto, las etapas con su log, las figuras y el paper. Las imágenes son para mirar; las cifras salen de las tablas.
+
+Para escuchar y mirar los datos sin `data/` (los ~23 GB de audio no se versionan), el visor trae **muestras de datos** en `web/public/muestras/`: las primeras entradas del diccionario con 2 variaciones por voz y sus cortes de fonema, cortes de cada fonema, la primera vista de cada tipo de audio (Piper y MSWC), 8 imágenes de cada letra por partición y el piloto de Piper (~37 MB, WAV originales). No son resultados de una corrida; se regeneran con `.venv/bin/python scripts/publish_samples.py`.
+
+Para llevarlo a otra computadora sin clonar el repo: `dist/TinySpeak-visor.zip` (no se versiona) trae el visor, los paquetes EXP y las muestras; en macOS se abre con doble clic en «Abrir TinySpeak.command» (necesita `python3`).
 
 - Publicar a mano: `.venv/bin/python scripts/publish_results.py --experiment EXP-001` (o `PRUEBA-002`). Por defecto, el último `EXP` completo. Un `EXP` fallido o interrumpido no se publica.
 - Regenerar el visor después de cambiar la web: `cd web && npm run build:resultados` (export estático a `web/out-resultados/` y de ahí a `visor/`). Publicar una corrida nueva no exige regenerarlo: el script copia el paquete también a `visor/paquete/`.

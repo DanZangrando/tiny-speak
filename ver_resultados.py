@@ -23,6 +23,9 @@ import webbrowser
 from pathlib import Path
 
 VISOR = Path(__file__).resolve().parent / "visor"
+# Las muestras de datos (audios, letras, diccionario: scripts/publish_samples.py) se versionan una sola
+# vez, en web/public/muestras; si el visor trae su propia copia (un zip para otra computadora), se usa ésa.
+MUESTRAS = Path(__file__).resolve().parent / "web" / "public" / "muestras"
 
 # Tipos que Windows o un Python viejo pueden no conocer
 EXTRA_TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json",
@@ -31,7 +34,15 @@ EXTRA_TYPES = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "tex
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **EXTRA_TYPES}
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **EXTRA_TYPES, ".wav": "audio/wav"}
+    muestras: Path | None = None
+
+    def translate_path(self, path):
+        # /muestras/… → web/public/muestras/… cuando el visor no trae su copia
+        if self.muestras and path.split("?", 1)[0].startswith("/muestras/"):
+            rel = super().translate_path(path)[len(self.directory):].lstrip("/\\")
+            return str(self.muestras.parent / rel)
+        return super().translate_path(path)
 
     def end_headers(self):
         # Los paquetes cambian al publicar una corrida nueva: que el navegador no muestre uno viejo
@@ -57,6 +68,10 @@ def main(argv=None) -> None:
     if not (root / "paquete" / "index.json").is_file() and not (root / "paquete" / "index-pruebas.json").is_file():
         print("Aviso: el visor no tiene corridas publicadas (paquete/index.json). Se publican con scripts/publish_results.py.")
     # Puerto 0: el sistema elige uno libre
+    if not (root / "muestras").is_dir() and MUESTRAS.is_dir():
+        Handler.muestras = MUESTRAS
+    elif not (root / "muestras").is_dir():
+        print("Aviso: no están las muestras de datos (audios y letras). Se generan con scripts/publish_samples.py.")
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.puerto), functools.partial(Handler, directory=str(root)))
     port = server.server_address[1]
     url = f"http://127.0.0.1:{port}/"

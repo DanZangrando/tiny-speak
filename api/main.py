@@ -412,9 +412,12 @@ def results_history(run: str) -> dict:
 @app.get("/api/results/transparency")
 def results_transparency() -> dict:
     out = results.transparency()
-    hyp = project.hypothesis()
-    out["effect"] = hyp.get("effect")
-    out["variants"] = hyp.get("variants")
+    # La definición del efecto, del paper (§3.4), no del plan original
+    from api import paper
+
+    sec = paper.section("3.4")
+    out["effect"] = next((b["text"] for b in paper.doc_blocks(sec) if b.get("type") == "paragraph"), None) if sec else None
+    out["effect_source"] = paper.source("3.4")
     return out
 
 

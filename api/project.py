@@ -168,11 +168,10 @@ def _opacity_definition() -> dict | None:
 
 
 def method() -> dict:
-    """El método del paper (§3 modelo, §4 materiales, §5 procedimiento, §6 medidas) y los
-    controles de PLAN_IPA.md §5. El texto no se reescribe: se lee de los documentos."""
+    """El método del paper (§3 modelo, §4 materiales, §5 procedimiento, §6 medidas, con los controles
+    en §6.1). El texto no se reescribe: se lee del paper."""
     from api import paper
 
-    ctl = docs.section("plan_ipa", "controles")
     out: dict = {"process": process(), "paper": paper.outline()["exists"]}
     proc = out["process"]
     out["intro"] = proc.get("intro")
@@ -181,10 +180,9 @@ def method() -> dict:
     out["sections"] = [{"title": s["title"], "blocks": paper.doc_blocks(s), "source": paper.source(s["title"].split(" ")[0])}
                        for key in ("4.1", "4.2", "4.3", "5.", "6.1", "6.2", "6.3", "6.4")
                        if (s := paper.section(key))]
-    if ctl:
-        out["controls"] = docs.first(ctl["blocks"], "table")
-    out["opacity"] = _opacity_definition()
-    out["sources"] = [paper.source("3. El modelo"), paper.source("3.4"), _src("plan_ipa", "controles")]
+    # La opacidad (§4.2) y los controles (§6.1) se leen en las secciones del paper de arriba; las tablas
+    # de PLAN_IPA.md (techo de Bayes de S0, κ ≥ 0,8, criterio 0,80…) son del plan original.
+    out["sources"] = [paper.source("3. El modelo"), paper.source("3.4")]
     return out
 
 

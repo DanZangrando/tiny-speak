@@ -10,6 +10,7 @@ import { DocBlocks } from "@/components/Doc";
 import { DocToc, FullDoc, useDoc } from "@/components/FullDoc";
 import { LangTabs, PlayButton, PlayerProvider, usePlayer, VoiceLabel, type Sample, type VoiceInfo } from "@/components/Piper";
 import { Card, fmt, PageHeader, SectionTitle, useApi } from "@/components/ui";
+import { LIMITS } from "@/components/samples";
 
 /** La palabra con el grafema resaltado (su primera aparición). */
 function Highlight({ word, part }: { word: string; part: string }) {
@@ -25,7 +26,7 @@ function Highlight({ word, part }: { word: string; part: string }) {
 }
 
 function PhonemeSamples({ lang, label, voices }: { lang: string; label: string; voices: Record<string, VoiceInfo> }) {
-  const { data } = useApi(`/api/phonemes/${lang}/samples${qs({ label, per_voice: 6 })}`);
+  const { data } = useApi(`/api/phonemes/${lang}/samples${qs({ label, per_voice: LIMITS.phonemePerVoice })}`);
   const { playAll } = usePlayer();
   if (!data) return <Loading />;
   if (!data.total) return <p className="text-sm text-muted">Sin cortes: ninguna palabra de entrenamiento tiene este fonema.</p>;
@@ -37,7 +38,7 @@ function PhonemeSamples({ lang, label, voices }: { lang: string; label: string; 
           ▶ Todos seguidos
         </button>
         <span className="text-xs text-muted">
-          {data.total.toLocaleString("es-AR")} cortes en total{data.total_pool ? `, ${data.total_pool} de palabras del pool (marcadas con *)` : ""}; acá, hasta 6 por voz, de palabras distintas. Cada botón dice de qué palabra sale.
+          {data.total.toLocaleString("es-AR")} cortes en total{data.total_pool ? `, ${data.total_pool} de palabras del pool (marcadas con *)` : ""}; acá, hasta {LIMITS.phonemePerVoice} por voz, de palabras distintas. Cada botón dice de qué palabra sale.
         </span>
       </div>
       <table className="w-full text-sm">

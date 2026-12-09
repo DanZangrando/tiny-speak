@@ -1,51 +1,52 @@
 "use client";
-// Portada: la pregunta, el proceso de lectura con sus jueces, la hipótesis y el
-// estado del proyecto. Todo el contenido sale de la API (PLAN_IPA.md,
-// pipeline.yaml y lo que hay en disco); acá sólo hay rótulos.
+// Portada: la pregunta, el proceso de lectura con sus jueces, la hipótesis y la corrida
+// citable del experimento. Todo el contenido sale de la API (paper, pipeline.yaml,
+// corridas/<ID>/manifest.json); acá sólo hay rótulos.
 import Link from "next/link";
 import { Loading, useAppData } from "@/components/AppData";
 import type { Json } from "@/components/api";
 import { DocBlocks, Inline, Source } from "@/components/Doc";
 import { OpacityStrip } from "@/components/Opacity";
 import { ProcessDiagram } from "@/components/ProcessDiagram";
-import { Card, SectionTitle, StateBadge, useApi } from "@/components/ui";
+import { RESULTS_MODE } from "@/components/mode";
+import { Card, SectionTitle, useApi } from "@/components/ui";
 
+/** La corrida citable: en modo resultados, la del paquete elegido; con la API, el último EXP citable. */
 function Status() {
-  const { data } = useApi("/api/project/plan");
-  if (!data) return <Loading />;
-  const phases: Json[] = data.phases?.phases ?? [];
-  const dec = data.decisions;
+  const { pkg } = useAppData();
+  const list = useApi(RESULTS_MODE ? null : "/api/experiments");
+  const id: string | null = RESULTS_MODE
+    ? pkg?.current?.id ?? null
+    : (list.data?.rows ?? []).find((r: Json) => r.citable && r.status === "completa")?.id ?? null;
+  const { data: r } = useApi(id ? `/api/experiments/${encodeURIComponent(id)}` : null);
+  if (!RESULTS_MODE && list.data && !id) return <Card><p className="text-sm text-muted">Todavía no hay una corrida citable completa en corridas/.</p></Card>;
+  if (!r) return <Loading />;
+  const stages: Json[] = r.stages ?? [];
+  const done = stages.filter((s) => s.status === "hecha").length;
   return (
-    <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-      <Card>
-        <p className="mb-3 text-sm font-semibold">Fases</p>
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {phases.map((p) => (
-            <li key={p.id} className="flex items-start gap-2 text-sm">
-              <span className="w-7 shrink-0 font-mono text-xs font-semibold text-muted">{p.id}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block leading-snug">{p.title}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <StateBadge state={p.state} />
-                  <span className="text-xs text-muted">{p.note}</span>
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-        <p className="mt-3 text-xs text-muted">El estado sale de las salidas en disco, del control de sus pasos en pipeline.yaml y de las decisiones pendientes que la afectan. Fuente de las fases: PLAN_IPA.md § {data.phases?.source?.section}</p>
-      </Card>
-      <Card accent="#b7791f">
-        <p className="text-sm font-semibold">Esperan al usuario</p>
-        <p className="mt-1 text-4xl font-bold tabular-nums" style={{ color: "#b7791f" }}>
-          {dec?.pending ?? "—"}
+    <Card accent="var(--lexicon)">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p className="font-mono text-xl font-bold">{r.id}</p>
+        <p className="text-sm">
+          {r.status} · {done} de {stages.length} etapas · {r.started?.slice(0, 10)} · {Math.round((r.seconds ?? 0) / 60)} min · commit <code>{r.git?.commit?.slice(0, 7)}</code>
+          {r.citable ? " · citable" : " · prueba (no citable)"}
         </p>
-        <p className="text-sm text-muted">decisiones de {dec?.items?.length ?? "—"} en PLAN_IPA.md y PLAN_DATOS.md</p>
-        <Link href="/plan/#decisiones" className="mt-3 inline-block text-sm font-semibold underline">
-          Ver decisiones
-        </Link>
-      </Card>
-    </div>
+      </div>
+      {r.note ? <p className="mt-1 text-sm text-muted">{r.note}</p> : null}
+      <ol className="mt-3 flex flex-wrap gap-1.5 text-xs">
+        {stages.map((s, i) => (
+          <li key={s.id} className="rounded border px-2 py-0.5" title={s.label} style={{ borderColor: s.status === "hecha" ? "var(--lexicon)" : "var(--line)" }}>
+            <span className="text-muted tabular-nums">{i + 1}</span> {s.id.replaceAll("_", " ")} {s.status === "hecha" ? "✓" : `(${s.status})`}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm">
+        El experimento corre de punta a punta con <code>scripts/run_experiment.py</code> y cada corrida queda en <code>corridas/&lt;ID&gt;/</code> con su paquete de resultados.{" "}
+        <Link href="/resultados/" className="font-semibold underline">Resultados</Link> ·{" "}
+        <Link href="/resultados/experimento/" className="underline">Detalle de la corrida</Link> ·{" "}
+        <Link href="/tesis/" className="underline">El paper</Link>
+      </p>
+    </Card>
   );
 }
 
@@ -123,7 +124,7 @@ export default function Home() {
       <section>
         <SectionTitle n={3} title="Dónde está el proyecto">
           <Link href="/plan/" className="text-sm underline">
-            Plan completo
+            Plan original (histórico)
           </Link>
         </SectionTitle>
         <Status />

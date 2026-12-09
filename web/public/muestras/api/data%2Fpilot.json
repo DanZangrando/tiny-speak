@@ -1,0 +1,2022 @@
+{
+ "exists": true,
+ "dir": "experiments/pilot_piper",
+ "doc": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "piloto",
+  "title": "6. Piloto de Piper (2026-11-23)",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "`scripts/pilot_piper.py` y `scripts/pilot_piper_report.py`; salidas en `experiments/pilot_piper/` (los wav no se versionan). Piper 1.8.0, 20 palabras por idioma elegidas por su ortografía difícil (perro/pero, gente, guerra, pingüino; oiseau, femme, fils; through, knight, colonel, yacht), 2 voces por idioma, y espeak-ng 1.52 con eventos como referencia de límites exactos. Los dos audios son distintos, así que no se comparan instantes: se compara si cada segmento tiene la firma acústica de su clase."
+   },
+   {
+    "type": "paragraph",
+    "text": "Resultados:"
+   },
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "**Fonemas:** los de Piper coinciden con los de espeak en las 60 palabras y las 6 voces. La única discrepancia fue de espeak contra sí mismo (\"one\": acento ˈ en el evento, ˌ en la transcripción).",
+      "label": "Fonemas",
+      "body": "los de Piper coinciden con los de espeak en las 60 palabras y las 6 voces. La única discrepancia fue de espeak contra sí mismo (\"one\": acento ˈ en el evento, ˌ en la transcripción).",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "**Entrada IPA cruda:** `[[kˈaʝe]]` funciona: Piper dice la \"ll\" normalizada y la alinea como un solo fonema. Se puede pasar la transcripción normalizada a todas las voces.",
+      "label": "Entrada IPA cruda",
+      "body": "`[[kˈaʝe]]` funciona: Piper dice la \"ll\" normalizada y la alinea como un solo fonema. Se puede pasar la transcripción normalizada a todas las voces.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "**Cobertura:** la alineación suma exactamente la duración del audio en todas las palabras. Resolución de 256 muestras (11,6 ms); el acento ˈ recibe muestras propias y se suma a su vocal.",
+      "label": "Cobertura",
+      "body": "la alineación suma exactamente la duración del audio en todas las palabras. Resolución de 256 muestras (11,6 ms); el acento ˈ recibe muestras propias y se suma a su vocal.",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "table",
+    "header": [
+     "Voz",
+     "Fricativa sorda con más cruces por cero que las vocales",
+     "Oclusiva con menos energía que las vocales",
+     "Duración mínima / mediana"
+    ],
+    "rows": [
+     [
+      "espeak (referencia)",
+      "27/27",
+      "33/33",
+      "15 / 93 ms"
+     ],
+     [
+      "es_AR-daniela-high",
+      "10/10",
+      "10/13",
+      "23 / 58 ms"
+     ],
+     [
+      "es_MX-claude-high",
+      "8/10",
+      "4/13",
+      "35 / 93 ms"
+     ],
+     [
+      "fr_FR-upmc-medium jessica",
+      "10/10",
+      "6/8",
+      "23 / 81 ms"
+     ],
+     [
+      "fr_FR-upmc-medium pierre",
+      "10/10",
+      "7/8",
+      "23 / 93 ms"
+     ],
+     [
+      "en_US-libritts_r-medium #0",
+      "6/7",
+      "12/12",
+      "35 / 116 ms"
+     ],
+     [
+      "en_US-libritts_r-medium #1",
+      "5/7",
+      "12/12",
+      "35 / 104 ms"
+     ]
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Lectura de los espectrogramas (`experiments/pilot_piper/spectrograms.png`):"
+   },
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "En español los límites caen donde se ve la fricción y los formantes (chancho, queso), con corrimientos de algunas decenas de ms en daniela.",
+      "label": null,
+      "body": "En español los límites caen donde se ve la fricción y los formantes (chancho, queso), con corrimientos de algunas decenas de ms en daniela.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "En inglés (libritts) los límites tienden a caer tarde: la fricción de /ʃ/ en \"ship\" empieza unos 50 ms antes que su segmento.",
+      "label": null,
+      "body": "En inglés (libritts) los límites tienden a caer tarde: la fricción de /ʃ/ en \"ship\" empieza unos 50 ms antes que su segmento.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "En claude, la mayoría de las oclusivas no tienen menos energía que las vocales (4/13): el segmento parece incluir parte de la vocal vecina.",
+      "label": null,
+      "body": "En claude, la mayoría de las oclusivas no tienen menos energía que las vocales (4/13): el segmento parece incluir parte de la vocal vecina.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "**fr_FR-mls-medium quedó descartada:** audio con mucho ruido de fondo y fonemas de unos 400 ms (\"tasse\" dura 1,2 s). La voz jessica de upmc también tiene ruido y en \"chapeau\" arranca después de 0,4 s de silencio.",
+      "label": "fr_FR-mls-medium quedó descartada",
+      "body": "audio con mucho ruido de fondo y fonemas de unos 400 ms (\"tasse\" dura 1,2 s). La voz jessica de upmc también tiene ruido y en \"chapeau\" arranca después de 0,4 s de silencio.",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Conclusión:"
+   },
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "**Piper sirve para las palabras habladas** (voz natural, varias voces, los mismos fonemas que la transcripción y entrada IPA normalizada). Hace falta filtrar voces por calidad (relación señal/ruido, duración) antes de usarlas.",
+      "label": "Piper sirve para las palabras habladas",
+      "body": "(voz natural, varias voces, los mismos fonemas que la transcripción y entrada IPA normalizada). Hace falta filtrar voces por calidad (relación señal/ruido, duración) antes de usarlas.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "**Sus límites de fonema son aproximados:** plausibles en español, corridos en algunas voces. Para cortar fonemas no alcanza todavía: hay que validarlos con un alineador independiente (MFA, o un reconocedor de fonemas wav2vec2 con `forced_align`) y medir el corrimiento por voz.",
+      "label": "Sus límites de fonema son aproximados",
+      "body": "plausibles en español, corridos en algunas voces. Para cortar fonemas no alcanza todavía: hay que validarlos con un alineador independiente (MFA, o un reconocedor de fonemas wav2vec2 con `forced_align`) y medir el corrimiento por voz.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Mientras tanto, el banco de fonemas puede salir de espeak-ng (límites exactos), sabiendo que eso mete una diferencia de voz entre palabras y fonemas.",
+      "label": null,
+      "body": "Mientras tanto, el banco de fonemas puede salir de espeak-ng (límites exactos), sabiendo que eso mete una diferencia de voz entre palabras y fonemas.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Falta la escucha humana: los wav están en `experiments/pilot_piper/wav/`.",
+      "label": null,
+      "body": "Falta la escucha humana: los wav están en `experiments/pilot_piper/wav/`.",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   }
+  ],
+  "children": [
+   {
+    "key": "validacion",
+    "title": "Validación con un alineador independiente (2026-11-23)",
+    "blocks": [
+     {
+      "type": "paragraph",
+      "text": "`scripts/validate_piper_alignment.py`: wav2vec2-xlsr-53-espeak-cv-ft (Xu et al. 2021), un reconocedor CTC de fonemas de espeak, con alineación forzada sobre la secuencia de fonemas conocida (`torchaudio.functional.forced_align`, pasos de 20 ms). Primero se calibra sobre el audio de espeak, cuyos límites son exactos; después se aplica a Piper. Error = límite de la fuente − límite del alineador, sólo límites internos. Salidas: `experiments/pilot_piper/boundary_errors.csv` y `boundary_summary.csv`."
+     },
+     {
+      "type": "table",
+      "header": [
+       "Voz",
+       "Límites",
+       "Sesgo (mediana)",
+       "Error absoluto mediano",
+       "≤ 20 ms",
+       "≤ 40 ms"
+      ],
+      "rows": [
+       [
+        "**espeak (límites exactos: piso del alineador)**",
+        "169",
+        "−25 ms",
+        "27 ms",
+        "38 %",
+        "82 %"
+       ],
+       [
+        "es_AR-daniela-high",
+        "73",
+        "−2 ms",
+        "12 ms",
+        "73 %",
+        "88 %"
+       ],
+       [
+        "es_MX-claude-high",
+        "73",
+        "+15 ms",
+        "21 ms",
+        "49 %",
+        "89 %"
+       ],
+       [
+        "fr_FR-upmc-medium jessica",
+        "51",
+        "−7 ms",
+        "19 ms",
+        "53 %",
+        "88 %"
+       ],
+       [
+        "fr_FR-upmc-medium pierre",
+        "51",
+        "−3 ms",
+        "19 ms",
+        "51 %",
+        "80 %"
+       ],
+       [
+        "en_US-libritts_r-medium #0",
+        "45",
+        "−16 ms",
+        "19 ms",
+        "51 %",
+        "73 %"
+       ],
+       [
+        "en_US-libritts_r-medium #1",
+        "45",
+        "−12 ms",
+        "22 ms",
+        "42 %",
+        "78 %"
+       ]
+      ]
+     },
+     {
+      "type": "paragraph",
+      "text": "Por clase de fonema (error absoluto mediano; sesgo entre paréntesis):"
+     },
+     {
+      "type": "table",
+      "header": [
+       "Clase",
+       "espeak (exacto)",
+       "Piper"
+      ],
+      "rows": [
+       [
+        "Vocal",
+        "23 ms (−22)",
+        "14 ms (−1)"
+       ],
+       [
+        "Oclusiva",
+        "5 ms (+1)",
+        "41 ms (−40)"
+       ],
+       [
+        "Fricativa",
+        "44 ms (−44)",
+        "28 ms (−22)"
+       ],
+       [
+        "Nasal",
+        "36 ms (−36)",
+        "21 ms (+8)"
+       ],
+       [
+        "Líquida y otras",
+        "32 ms (−25)",
+        "19 ms (+9)"
+       ]
+      ]
+     },
+     {
+      "type": "paragraph",
+      "text": "Lectura:"
+     },
+     {
+      "type": "list",
+      "ordered": false,
+      "items": [
+       {
+        "n": null,
+        "text": "**El alineador no es más fino que lo que se quiere medir.** Sobre audio con límites exactos se equivoca 27 ms en mediana y llega tarde a las fricativas (−44 ms). Además espeak es voz robótica, fuera de lo que vio en su entrenamiento (Common Voice), así que este piso probablemente es pesimista.",
+        "label": "El alineador no es más fino que lo que se quiere medir.",
+        "body": "Sobre audio con límites exactos se equivoca 27 ms en mediana y llega tarde a las fricativas (−44 ms). Además espeak es voz robótica, fuera de lo que vio en su entrenamiento (Common Voice), así que este piso probablemente es pesimista.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "**A esta resolución, Piper no se distingue de límites exactos:** todas sus voces tienen error mediano de 12–22 ms contra el alineador, menor que el de espeak. No hay ninguna voz con un corrimiento grande.",
+        "label": "A esta resolución, Piper no se distingue de límites exactos",
+        "body": "todas sus voces tienen error mediano de 12–22 ms contra el alineador, menor que el de espeak. No hay ninguna voz con un corrimiento grande.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "**Oclusivas, una diferencia de convención:** Piper empieza la oclusiva en el cierre (silencio) y el alineador y espeak en la explosión, unos 40 ms después. No es un error, pero hay que fijar la convención: la oclusiva cortada incluye cierre y explosión.",
+        "label": "Oclusivas, una diferencia de convención",
+        "body": "Piper empieza la oclusiva en el cierre (silencio) y el alineador y espeak en la explosión, unos 40 ms después. No es un error, pero hay que fijar la convención: la oclusiva cortada incluye cierre y explosión.",
+        "resolved": false,
+        "children": []
+       },
+       {
+        "n": null,
+        "text": "**Lo que esto no prueba:** que los límites de Piper sean buenos por debajo de ~25 ms. Para eso hace falta un alineador con pasos de 10 ms y límites modelados, como MFA (conda), o anotación manual de unas decenas de palabras.",
+        "label": "Lo que esto no prueba",
+        "body": "que los límites de Piper sean buenos por debajo de ~25 ms. Para eso hace falta un alineador con pasos de 10 ms y límites modelados, como MFA (conda), o anotación manual de unas decenas de palabras.",
+        "resolved": false,
+        "children": []
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "text": "Decisión práctica propuesta: usar Piper para palabras **y** para cortar fonemas, con la convención de oclusivas de arriba, un margen de contexto de ±20 ms en cada corte, duración mínima, y filtrar voces con ruido (descartada `fr_FR-mls`). Revalidar con MFA cuando se instale conda."
+     }
+    ]
+   }
+  ]
+ },
+ "checks": {
+  "path": "experiments/pilot_piper/checks.csv",
+  "columns": [
+   "voz",
+   "fricativa_sorda_zcr>vocal",
+   "oclusiva_rms<vocal",
+   "dur_min_ms",
+   "dur_mediana_ms"
+  ],
+  "labels": [
+   "Voz",
+   "Fricativa sorda con más cruces por cero que las vocales",
+   "Oclusiva con menos energía que las vocales",
+   "Duración mínima (ms)",
+   "Duración mediana (ms)"
+  ],
+  "rows": [
+   [
+    "en_US-libritts_r-medium#0",
+    "6/7",
+    "12/12",
+    "35",
+    "116"
+   ],
+   [
+    "en_US-libritts_r-medium#1",
+    "5/7",
+    "12/12",
+    "35",
+    "104"
+   ],
+   [
+    "es_AR-daniela-high",
+    "10/10",
+    "10/13",
+    "23",
+    "58"
+   ],
+   [
+    "es_MX-claude-high",
+    "8/10",
+    "4/13",
+    "35",
+    "93"
+   ],
+   [
+    "espeak",
+    "27/27",
+    "33/33",
+    "15",
+    "93"
+   ],
+   [
+    "fr_FR-upmc-medium#0",
+    "10/10",
+    "6/8",
+    "23",
+    "81"
+   ],
+   [
+    "fr_FR-upmc-medium#1",
+    "10/10",
+    "7/8",
+    "23",
+    "93"
+   ]
+  ]
+ },
+ "boundaries": {
+  "path": "experiments/pilot_piper/boundary_summary.csv",
+  "columns": [
+   "voice",
+   "n",
+   "sesgo_ms",
+   "error_abs_mediano_ms",
+   "dentro_20ms",
+   "dentro_40ms"
+  ],
+  "labels": [
+   "Voz",
+   "Límites",
+   "Sesgo mediano (ms)",
+   "Error absoluto mediano (ms)",
+   "≤ 20 ms",
+   "≤ 40 ms"
+  ],
+  "rows": [
+   [
+    "en_US-libritts_r-medium#0",
+    "45",
+    "-15.51",
+    "18.73",
+    "0.51",
+    "0.73"
+   ],
+   [
+    "en_US-libritts_r-medium#1",
+    "45",
+    "-12.29",
+    "21.95",
+    "0.42",
+    "0.78"
+   ],
+   [
+    "es_AR-daniela-high",
+    "73",
+    "-1.95",
+    "11.52",
+    "0.73",
+    "0.88"
+   ],
+   [
+    "es_MX-claude-high",
+    "73",
+    "15.33",
+    "21.18",
+    "0.49",
+    "0.89"
+   ],
+   [
+    "espeak",
+    "169",
+    "-25.0",
+    "27.0",
+    "0.38",
+    "0.82"
+   ],
+   [
+    "fr_FR-upmc-medium#0",
+    "51",
+    "-6.62",
+    "19.41",
+    "0.53",
+    "0.88"
+   ],
+   [
+    "fr_FR-upmc-medium#1",
+    "51",
+    "-2.63",
+    "19.41",
+    "0.51",
+    "0.8"
+   ]
+  ]
+ },
+ "spectrograms": true,
+ "words": [
+  {
+   "lang": "es",
+   "word": "agua",
+   "label": "agua",
+   "phonemes": [
+    "ˈa",
+    "ɣ",
+    "w",
+    "a"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_agua_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_agua_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_agua_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "calle",
+   "label": "calle",
+   "phonemes": [
+    "k",
+    "ˈa",
+    "j",
+    "j",
+    "e"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_calle_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_calle_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_calle_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "calle_raw",
+   "label": "calle (IPA sin normalizar)",
+   "phonemes": null,
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_calle_raw_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_calle_raw_es_MX-claude-high.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "chancho",
+   "label": "chancho",
+   "phonemes": [
+    "tʃ",
+    "ˈa",
+    "n",
+    "tʃ",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_chancho_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_chancho_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_chancho_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "cielo",
+   "label": "cielo",
+   "phonemes": [
+    "s",
+    "j",
+    "ˈe",
+    "l",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_cielo_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_cielo_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_cielo_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "dedo",
+   "label": "dedo",
+   "phonemes": [
+    "d",
+    "ˈe",
+    "ð",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_dedo_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_dedo_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_dedo_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "fresa",
+   "label": "fresa",
+   "phonemes": [
+    "f",
+    "ɾ",
+    "ˈe",
+    "s",
+    "a"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_fresa_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_fresa_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_fresa_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "gente",
+   "label": "gente",
+   "phonemes": [
+    "x",
+    "ˈɛ",
+    "n",
+    "t",
+    "e"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_gente_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_gente_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_gente_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "guerra",
+   "label": "guerra",
+   "phonemes": [
+    "ɡ",
+    "ˈe",
+    "r",
+    "a"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_guerra_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_guerra_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_guerra_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "hijo",
+   "label": "hijo",
+   "phonemes": [
+    "ˈi",
+    "x",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_hijo_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_hijo_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_hijo_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "jamón",
+   "label": "jamón",
+   "phonemes": [
+    "x",
+    "a",
+    "m",
+    "ˈo",
+    "n"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_jamón_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_jamón_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_jamón_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "lluvia",
+   "label": "lluvia",
+   "phonemes": [
+    "ʝ",
+    "ˈu",
+    "β",
+    "j",
+    "a"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_lluvia_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_lluvia_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_lluvia_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "mano",
+   "label": "mano",
+   "phonemes": [
+    "m",
+    "ˈa",
+    "n",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_mano_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_mano_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_mano_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "niño",
+   "label": "niño",
+   "phonemes": [
+    "n",
+    "ˈi",
+    "ɲ",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_niño_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_niño_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_niño_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "pero",
+   "label": "pero",
+   "phonemes": [
+    "p",
+    "ˈe",
+    "ɾ",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_pero_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_pero_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_pero_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "perro",
+   "label": "perro",
+   "phonemes": [
+    "p",
+    "ˈe",
+    "r",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_perro_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_perro_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_perro_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "pingüino",
+   "label": "pingüino",
+   "phonemes": [
+    "p",
+    "ˌi",
+    "ŋ",
+    "ɡ",
+    "u",
+    "ˈi",
+    "n",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_pingüino_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_pingüino_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_pingüino_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "pollo_raw",
+   "label": "pollo (IPA sin normalizar)",
+   "phonemes": null,
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_pollo_raw_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_pollo_raw_es_MX-claude-high.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "queso",
+   "label": "queso",
+   "phonemes": [
+    "k",
+    "ˈe",
+    "s",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_queso_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_queso_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_queso_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "rosa",
+   "label": "rosa",
+   "phonemes": [
+    "r",
+    "ˈo",
+    "s",
+    "a"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_rosa_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_rosa_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_rosa_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "taxi",
+   "label": "taxi",
+   "phonemes": [
+    "t",
+    "ˈa",
+    "k",
+    "s",
+    "i"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_taxi_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_taxi_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_taxi_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "es",
+   "word": "zapato",
+   "label": "zapato",
+   "phonemes": [
+    "s",
+    "a",
+    "p",
+    "ˈa",
+    "t",
+    "o"
+   ],
+   "files": [
+    {
+     "voice": "es_AR-daniela-high",
+     "name": "es_zapato_es_AR-daniela-high.wav"
+    },
+    {
+     "voice": "es_MX-claude-high",
+     "name": "es_zapato_es_MX-claude-high.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "es_zapato_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "chapeau",
+   "label": "chapeau",
+   "phonemes": [
+    "ʃ",
+    "a",
+    "p",
+    "ˈo"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_chapeau_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_chapeau_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_chapeau_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "chien",
+   "label": "chien",
+   "phonemes": [
+    "ʃ",
+    "j",
+    "ˈɛ̃"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_chien_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_chien_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_chien_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "femme",
+   "label": "femme",
+   "phonemes": [
+    "f",
+    "ˈa",
+    "m"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_femme_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_femme_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_femme_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "fille",
+   "label": "fille",
+   "phonemes": [
+    "f",
+    "ˈi",
+    "j"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_fille_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_fille_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_fille_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "fils",
+   "label": "fils",
+   "phonemes": [
+    "f",
+    "ˈi",
+    "l"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_fils_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_fils_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_fils_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "fromage",
+   "label": "fromage",
+   "phonemes": [
+    "f",
+    "ʁ",
+    "o",
+    "m",
+    "ˈa",
+    "ʒ"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_fromage_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_fromage_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_fromage_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "grenouille",
+   "label": "grenouille",
+   "phonemes": [
+    "ɡ",
+    "ʁ",
+    "ə",
+    "n",
+    "ˈu",
+    "j"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_grenouille_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_grenouille_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_grenouille_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "gâteau",
+   "label": "gâteau",
+   "phonemes": [
+    "ɡ",
+    "a",
+    "t",
+    "ˈo"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_gâteau_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_gâteau_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_gâteau_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "jaune",
+   "label": "jaune",
+   "phonemes": [
+    "ʒ",
+    "ˈo",
+    "n"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_jaune_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_jaune_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_jaune_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "maison",
+   "label": "maison",
+   "phonemes": [
+    "m",
+    "ɛ",
+    "z",
+    "ˈɔ̃"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_maison_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_maison_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_maison_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "monde",
+   "label": "monde",
+   "phonemes": [
+    "m",
+    "ˈɔ̃",
+    "d"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_monde_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_monde_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_monde_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "oiseau",
+   "label": "oiseau",
+   "phonemes": [
+    "w",
+    "a",
+    "z",
+    "ˈo"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_oiseau_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_oiseau_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_oiseau_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "pain",
+   "label": "pain",
+   "phonemes": [
+    "p",
+    "ˈɛ̃"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_pain_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_pain_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_pain_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "seize",
+   "label": "seize",
+   "phonemes": [
+    "s",
+    "ˈɛ",
+    "z"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_seize_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_seize_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_seize_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "soleil",
+   "label": "soleil",
+   "phonemes": [
+    "s",
+    "o",
+    "l",
+    "ˈɛ",
+    "j"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_soleil_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_soleil_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_soleil_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "tasse",
+   "label": "tasse",
+   "phonemes": [
+    "t",
+    "ˈa",
+    "s"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_tasse_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_tasse_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_tasse_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "temps",
+   "label": "temps",
+   "phonemes": [
+    "t",
+    "ˈɑ̃"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_temps_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_temps_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_temps_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "vache",
+   "label": "vache",
+   "phonemes": [
+    "v",
+    "ˈa",
+    "ʃ"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_vache_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_vache_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_vache_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "ville",
+   "label": "ville",
+   "phonemes": [
+    "v",
+    "ˈi",
+    "l"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_ville_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_ville_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_ville_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "fr",
+   "word": "zéro",
+   "label": "zéro",
+   "phonemes": [
+    "z",
+    "e",
+    "ʁ",
+    "ˈo"
+   ],
+   "files": [
+    {
+     "voice": "espeak",
+     "name": "fr_zéro_espeak.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s0",
+     "name": "fr_zéro_fr_FR-upmc-medium_s0.wav"
+    },
+    {
+     "voice": "fr_FR-upmc-medium_s1",
+     "name": "fr_zéro_fr_FR-upmc-medium_s1.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "bread",
+   "label": "bread",
+   "phonemes": [
+    "b",
+    "ɹ",
+    "ˈɛ",
+    "d"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_bread_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_bread_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_bread_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "cat",
+   "label": "cat",
+   "phonemes": [
+    "k",
+    "ˈæ",
+    "t"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_cat_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_cat_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_cat_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "chair",
+   "label": "chair",
+   "phonemes": [
+    "tʃ",
+    "ˈɛɹ"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_chair_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_chair_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_chair_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "colonel",
+   "label": "colonel",
+   "phonemes": [
+    "k",
+    "ˈɜː",
+    "n",
+    "əl"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_colonel_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_colonel_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_colonel_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "fish",
+   "label": "fish",
+   "phonemes": [
+    "f",
+    "ˈɪ",
+    "ʃ"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_fish_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_fish_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_fish_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "great",
+   "label": "great",
+   "phonemes": [
+    "ɡ",
+    "ɹ",
+    "ˈeɪ",
+    "t"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_great_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_great_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_great_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "island",
+   "label": "island",
+   "phonemes": [
+    "ˈaɪ",
+    "l",
+    "ə",
+    "n",
+    "d"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_island_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_island_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_island_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "judge",
+   "label": "judge",
+   "phonemes": [
+    "dʒ",
+    "ˈʌ",
+    "dʒ"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_judge_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_judge_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_judge_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "knight",
+   "label": "knight",
+   "phonemes": [
+    "n",
+    "ˈaɪ",
+    "t"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_knight_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_knight_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_knight_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "laugh",
+   "label": "laugh",
+   "phonemes": [
+    "l",
+    "ˈæ",
+    "f"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_laugh_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_laugh_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_laugh_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "measure",
+   "label": "measure",
+   "phonemes": [
+    "m",
+    "ˈɛ",
+    "ʒ",
+    "ɚ"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_measure_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_measure_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_measure_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "moon",
+   "label": "moon",
+   "phonemes": [
+    "m",
+    "ˈuː",
+    "n"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_moon_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_moon_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_moon_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "one",
+   "label": "one",
+   "phonemes": [
+    "w",
+    "ˈʌ",
+    "n"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_one_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_one_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_one_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "ship",
+   "label": "ship",
+   "phonemes": [
+    "ʃ",
+    "ˈɪ",
+    "p"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_ship_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_ship_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_ship_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "sing",
+   "label": "sing",
+   "phonemes": [
+    "s",
+    "ˈɪ",
+    "ŋ"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_sing_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_sing_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_sing_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "thought",
+   "label": "thought",
+   "phonemes": [
+    "θ",
+    "ˈɔː",
+    "t"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_thought_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_thought_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_thought_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "through",
+   "label": "through",
+   "phonemes": [
+    "θ",
+    "ɹ",
+    "ˈuː"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_through_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_through_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_through_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "water",
+   "label": "water",
+   "phonemes": [
+    "w",
+    "ˈɔː",
+    "ɾ",
+    "ɚ"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_water_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_water_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_water_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "yacht",
+   "label": "yacht",
+   "phonemes": [
+    "j",
+    "ˈɑː",
+    "t"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_yacht_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_yacht_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_yacht_espeak.wav"
+    }
+   ]
+  },
+  {
+   "lang": "en",
+   "word": "zoo",
+   "label": "zoo",
+   "phonemes": [
+    "z",
+    "ˈuː"
+   ],
+   "files": [
+    {
+     "voice": "en_US-libritts_r-medium_s0",
+     "name": "en_zoo_en_US-libritts_r-medium_s0.wav"
+    },
+    {
+     "voice": "en_US-libritts_r-medium_s1",
+     "name": "en_zoo_en_US-libritts_r-medium_s1.wav"
+    },
+    {
+     "voice": "espeak",
+     "name": "en_zoo_espeak.wav"
+    }
+   ]
+  }
+ ]
+}

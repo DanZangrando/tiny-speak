@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useAppData } from "./AppData";
 import { qs, type Json } from "./api";
-import { RESULTS_MODE } from "./mode";
+import { mediaUrl } from "./samples";
 
 export type Sample = {
   sample_id: string;
@@ -21,9 +21,10 @@ export type Sample = {
   source_sample?: string | null;
 };
 
-export const audioUrl = (s: { lang: string; kind: string; file: string }) => `/api/audio/piper${qs({ lang: s.lang, kind: s.kind, file: s.file })}`;
+// En modo resultados, los archivos de las muestras de datos (components/samples.ts)
+export const audioUrl = (s: { lang: string; kind: string; file: string }) => mediaUrl(`/api/audio/piper${qs({ lang: s.lang, kind: s.kind, file: s.file })}`, ".wav");
 export const previewUrl = (s: { lang: string; kind: string; file: string }, marks = false, view: "mel" | "waveform" = "mel") =>
-  `/api/audio/piper/preview${qs({ lang: s.lang, kind: s.kind, file: s.file, view, marks: marks ? "true" : undefined })}`;
+  mediaUrl(`/api/audio/piper/preview${qs({ lang: s.lang, kind: s.kind, file: s.file, view, marks: marks ? "true" : undefined })}`, ".png");
 
 type Player = { playing: string | null; play: (s: Sample) => void; playAll: (list: Sample[]) => void; stop: () => void };
 const PlayerCtx = createContext<Player | null>(null);
@@ -42,7 +43,6 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       if (next) start(next);
       else setPlaying(null);
     };
-    if (RESULTS_MODE) return; // sin API no hay audio
     a.src = audioUrl(s);
     setPlaying(s.sample_id);
     a.play().catch(() => setPlaying(null));

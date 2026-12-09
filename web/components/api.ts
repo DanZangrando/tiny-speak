@@ -2,6 +2,7 @@
 // generado con `npm run gen:types:file`), no se escriben a mano.
 import type { components } from "@/types/api";
 import { getCurrentPackage, MISSING_EVENT, packageUrl, RESULTS_MODE } from "./mode";
+import { samplesJsonUrl } from "./samples";
 
 export type Step = components["schemas"]["StepOut"];
 export type Param = components["schemas"]["ParamOut"];
@@ -63,7 +64,9 @@ export async function apiGet<T = Json>(path: string, signal?: AbortSignal): Prom
   if (RESULTS_MODE) {
     const id = getCurrentPackage();
     if (!id) throw new ApiError(404, "No hay una corrida publicada elegida.", true);
-    const res = await fetch(packageUrl(path, id), { signal, cache: "no-store" });
+    let res = await fetch(packageUrl(path, id), { signal, cache: "no-store" });
+    // Lo que no es de la corrida (audio, letras, diccionario) puede estar en las muestras de datos
+    if (res.status === 404) res = await fetch(samplesJsonUrl(path), { signal, cache: "no-store" });
     if (res.status === 404) {
       // Aviso para la página (components/ResultsMode.tsx: MissingNotice): esto no se publicó
       window.dispatchEvent(new CustomEvent(MISSING_EVENT, { detail: path }));

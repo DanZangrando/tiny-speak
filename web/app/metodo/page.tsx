@@ -101,32 +101,6 @@ export default function MetodoPage() {
         </section>
       ) : null}
 
-      {m.opacity ? (
-        <section>
-          <SectionTitle n={5} title="Cómo se mide la opacidad">
-            <Link href="/datos/vocabulario/" className="text-sm underline">
-              Valores medidos
-            </Link>
-          </SectionTitle>
-          <Card>
-            <DocList list={{ ordered: false, items: m.opacity.items }} />
-          </Card>
-          <Source src={m.opacity.source} />
-        </section>
-      ) : null}
-
-      {m.controls ? (
-        <section>
-          <SectionTitle n={6} title="Controles y criterios de aceptación">
-            <StateBadge keyName="planificado" />
-          </SectionTitle>
-          <Card>
-            <DocTable table={m.controls} />
-          </Card>
-          <Source src={m.sources?.[2]} />
-        </section>
-      ) : null}
-
       <section>
         <Link href="/metodo/pipeline/" className="card block p-4 hover:shadow-md">
           <p className="font-semibold">Grafo del pipeline →</p>

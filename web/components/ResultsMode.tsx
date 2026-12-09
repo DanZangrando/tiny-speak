@@ -13,6 +13,19 @@ export function when(iso: string | null | undefined): string {
   return iso ? iso.replace("T", " ").slice(0, 16) : "—";
 }
 
+/** Modo procesamiento: las cifras son de la exploración (runs/ y experiments/ del repo), no citables. */
+export function ExplorationBar() {
+  if (RESULTS_MODE) return null;
+  return (
+    <div className="border-t text-xs" style={{ borderColor: "var(--line)", background: "color-mix(in srgb, #b7791f 10%, var(--bg))" }}>
+      <p className="mx-auto max-w-6xl px-4 py-1.5">
+        <span className="font-semibold tracking-wide uppercase">Modo procesamiento · exploración</span> — las cifras de estas páginas salen de <code>runs/</code> y <code>experiments/</code> del repo. Las citables son las de la corrida del experimento:{" "}
+        <Link className="underline" href="/resultados/experimento/">Resultados › Experimento</Link>.
+      </p>
+    </div>
+  );
+}
+
 /** Barra visible en todas las páginas del modo resultados: modo, corrida, fechas, commit y si es citable. */
 export function ResultsBar() {
   const { pkg, meta, selectRun } = useAppData();

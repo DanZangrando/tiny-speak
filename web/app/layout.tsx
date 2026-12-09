@@ -5,7 +5,7 @@ import "./globals.css";
 import { ApiErrorBanner, AppDataProvider, PackageGate } from "@/components/AppData";
 import { Logo } from "@/components/Logo";
 import { MainNav, MobileNav, SectionTabs } from "@/components/Nav";
-import { MissingNotice, ResultsBar } from "@/components/ResultsMode";
+import { ExplorationBar, MissingNotice, ResultsBar } from "@/components/ResultsMode";
 import { StatusStrip } from "@/components/StatusStrip";
 
 const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
@@ -38,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SectionTabs />
           </header>
           <ResultsBar />
+          <ExplorationBar />
           <main className="mx-auto max-w-6xl px-4 py-8">
             <ApiErrorBanner />
             <MissingNotice />

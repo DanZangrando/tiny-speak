@@ -8,6 +8,7 @@ import { apiGet, qs, type Json } from "@/components/api";
 import { Notice } from "@/components/Badges";
 import { StepHeader } from "@/components/StepPage";
 import { Card, Pending, SectionTitle, useApi } from "@/components/ui";
+import { LIMITS, mediaUrl } from "@/components/samples";
 
 const SPLITS = ["train", "val", "test"] as const;
 
@@ -58,7 +59,7 @@ export default function LetrasPage() {
     const ac = new AbortController();
     ctl.current = ac;
     setSamples(null);
-    apiGet(`/api/letters/samples${qs({ lang, letter: current, split, limit: 24 })}`, ac.signal)
+    apiGet(`/api/letters/samples${qs({ lang, letter: current, split, limit: LIMITS.lettersPerSplit })}`, ac.signal)
       .then(setSamples)
       .catch(() => undefined);
   }, [lang, current, split]);
@@ -152,7 +153,7 @@ export default function LetrasPage() {
                   {samples.samples.map((x: Json) => (
                     <li key={x.file} className="text-center">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={`/api/letters/image${qs({ file: x.file })}`} alt={`«${current}» en ${x.font}`} loading="lazy" className="mx-auto h-16 w-16 rounded border bg-white" style={{ borderColor: "var(--line)", imageRendering: "pixelated" }} />
+                      <img src={mediaUrl(`/api/letters/image${qs({ file: x.file })}`, ".png")} alt={`«${current}» en ${x.font}`} loading="lazy" className="mx-auto h-16 w-16 rounded border bg-white" style={{ borderColor: "var(--line)", imageRendering: "pixelated" }} />
                       <p className="mt-1 truncate text-[11px] text-muted" title={`${x.font} · ${x.size} px · ${x.rotation}°`}>
                         {x.group}
                       </p>
@@ -160,7 +161,7 @@ export default function LetrasPage() {
                   ))}
                 </ul>
               )}
-              {samples ? <p className="mt-2 text-xs text-muted">{samples.total} imágenes de «{current}» en {split}; se muestran hasta 24.</p> : null}
+              {samples ? <p className="mt-2 text-xs text-muted">{samples.total} imágenes de «{current}» en {split}; se muestran hasta {LIMITS.lettersPerSplit}.</p> : null}
             </Card>
           </section>
         </>

@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loading, useAppData } from "@/components/AppData";
 import { qs, type Json } from "@/components/api";
 import { AudioBrowser } from "@/components/AudioBrowser";
 import { RESULTS_MODE } from "@/components/mode";
+import { mediaUrl, samplesIndex } from "@/components/samples";
 import { LangPill, Notice } from "@/components/Badges";
 import { StepHeader } from "@/components/StepPage";
 import { DocBlocks, DocTable, Inline } from "@/components/Doc";
@@ -13,7 +14,12 @@ import { Card, Pending, SectionTitle, StateBadge, useApi } from "@/components/ui
 function PilotPlayer({ words }: { words: Json[] }) {
   const { meta } = useAppData();
   const [lang, setLang] = useState("es");
-  const list = words.filter((w) => w.lang === lang);
+  // En el visor sólo están los audios de algunas palabras del piloto (scripts/publish_samples.py)
+  const [avail, setAvail] = useState<string[] | null>(null);
+  useEffect(() => {
+    samplesIndex().then((i) => setAvail(i?.piloto ?? null));
+  }, []);
+  const list = words.filter((w) => w.lang === lang && (!avail || avail.includes(`${w.lang}:${w.word}`)));
   const [word, setWord] = useState<string>("");
   const cur = list.find((w) => w.word === word) ?? list[0];
   return (
@@ -60,11 +66,7 @@ function PilotPlayer({ words }: { words: Json[] }) {
                 <p className="truncate text-xs text-muted" title={f.voice}>
                   {f.voice}
                 </p>
-                {!RESULTS_MODE ? (
-                  <audio controls preload="none" src={`/api/data/pilot/file${qs({ name: f.name })}`} className="w-full" />
-                ) : (
-                  <p className="text-xs text-muted">{f.name} (el audio se escucha con la API)</p>
-                )}
+                <audio controls preload="none" src={mediaUrl(`/api/data/pilot/file${qs({ name: f.name })}`, ".wav")} className="w-full" />
               </li>
             ))}
           </ul>
@@ -112,12 +114,10 @@ function Pilot() {
         </Card>
         <Card>
           <p className="mb-2 font-semibold">Espectrogramas con los límites de fonema</p>
-          {data.spectrograms && RESULTS_MODE ? (
-            <p className="text-sm text-muted">La figura se ve con la API (no está en el paquete de resultados).</p>
-          ) : data.spectrograms ? (
-            <a href={`/api/data/pilot/file${qs({ name: "spectrograms.png" })}`} target="_blank" rel="noreferrer">
+          {data.spectrograms ? (
+            <a href={mediaUrl(`/api/data/pilot/file${qs({ name: "spectrograms.png" })}`, ".png")} target="_blank" rel="noreferrer">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/data/pilot/file${qs({ name: "spectrograms.png" })}`} alt="Espectrogramas del piloto: espeak-ng y dos voces de Piper por idioma, con los límites de cada fonema" className="w-full rounded border" style={{ borderColor: "var(--line)" }} loading="lazy" />
+              <img src={mediaUrl(`/api/data/pilot/file${qs({ name: "spectrograms.png" })}`, ".png")} alt="Espectrogramas del piloto: espeak-ng y dos voces de Piper por idioma, con los límites de cada fonema" className="w-full rounded border" style={{ borderColor: "var(--line)" }} loading="lazy" />
             </a>
           ) : (
             <p className="text-sm text-muted">Falta spectrograms.png</p>

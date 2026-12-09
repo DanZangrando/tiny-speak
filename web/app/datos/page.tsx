@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 // Datos: de dónde salen las letras, el audio y el vocabulario (PLAN_DATOS.md),
 // y qué hay hoy en disco.
 import { Loading, useAppData } from "@/components/AppData";
@@ -63,7 +64,13 @@ export default function DatosPage() {
   const dec = data.decisiones;
   return (
     <div className="space-y-12">
-      <PageHeader eyebrow="Datos" color="var(--sound)" title="Letras, audio y vocabulario" lead={<DocBlocks blocks={data.intro} />} />
+      <PageHeader eyebrow="Datos" color="var(--sound)" title="Letras, audio y vocabulario"
+        lead={
+          <p>
+            Los datos de entrada del experimento: 1200 palabras por idioma con su IPA y su alineación letra → fonemas, el audio con que se entrenan los jueces (Piper y MSWC) y las imágenes de letras sueltas que ve TinyEyes. La descripción vigente está en el paper, §4 (<Link className="underline" href="/tesis/">Tesis</Link>).
+          </p>
+        }
+      />
 
       <section className="grid gap-4 md:grid-cols-3">
         <LinkCard href="/datos/letras/" title="Letras" color="var(--ink)" n={1}>
@@ -86,6 +93,18 @@ export default function DatosPage() {
         </LinkCard>
       </section>
 
+      <section>
+        <SectionTitle title="Qué hay hoy en disco" />
+        <p className="mb-3 max-w-3xl text-sm text-muted">Índices de audio, letras y reglas que escriben los scripts del repo (data/audios, data/visual/letters, data/lexicon). La app no los genera.</p>
+        <OnDisk />
+      </section>
+
+      <details className="card p-4">
+        <summary className="cursor-pointer font-semibold">Plan de datos original (PLAN_DATOS.md, registro histórico)</summary>
+        <p className="mt-2 text-sm text-muted">
+          Lo que se planeó antes de construir los datos. Algunas opciones no se usaron (Google Fonts y letras manuscritas: se usan 12 diseños de fuentes del sistema, sólo minúsculas; las pseudopalabras no entran en el modelo) y las decisiones marcadas como pendientes ya están resueltas.
+        </p>
+        <div className="mt-6 space-y-10">
       {data.resumen ? (
         <section>
           <SectionTitle title={data.resumen.title} />
@@ -124,12 +143,6 @@ export default function DatosPage() {
         </section>
       ) : null}
 
-      <section>
-        <SectionTitle title="Qué hay hoy en disco" />
-        <p className="mb-3 max-w-3xl text-sm text-muted">Índices de audio, letras y reglas que escriben los scripts del repo (data/audios, data/visual/letters, data/lexicon). La app no los genera.</p>
-        <OnDisk />
-      </section>
-
       {data.transcripcion ? (
         <details className="card p-4">
           <summary className="cursor-pointer font-semibold">{data.transcripcion.title}</summary>
@@ -146,6 +159,8 @@ export default function DatosPage() {
           </div>
         </details>
       ) : null}
+        </div>
+      </details>
     </div>
   );
 }

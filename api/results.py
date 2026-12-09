@@ -31,7 +31,8 @@ def transparency() -> dict:
     """Media y desvío entre semillas por paso, configuración e idioma, con el azar al lado.
 
     La opacidad medida (t_opacity) se lee de experiments/opacity/opacity.json si existe.
-    El efecto ortográfico (t_transp) está planificado: no se calcula.
+    El efecto ortográfico (t_transp) no se calcula acá: se lee el summary.json que escribe
+    scripts/analyze_transparency.py en la carpeta activa (la corrida, o el repo en exploración).
     """
     from api import project
     from api.pipeline_info import is_planned, node_control, nodes_by_id
@@ -45,4 +46,23 @@ def transparency() -> dict:
                     "control": node_control(opacity), "values": project.opacity_values(),
                     "path": project._rel(project.OPACITY_JSON)},
         "comparison": {"node": transp, "planned": bool(transp and is_planned(transp)), "control": node_control(transp)},
+        "effect_summary": effect_summary(),
     }
+
+
+def effect_summary() -> dict | None:
+    """Efecto ortográfico (lectura − oráculo, IC 95 % bootstrap) y épocas hasta el criterio, tal como
+    los escribió scripts/analyze_transparency.py. None si no está."""
+    import json
+
+    import workspace
+
+    path = workspace.records_root() / "transparency" / "summary.json"
+    if not path.exists():
+        return None
+    d = json.loads(path.read_text(encoding="utf8"))
+    rel = path.relative_to(REPO) if path.is_relative_to(REPO) else path.name
+    return {"effect": d.get("effect"), "accuracy": d.get("accuracy"), "epochs_to_criterion": d.get("epochs_to_criterion"),
+            "bootstrap_B": d.get("bootstrap_B"), "commit": d.get("commit"), "created": d.get("created"),
+            "experiment": workspace.experiment_id(),
+            "source": str(rel)}

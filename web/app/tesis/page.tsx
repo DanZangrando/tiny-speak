@@ -1,30 +1,46 @@
 "use client";
-// El planteo de tesis: doble ruta frente a conexionismo y dónde entra TinySpeak.
-// Contenido de TESIS.md; la app no lo escribe.
+// La tesis: el paper vigente (paper/paper.html, cifras de la corrida citable) entero, y debajo el
+// planteo original de TESIS.md como registro histórico. La app no escribe contenido.
 import Link from "next/link";
-import { DocBlocks } from "@/components/Doc";
-import { DocToc, FullDoc, useDoc } from "@/components/FullDoc";
+import { useAppData } from "@/components/AppData";
+import { FullDoc } from "@/components/FullDoc";
+import { paperHtmlUrl, RESULTS_MODE } from "@/components/mode";
 import { Card, PageHeader } from "@/components/ui";
 
 export default function TesisPage() {
-  const { data } = useDoc("tesis");
+  const { pkg } = useAppData();
+  const run = RESULTS_MODE ? pkg?.current?.id : null;
   return (
-    <div className="space-y-10">
-      <PageHeader eyebrow="Tesis" color="var(--ink)" title={data?.title ?? "Marco de tesis"} lead={data ? <DocBlocks blocks={data.intro} /> : null}>
-        {data ? (
-          <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
-            <Card>
-              <DocToc data={data} />
-            </Card>
-            <Card accent="var(--sound)">
-              <p className="text-sm leading-relaxed">
-                Para escuchar lo que el modelo recibe: el <Link className="underline" href="/datos/diccionario/">diccionario con todas las voces</Link> y los <Link className="underline" href="/datos/fonemas/">fonemas de cada idioma</Link>. La opacidad medida está en <Link className="underline" href="/datos/vocabulario/">Vocabulario y opacidad</Link>.
-              </p>
-            </Card>
-          </div>
-        ) : null}
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Tesis"
+        color="var(--ink)"
+        title="El paper"
+        lead={
+          <p>
+            El planteo, el método, los resultados y lo que falta verificar, con las cifras de la corrida citable
+            {run ? ` (${run})` : ""}. Para escuchar lo que el modelo recibe: el{" "}
+            <Link className="underline" href="/datos/diccionario/">diccionario con sus voces</Link> y los{" "}
+            <Link className="underline" href="/datos/fonemas/">fonemas de cada idioma</Link>.
+          </p>
+        }
+      >
+        <a href={paperHtmlUrl()} target="_blank" rel="noreferrer" className="text-sm font-semibold underline">
+          Abrir el paper en otra pestaña ↗
+        </a>
       </PageHeader>
-      <FullDoc doc="tesis" />
+      <Card className="p-0">
+        <iframe src={paperHtmlUrl()} title="Paper de TinySpeak" className="h-[85vh] w-full rounded-lg bg-white" />
+      </Card>
+      <details className="card p-4">
+        <summary className="cursor-pointer font-semibold">Marco original de la tesis (TESIS.md, registro histórico del 2026-11-26)</summary>
+        <p className="mt-2 text-sm text-muted">
+          El primer planteo, antes de entrenar los modelos: habla de TinySpeller (S0, S1) y de hipótesis H1/H2 que el diseño final reemplazó. Se conserva por las decisiones fechadas.
+        </p>
+        <div className="mt-4">
+          <FullDoc doc="tesis" />
+        </div>
+      </details>
     </div>
   );
 }

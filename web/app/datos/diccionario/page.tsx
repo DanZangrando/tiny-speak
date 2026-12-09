@@ -9,6 +9,9 @@ import { Loading, useAppData } from "@/components/AppData";
 import { qs, type Json } from "@/components/api";
 import { Alignment, LangTabs, PlayButton, PlayerProvider, previewUrl, usePlayer, VoiceLabel, type Sample, type VoiceInfo } from "@/components/Piper";
 import { Card, PageHeader, Pending, useApi } from "@/components/ui";
+import { Notice } from "@/components/Badges";
+import { RESULTS_MODE } from "@/components/mode";
+import { samplesIndex } from "@/components/samples";
 
 const PAGE = 50;
 const SPLIT_LABEL: Record<string, string> = { train: "entrenamiento", val: "validación", test: "test", pseudo: "pseudopalabra", pool_extra: "pool · sólo juez 1" };
@@ -119,15 +122,14 @@ function WordPanel({ lang, kind, id }: { lang: string; kind: string; id: string 
               <span className="text-muted"> · {Math.round(current.dur_ms)} ms · velocidad {current.params?.length_scale} · noise {current.params?.noise_scale} · noise_w {current.params?.noise_w_scale}</span>
             </p>
             <div role="radiogroup" aria-label="Vista" className="flex gap-1 text-xs">
-              {(["mel", "waveform"] as const).map((v) => (
+              {(RESULTS_MODE ? (["mel"] as const) : (["mel", "waveform"] as const)).map((v) => (
                 <button key={v} role="radio" aria-checked={view === v} onClick={() => setView(v)} className="rounded border px-2 py-0.5" style={{ borderColor: view === v ? "var(--fg)" : "var(--line)" }}>
                   {v === "mel" ? "Espectrograma mel" : "Forma de onda"}
                 </button>
               ))}
             </div>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={previewUrl(current, cuts.length > 0, view)} alt={`Espectrograma de ${e.spelling} (${current.voice_id})`} className="w-full max-w-2xl rounded border" style={{ borderColor: "var(--line)" }} />
+          <Preview key={previewUrl(current, cuts.length > 0, view)} src={previewUrl(current, cuts.length > 0, view)} alt={`Espectrograma de ${e.spelling} (${current.voice_id})`} />
         </div>
       ) : null}
 
@@ -159,6 +161,14 @@ function WordPanel({ lang, kind, id }: { lang: string; kind: string; id: string 
   );
 }
 
+/** Espectrograma; en el visor sólo está el de la primera muestra de cada entrada. */
+function Preview({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="text-sm text-muted">En el visor está sólo el espectrograma de la primera muestra; los demás los dibuja la API.</p>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} onError={() => setFailed(true)} className="w-full max-w-2xl rounded border" style={{ borderColor: "var(--line)" }} />;
+}
+
 function Dictionary() {
   const { langColor } = useAppData();
   const params = useSearchParams();
@@ -180,7 +190,14 @@ function Dictionary() {
   useEffect(() => setOffset(0), [lang, kind, query, split, ph]);
 
   const list = useApi(`/api/lexicon/${lang}${qs({ kind, q: query, split, phoneme: ph, limit: PAGE, offset })}`);
-  const rows: Json[] = list.data?.rows ?? [];
+  // Mientras llega la lista nueva, la vieja (de otro idioma o tipo) no cuenta: si no, se elegía su primera fila
+  const fresh = list.data?.lang === lang && list.data?.kind === kind;
+  const [avail, setAvail] = useState<Record<string, Record<string, string[]>> | null>(null);
+  useEffect(() => {
+    samplesIndex().then((i) => setAvail(i?.diccionario ?? null));
+  }, []);
+  // En el visor sólo las entradas con audio en las muestras de datos (scripts/publish_samples.py)
+  const rows: Json[] = !fresh ? [] : avail ? (list.data.rows as Json[]).filter((r) => avail[lang]?.[kind]?.includes(r.id)) : list.data.rows;
   useEffect(() => {
     if (!id && rows.length) setId(rows[0].id);
   }, [rows, id]);
@@ -222,6 +239,11 @@ function Dictionary() {
           ))}
         </div>
       </div>
+      {RESULTS_MODE ? (
+        <Notice>
+          En el visor (sin la PC del experimento) se escuchan las primeras entradas de cada lista, con 2 de las 5 variaciones de cada voz. Buscar, filtrar y escuchar todo el diccionario necesita la API.
+        </Notice>
+      ) : (
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -248,6 +270,7 @@ function Dictionary() {
           </button>
         ) : null}
       </div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <div className="card overflow-hidden p-0">
@@ -270,6 +293,7 @@ function Dictionary() {
                 ))}
                 {!rows.length ? <li className="p-3 text-sm text-muted">Nada con ese filtro.</li> : null}
               </ul>
+              {RESULTS_MODE ? null : (
               <div className="flex items-center justify-between px-3 py-2 text-xs text-muted">
                 <span>
                   {list.data.total ? `${offset + 1}–${Math.min(offset + PAGE, list.data.total)} de ${list.data.total}` : "0"}
@@ -283,6 +307,7 @@ function Dictionary() {
                   </button>
                 </span>
               </div>
+              )}
             </>
           ) : (
             <div className="p-3">{list.err ? <p className="text-sm text-muted">{list.err}</p> : <Loading />}</div>

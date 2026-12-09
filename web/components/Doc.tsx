@@ -5,10 +5,24 @@ import type { Json } from "./api";
 
 export function Inline({ text }: { text: string | null | undefined }) {
   if (!text) return null;
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~|\*[^*\s][^*]*\*)/g);
+  const parts = text.split(/(\[[^\]]+\]\([^)\s]+\)|\*\*[^*]+\*\*|`[^`]+`|~~[^~]+~~|\*[^*\s][^*]*\*)/g);
   return (
     <>
       {parts.map((p, i) => {
+        const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(p);
+        if (link) {
+          // Enlaces a archivos del repo (paper/paper.html, docs/…): se muestran como ruta, no se navega
+          const external = /^https?:/.test(link[2]);
+          return external ? (
+            <a key={i} href={link[2]} className="underline" target="_blank" rel="noreferrer">
+              <Inline text={link[1]} />
+            </a>
+          ) : (
+            <span key={i} title={link[2]}>
+              <Inline text={link[1]} />
+            </span>
+          );
+        }
         if (p.startsWith("**") && p.endsWith("**") && p.length > 4) return <strong key={i}>{p.slice(2, -2)}</strong>;
         if (p.startsWith("`") && p.endsWith("`") && p.length > 2) return <code key={i}>{p.slice(1, -1)}</code>;
         if (p.startsWith("*") && p.endsWith("*") && p.length > 2) return <em key={i}>{p.slice(1, -1)}</em>;
@@ -76,6 +90,13 @@ export function DocBlocks({ blocks, compact = false }: { blocks: Json[] | null |
   return (
     <div className={`space-y-3 ${compact ? "text-sm" : ""}`}>
       {blocks.map((b: Json, i: number) => {
+        if (b.type === "paragraph" && /^>\s?/.test(b.text ?? ""))
+          // Cita de markdown («> …»): en los documentos, el aviso de registro histórico
+          return (
+            <aside key={i} className="rounded-md border-l-4 px-3 py-2 leading-relaxed" style={{ borderColor: "#b7791f", background: "color-mix(in srgb, #b7791f 10%, transparent)" }}>
+              <Inline text={b.text.replace(/^>\s?/, "").replace(/\n>\s?/g, " ")} />
+            </aside>
+          );
         if (b.type === "paragraph")
           return (
             <p key={i} className="leading-relaxed">

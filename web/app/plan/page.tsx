@@ -7,7 +7,8 @@ import { Loading } from "@/components/AppData";
 import type { Json } from "@/components/api";
 import { DocBlocks, Inline, Source } from "@/components/Doc";
 import { Card, PageHeader, SectionTitle, StateBadge, useApi } from "@/components/ui";
-import { ControlBadge } from "@/components/Badges";
+import { ControlBadge, Notice } from "@/components/Badges";
+import Link from "next/link";
 
 function Phase({ p }: { p: Json }) {
   return (
@@ -131,7 +132,12 @@ export default function PlanPage() {
   const mig = data.migracion ?? {};
   return (
     <div className="space-y-12">
-      <PageHeader eyebrow="Plan" title="Dónde está el proyecto" lead={<DocBlocks blocks={data.intro} />} />
+      <PageHeader eyebrow="Plan · registro histórico" title="El plan original (hasta el 2026-12-04)" lead={<DocBlocks blocks={data.intro} />}>
+        <Notice tone="warn">
+          Esta página muestra el plan con el que empezó la migración (PLAN_IPA.md, PLAN_DATOS.md, MIGRACION.md): fases, decisiones y riesgos de entonces, incluido TinySpeller (S0, S1), que el diseño final reemplazó. Las decisiones «pendientes» de acá ya se resolvieron o se descartaron.{" "}
+          El estado actual es la corrida citable (<Link className="underline" href="/resultados/experimento/">Resultados › Experimento</Link>) y el método vigente está en <Link className="underline" href="/tesis/">el paper</Link>.
+        </Notice>
+      </PageHeader>
 
       <section>
         <SectionTitle n={1} title="Fases" />
