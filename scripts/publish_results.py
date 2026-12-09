@@ -264,7 +264,9 @@ def collect(out: Path, ws: Path, exp_id: str) -> tuple[dict, list[dict]]:
     r = client.get("/api/paper/html")
     if r.status_code == 200:
         (out / "paper").mkdir(exist_ok=True)
-        (out / "paper" / "paper.html").write_text(sanitize(r.text, ws, exp_id), encoding="utf8")
+        # El paper del repo toma las figuras de ../corridas/<ID>/experiments/; en el paquete están en ../experiments/
+        html = sanitize(r.text, ws, exp_id).replace(f"../corridas/{exp_id}/experiments/", "../experiments/")
+        (out / "paper" / "paper.html").write_text(html, encoding="utf8")
     else:
         missing.append({"key": "paper/html", "status": r.status_code, "detail": "falta paper/paper.html"})
     return done, missing
@@ -359,7 +361,8 @@ def republication(m: dict, exp_id: str, motivo: str | None) -> dict | None:
     return {"fecha": datetime.now().isoformat(timespec="seconds"), "motivo": motivo,
             "paper_html_sha256": sha256(html) if html.is_file() else None,
             "paper_pdf_sha256": sha256(pdf) if pdf.is_file() else None,
-            "paper_commit": git("log", "-1", "--format=%H", "--", "paper/paper.html") or None,
+            # El commit que ya tiene los dos archivos tal como se publican: el último que tocó alguno
+            "paper_commit": git("log", "-1", "--format=%H", "--", "paper/paper.html", "paper/paper.pdf") or None,
             "paper_sin_commitear": bool(git("status", "--porcelain", "--", "paper/"))}
 
 
