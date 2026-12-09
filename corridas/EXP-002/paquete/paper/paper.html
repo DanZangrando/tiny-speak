@@ -37,7 +37,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <body>
 
 <h1>La opacidad ortográfica en la síntesis fonémica: un modelo computacional del paso de los fonemas a la palabra en español, francés e inglés</h1>
-<div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Primera versión · 8 de diciembre de 2026</div>
+<div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Primera versión · 9 de diciembre de 2026</div>
 <div class="draft"><b>Primera versión.</b> Todas las cifras son de la corrida <b>EXP-002</b> del experimento completo (9 de diciembre de 2026, commit <code>883c2fc</code>, 206 minutos; cada informe lleva el número de corrida): reglas, jueces, centroides, TinyEyes, TinyReader con sus controles, análisis y espacios latentes, de punta a punta y sin retomar etapas (5 semillas por idioma y condición). Lo que falta verificar antes de una versión final está en §11. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
 
 <div class="abstract">
@@ -179,7 +179,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <p class="small">La entropía está medida sobre letras, no sobre grafemas: en francés, secuencias consistentes como «eau» la inflan. A la vez es una cota baja, porque el filtro de homófonos sacó 4744 formas francesas del conjunto inicial.</p>
 <p><b>Reglas por letra.</b> Para que nada de lo que TinyReader lee en prueba influya en las reglas, la alineación se volvió a ajustar sin las palabras de validación ni de prueba. Con las 800 de entrenamiento, la regla de una letra es el silencio si calla en más del 50 % de sus apariciones, y si no, su trozo de fonemas más frecuente. Una letra que no aparece en entrenamiento toma la regla de la letra sin diacrítico, o la del conjunto inicial fuera del vocabulario. De las reglas sale, por palabra, la <b>distancia de reparación</b> y el <b>techo de recuperabilidad</b> (tabla 2b).</p>
 <table>
-<caption>Tabla 2b. Lectura por regla en el vocabulario (experiments/letter_rules/summary.json).</caption>
+<caption>Tabla 2b. Lectura por regla en el vocabulario (corridas/EXP-002/experiments/letter_rules/summary.json).</caption>
 <tr><th>Idioma</th><th>Letras mudas por regla</th><th>Palabras exactas por regla</th><th>Distancia de reparación media</th><th>Techo de recuperabilidad</th></tr>
 <tr><td>Español</td><td>h</td><td>64,5 %</td><td>0,49</td><td>1,00</td></tr>
 <tr><td>Francés</td><td>e, n, h, î</td><td>7,8 %</td><td>2,34</td><td>0,98</td></tr>
@@ -318,7 +318,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <p>Para poner a prueba la teoría del tamaño de grano (Ziegler y Goswami, 2005), según la cual en las ortografías opacas unidades escritas mayores que la letra reducen la dificultad, se corrió una variante en la que TinyEyes veía cada letra junto a sus vecinas. No mejoró la lectura en ningún idioma (alrededor de un punto, con intervalos que incluyen el cero, y sin mejora con el juez independiente). El resultado es coherente con la tesis fonémica del modelo: el contexto que resuelve la ambigüedad es fonológico y lo usa TinyReader sobre la serie completa de sonidos imaginados; agregarlo antes, en el grafema, no aporta. La variante no forma parte del modelo.</p>
 
 <h3>7.6 Análisis complementario: cómo organizan las redes sus espacios</h3>
-<p class="small">Exploratorio; no entra en la medida principal. <code>scripts/analyze_latent.py</code>, <code>experiments/latent/</code>.</p>
+<p class="small">Exploratorio; no entra en la medida principal. <code>scripts/analyze_latent.py</code>, <code>corridas/EXP-002/experiments/latent/</code>.</p>
 <p>TinyEyes y TinyReader trabajan dentro de los espacios de los jueces. Para ver qué estructura tienen esos espacios se compararon sus distancias con distancias lingüísticas. La distancia usada es la euclídea, que es la geometría con la que se entrenan TinyEyes y TinyReader y con la que mide el clasificador lineal del juez; con la distancia coseno los resultados son parecidos. La medida principal es el análisis de similitud representacional (RSA): la correlación de Spearman entre las distancias del espacio y las distancias lingüísticas, con p por permutación (test de Mantel).</p>
 <p><b>Fonemas.</b> Cada fonema se describió con ocho rasgos tomados del cuadro de la AFI: clase, modo, lugar, sonoridad, altura, anterioridad, redondeo y nasalidad. En los tres idiomas, los fonemas que comparten más rasgos quedan más cerca en el espacio del juez (tabla 11). El juez separa sobre todo vocales de consonantes, sonoras de sordas y el modo de articulación; el lugar casi no lo separa. Los vecinos más cercanos son pares fonéticos: /m/–/n/, /p/–/t/, /d/–/ɡ/, /e/–/i/, /o/–/u/, /ɾ/–/r/ en español. En la figura 6 las vocales nasales del francés y las sibilantes del francés y del inglés forman grupos propios. Los jueces se entrenaron por separado, y aun así la geometría de los fonemas que comparten dos idiomas se parece: ρ = 0,85 entre español y francés (19 fonemas), 0,73 entre español e inglés (16) y 0,70 entre francés e inglés (22), todas con p &lt; 0,001. El juez del inglés, el de menor acuerdo sobre audio nuevo, es también el menos organizado por rasgos.</p>
 <figure><img src="../experiments/latent/latent_fonemas.png" style="width:100%">
