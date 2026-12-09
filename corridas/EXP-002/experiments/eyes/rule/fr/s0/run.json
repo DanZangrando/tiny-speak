@@ -1,0 +1,58 @@
+{
+ "step": "eyes",
+ "name": "rule",
+ "lang": "fr",
+ "seed": 0,
+ "config_file": "configs/eyes/rule.json",
+ "config": {
+  "_doc": "Paso 2: TinyEyes imagina el sonido por regla de cada letra suelta (paper §3.2). phoneme_judge: carpeta del juez de fonemas con centroids.pt.",
+  "phoneme_judge": "runs/judges/phonemes_eq3/{lang}/s0",
+  "epochs": 30,
+  "lr": 0.001,
+  "batch_size": 128,
+  "num_workers": 0,
+  "w_mse": 1.0,
+  "w_ce": 1.0,
+  "w_count": 1.0,
+  "hidden_dim": 256,
+  "dropout": 0.1
+ },
+ "argv": [
+  "eyes",
+  "rule",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0"
+ ],
+ "seconds": 23,
+ "finished": "2026-12-09T17:14:26",
+ "provenance": {
+  "commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+  "dirty": false,
+  "status": [
+   "?? corridas/EXP-002/"
+  ],
+  "packages": {
+   "torch": "2.9.0",
+   "torchaudio": "2.9.0",
+   "torchvision": "0.24.0",
+   "pytorch-lightning": "2.5.5",
+   "torchmetrics": "1.8.2",
+   "transformers": "5.24.0",
+   "numpy": "2.3.3",
+   "librosa": "0.11.0",
+   "soundfile": "0.13.1",
+   "piper-tts": "1.8.0"
+  },
+  "python": "3.14.4",
+  "host": "daniel-System-Product-Name",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "started": "2026-12-09T17:14:03",
+  "experiment": "EXP-002",
+  "experiment_commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+  "dirty_scope": "código y configuraciones (corrida del experimento)"
+ }
+}

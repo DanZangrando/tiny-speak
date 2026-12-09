@@ -1,0 +1,4855 @@
+{
+ "summary": {
+  "id": "runs/reader/lectura_azar/en/s0",
+  "origin": "runs",
+  "cfg": "lectura_azar",
+  "language": "en",
+  "seed": 0,
+  "split": "test",
+  "input": "lectura",
+  "target": "azar",
+  "ce": "prototipo",
+  "best_epoch": 18,
+  "select": "val_nearest_acc",
+  "metric": "nearest_acc",
+  "test": {
+   "judge_acc": null,
+   "nearest_acc": 0.0,
+   "chance": 0.005,
+   "mse": 2.798466205596924
+  },
+  "val": {
+   "judge_acc": null,
+   "nearest_acc": 0.014000000432133675,
+   "chance": 0.005,
+   "mse": 2.7697393894195557
+  },
+  "n_words_test": 200,
+  "phoneme_judge": "corridas/EXP-002/runs/judges/phonemes_eq3/{lang}/s0",
+  "word_judge": "corridas/EXP-002/runs/judges/words_eq3/{lang}/s0",
+  "eyes": "corridas/EXP-002/runs/eyes/rule/{lang}/s0",
+  "locations": [
+   "runs/reader/lectura_azar/en/s0",
+   "experiments/reader/lectura_azar/en/s0"
+  ],
+  "provenance": {
+   "commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+   "dirty": false,
+   "started": "2026-12-09T17:33:26",
+   "created": null,
+   "gpu": "NVIDIA GeForce RTX 3080",
+   "host": null,
+   "diff_file": null
+  }
+ },
+ "report": {
+  "language": "en",
+  "seed": 0,
+  "config": {
+   "input": "lectura",
+   "target": "azar",
+   "phoneme_judge": "corridas/EXP-002/runs/judges/phonemes_eq3/{lang}/s0",
+   "word_judge": "corridas/EXP-002/runs/judges/words_eq3/{lang}/s0",
+   "eyes": "corridas/EXP-002/runs/eyes/rule/{lang}/s0",
+   "epochs": 150,
+   "lr": 0.001,
+   "batch_size": 64,
+   "num_workers": 0,
+   "w_mse": 1.0,
+   "w_ce": 1.0,
+   "hidden_dim": 256,
+   "num_layers": 2,
+   "dropout": 0.1
+  },
+  "input": "lectura",
+  "target": "azar",
+  "ce": "prototipo",
+  "order": "normal",
+  "untrained": false,
+  "select": "val_nearest_acc",
+  "best_epoch": 18,
+  "best_val": 0.014000000432133675,
+  "eval_draws": 5,
+  "phoneme_judge_sha256": "0ab2b08164f89c80072552bc58f978ae36e08ce1913b4e48cf9dc3c8341ccb10",
+  "word_judge_sha256": "7cbc944554fb8756d5b5c63b448493cff83063596de2f1986de98aed6e8c449e",
+  "judge_gates": [
+   {
+    "judge_dir": "corridas/EXP-002/runs/judges/phonemes_eq3/en/s0",
+    "passed": true,
+    "criterion": "centroides",
+    "allowed_unvalidated": false
+   },
+   {
+    "judge_dir": "corridas/EXP-002/runs/judges/words_eq3/en/s0",
+    "passed": true,
+    "criterion": "centroides",
+    "allowed_unvalidated": false
+   }
+  ],
+  "provenance": {
+   "commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+   "dirty": false,
+   "status": [
+    "?? corridas/EXP-002/"
+   ],
+   "packages": {
+    "torch": "2.9.0",
+    "torchaudio": "2.9.0",
+    "torchvision": "0.24.0",
+    "pytorch-lightning": "2.5.5",
+    "torchmetrics": "1.8.2",
+    "transformers": "5.24.0",
+    "numpy": "2.3.3",
+    "librosa": "0.11.0",
+    "soundfile": "0.13.1",
+    "piper-tts": "1.8.0"
+   },
+   "python": "3.14.4",
+   "host": "(equipo)",
+   "gpu": "NVIDIA GeForce RTX 3080",
+   "started": "2026-12-09T17:33:26",
+   "experiment": "EXP-002",
+   "experiment_commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+   "dirty_scope": "código y configuraciones (corrida del experimento)"
+  },
+  "val": {
+   "nearest_acc": 0.014000000432133675,
+   "mse": 2.7697393894195557,
+   "chance": 0.005,
+   "per_word": [
+    {
+     "word_id": "w_0001",
+     "word": "in",
+     "n_letters": 2,
+     "n_phonemes": 2,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0007",
+     "word": "how",
+     "n_letters": 3,
+     "n_phonemes": 2,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0008",
+     "word": "also",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.6000000238418579
+    },
+    {
+     "word_id": "w_0013",
+     "word": "find",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0029",
+     "word": "needs",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0033",
+     "word": "fucking",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0038",
+     "word": "front",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0041",
+     "word": "chance",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0045",
+     "word": "self",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0047",
+     "word": "results",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0055",
+     "word": "period",
+     "n_letters": 6,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0059",
+     "word": "added",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0063",
+     "word": "sent",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0077",
+     "word": "december",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0088",
+     "word": "ahead",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0091",
+     "word": "western",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0098",
+     "word": "income",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0102",
+     "word": "collection",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0114",
+     "word": "literally",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0117",
+     "word": "highly",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0118",
+     "word": "holding",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0121",
+     "word": "lots",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0130",
+     "word": "northern",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0134",
+     "word": "appeared",
+     "n_letters": 8,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0141",
+     "word": "follows",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0143",
+     "word": "supply",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0159",
+     "word": "prove",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0164",
+     "word": "concerned",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0166",
+     "word": "fix",
+     "n_letters": 3,
+     "n_phonemes": 4,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0167",
+     "word": "frank",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0179",
+     "word": "mention",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0184",
+     "word": "regional",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0185",
+     "word": "willing",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0200",
+     "word": "shoes",
+     "n_letters": 5,
+     "n_phonemes": 3,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0204",
+     "word": "aircraft",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0206",
+     "word": "fill",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0209",
+     "word": "stores",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0219",
+     "word": "improved",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0223",
+     "word": "fields",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0225",
+     "word": "returns",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0229",
+     "word": "rural",
+     "n_letters": 5,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0251",
+     "word": "bathroom",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0252",
+     "word": "cable",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0260",
+     "word": "portion",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0271",
+     "word": "campus",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0276",
+     "word": "techniques",
+     "n_letters": 10,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0281",
+     "word": "outstanding",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0282",
+     "word": "permission",
+     "n_letters": 10,
+     "n_phonemes": 7,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0288",
+     "word": "gallery",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0290",
+     "word": "initially",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0292",
+     "word": "riding",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0296",
+     "word": "tested",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0300",
+     "word": "circuit",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0306",
+     "word": "province",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0321",
+     "word": "woods",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0322",
+     "word": "asks",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0327",
+     "word": "victoria",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0328",
+     "word": "drinks",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0335",
+     "word": "diamond",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0347",
+     "word": "foods",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0348",
+     "word": "priority",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0357",
+     "word": "assumed",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0360",
+     "word": "potentially",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0370",
+     "word": "introduce",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0375",
+     "word": "ears",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0377",
+     "word": "interviews",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0385",
+     "word": "johnny",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0389",
+     "word": "absence",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0393",
+     "word": "computers",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0402",
+     "word": "brands",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0418",
+     "word": "relation",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0423",
+     "word": "graham",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0427",
+     "word": "existed",
+     "n_letters": 7,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0428",
+     "word": "fifty",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0436",
+     "word": "creates",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0445",
+     "word": "volunteer",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0449",
+     "word": "radiation",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0455",
+     "word": "equality",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0456",
+     "word": "fiscal",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0477",
+     "word": "casual",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0486",
+     "word": "twist",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0489",
+     "word": "closest",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0492",
+     "word": "gradually",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0494",
+     "word": "repeatedly",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0498",
+     "word": "cave",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0506",
+     "word": "camps",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0507",
+     "word": "customs",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0518",
+     "word": "tobacco",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0520",
+     "word": "acknowledge",
+     "n_letters": 11,
+     "n_phonemes": 7,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0541",
+     "word": "collins",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0547",
+     "word": "jeremy",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0549",
+     "word": "productivity",
+     "n_letters": 12,
+     "n_phonemes": 12,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0550",
+     "word": "salad",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0557",
+     "word": "lecture",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0564",
+     "word": "cheers",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0570",
+     "word": "providers",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0571",
+     "word": "sandwich",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0574",
+     "word": "cruel",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0580",
+     "word": "deciding",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0582",
+     "word": "enabled",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0583",
+     "word": "entertaining",
+     "n_letters": 12,
+     "n_phonemes": 9,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0592",
+     "word": "cliff",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0597",
+     "word": "novels",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0617",
+     "word": "exhausted",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0625",
+     "word": "kicks",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0631",
+     "word": "addressing",
+     "n_letters": 10,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0637",
+     "word": "observe",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0639",
+     "word": "queens",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0646",
+     "word": "interact",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0648",
+     "word": "median",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0650",
+     "word": "oven",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0652",
+     "word": "pills",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0662",
+     "word": "pricing",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0673",
+     "word": "lobby",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0677",
+     "word": "bizarre",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.4000000059604645
+    },
+    {
+     "word_id": "w_0687",
+     "word": "questioned",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0690",
+     "word": "workout",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0693",
+     "word": "precision",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0704",
+     "word": "firmly",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0710",
+     "word": "survivor",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0724",
+     "word": "financially",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0728",
+     "word": "mercedes",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0733",
+     "word": "segments",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.800000011920929
+    },
+    {
+     "word_id": "w_0737",
+     "word": "flooding",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0746",
+     "word": "countless",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0751",
+     "word": "monica",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0757",
+     "word": "underwear",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0761",
+     "word": "corrected",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0763",
+     "word": "excuses",
+     "n_letters": 7,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0776",
+     "word": "barnes",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0777",
+     "word": "breasts",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0778",
+     "word": "colonies",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0795",
+     "word": "cuban",
+     "n_letters": 5,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0798",
+     "word": "henderson",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0803",
+     "word": "shells",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0808",
+     "word": "altitude",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0811",
+     "word": "gabriel",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0812",
+     "word": "illustration",
+     "n_letters": 12,
+     "n_phonemes": 10,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0825",
+     "word": "continually",
+     "n_letters": 11,
+     "n_phonemes": 11,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0832",
+     "word": "inherited",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0835",
+     "word": "optional",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0850",
+     "word": "epa",
+     "n_letters": 3,
+     "n_phonemes": 3,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0860",
+     "word": "sued",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0867",
+     "word": "lanka",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0871",
+     "word": "resting",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0874",
+     "word": "solidarity",
+     "n_letters": 10,
+     "n_phonemes": 10,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0882",
+     "word": "nike",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0887",
+     "word": "uniforms",
+     "n_letters": 8,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0888",
+     "word": "villain",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0892",
+     "word": "europeans",
+     "n_letters": 9,
+     "n_phonemes": 10,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0902",
+     "word": "repeal",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0904",
+     "word": "sliding",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0907",
+     "word": "upstairs",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0920",
+     "word": "mounting",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0924",
+     "word": "whore",
+     "n_letters": 5,
+     "n_phonemes": 3,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0930",
+     "word": "devastating",
+     "n_letters": 11,
+     "n_phonemes": 10,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0935",
+     "word": "secondly",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0940",
+     "word": "cardiac",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0941",
+     "word": "crashing",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0947",
+     "word": "testify",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0952",
+     "word": "activation",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0964",
+     "word": "notorious",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0970",
+     "word": "apollo",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0997",
+     "word": "interpret",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1000",
+     "word": "lindsay",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1002",
+     "word": "protestant",
+     "n_letters": 10,
+     "n_phonemes": 10,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1006",
+     "word": "sympathetic",
+     "n_letters": 11,
+     "n_phonemes": 10,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1009",
+     "word": "bishops",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1012",
+     "word": "coffin",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1013",
+     "word": "disclosed",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1014",
+     "word": "eternity",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1022",
+     "word": "trent",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1034",
+     "word": "efficiently",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1041",
+     "word": "northwestern",
+     "n_letters": 12,
+     "n_phonemes": 10,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1044",
+     "word": "probation",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1057",
+     "word": "exclude",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1059",
+     "word": "floods",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1060",
+     "word": "identities",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1075",
+     "word": "warnings",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1076",
+     "word": "wyoming",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1089",
+     "word": "scripture",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1094",
+     "word": "billionaire",
+     "n_letters": 11,
+     "n_phonemes": 8,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1104",
+     "word": "photographic",
+     "n_letters": 12,
+     "n_phonemes": 10,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1106",
+     "word": "protesting",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1109",
+     "word": "username",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1120",
+     "word": "glowing",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1124",
+     "word": "mohammed",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1128",
+     "word": "relevance",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1146",
+     "word": "gavin",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1147",
+     "word": "ingredient",
+     "n_letters": 10,
+     "n_phonemes": 10,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1153",
+     "word": "palette",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1156",
+     "word": "rams",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1159",
+     "word": "sofia",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1167",
+     "word": "escaping",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1170",
+     "word": "madonna",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1179",
+     "word": "saddle",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 1.0
+    },
+    {
+     "word_id": "w_1188",
+     "word": "feasible",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1196",
+     "word": "quoting",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1197",
+     "word": "restoring",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1200",
+     "word": "stefan",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    }
+   ]
+  },
+  "test": {
+   "nearest_acc": 0.0,
+   "mse": 2.798466205596924,
+   "chance": 0.005,
+   "per_word": [
+    {
+     "word_id": "w_0004",
+     "word": "no",
+     "n_letters": 2,
+     "n_phonemes": 2,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0010",
+     "word": "where",
+     "n_letters": 5,
+     "n_phonemes": 3,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0018",
+     "word": "small",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0028",
+     "word": "friend",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0032",
+     "word": "question",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0042",
+     "word": "study",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0043",
+     "word": "word",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0048",
+     "word": "running",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0050",
+     "word": "term",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0064",
+     "word": "became",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0067",
+     "word": "tax",
+     "n_letters": 3,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0070",
+     "word": "management",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0071",
+     "word": "match",
+     "n_letters": 5,
+     "n_phonemes": 3,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0072",
+     "word": "step",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0073",
+     "word": "council",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0081",
+     "word": "minister",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0093",
+     "word": "female",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0099",
+     "word": "manager",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0103",
+     "word": "wide",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0104",
+     "word": "developed",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0105",
+     "word": "gotta",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0107",
+     "word": "families",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0127",
+     "word": "offered",
+     "n_letters": 7,
+     "n_phonemes": 4,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0133",
+     "word": "famous",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0137",
+     "word": "smart",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0138",
+     "word": "wedding",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0144",
+     "word": "happening",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0147",
+     "word": "window",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0156",
+     "word": "efforts",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0160",
+     "word": "birthday",
+     "n_letters": 8,
+     "n_phonemes": 5,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0172",
+     "word": "treat",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0175",
+     "word": "lovely",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0180",
+     "word": "mountain",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0187",
+     "word": "capacity",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0188",
+     "word": "mix",
+     "n_letters": 3,
+     "n_phonemes": 4,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0193",
+     "word": "ocean",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0194",
+     "word": "appearance",
+     "n_letters": 10,
+     "n_phonemes": 7,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0202",
+     "word": "payment",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0212",
+     "word": "giant",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0221",
+     "word": "wing",
+     "n_letters": 4,
+     "n_phonemes": 3,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0227",
+     "word": "adults",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0233",
+     "word": "decades",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0238",
+     "word": "normally",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0250",
+     "word": "absolute",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0253",
+     "word": "driven",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0263",
+     "word": "solar",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0270",
+     "word": "witness",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0272",
+     "word": "democracy",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0279",
+     "word": "islands",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0280",
+     "word": "miller",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0294",
+     "word": "vast",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0302",
+     "word": "confused",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0310",
+     "word": "georgia",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0316",
+     "word": "egypt",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0317",
+     "word": "enforcement",
+     "n_letters": 11,
+     "n_phonemes": 10,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0319",
+     "word": "informed",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0323",
+     "word": "harris",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0332",
+     "word": "welfare",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0339",
+     "word": "handed",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0345",
+     "word": "dramatic",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0353",
+     "word": "ownership",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0356",
+     "word": "arab",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0367",
+     "word": "rocks",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0379",
+     "word": "procedures",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 7,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0381",
+     "word": "script",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0391",
+     "word": "reveals",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0403",
+     "word": "connections",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0406",
+     "word": "innovation",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0407",
+     "word": "justin",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0416",
+     "word": "districts",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0417",
+     "word": "dynamic",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0429",
+     "word": "followers",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 7,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0442",
+     "word": "submit",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0443",
+     "word": "threats",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0448",
+     "word": "opera",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0452",
+     "word": "wherever",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0468",
+     "word": "counties",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0471",
+     "word": "neutral",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0472",
+     "word": "susan",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0473",
+     "word": "tunnel",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0474",
+     "word": "arrangements",
+     "n_letters": 12,
+     "n_phonemes": 10,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0482",
+     "word": "bearing",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0483",
+     "word": "lightning",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0505",
+     "word": "adopt",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0508",
+     "word": "destiny",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0512",
+     "word": "insight",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0514",
+     "word": "nightmare",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0516",
+     "word": "samuel",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0521",
+     "word": "cancel",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0528",
+     "word": "crush",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0533",
+     "word": "indigenous",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0551",
+     "word": "torture",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0553",
+     "word": "aboard",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0565",
+     "word": "comparing",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0573",
+     "word": "climbing",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0575",
+     "word": "jewelry",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0576",
+     "word": "julia",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0579",
+     "word": "canon",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0590",
+     "word": "chapters",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0607",
+     "word": "slot",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0610",
+     "word": "vacuum",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0619",
+     "word": "lacking",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0623",
+     "word": "brains",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0624",
+     "word": "drain",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0629",
+     "word": "submission",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0645",
+     "word": "dylan",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0647",
+     "word": "measurement",
+     "n_letters": 11,
+     "n_phonemes": 8,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0654",
+     "word": "symbols",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0665",
+     "word": "yorkshire",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0672",
+     "word": "hudson",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0674",
+     "word": "nicholas",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0675",
+     "word": "thereby",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0678",
+     "word": "broadcasting",
+     "n_letters": 12,
+     "n_phonemes": 10,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0682",
+     "word": "holders",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0685",
+     "word": "mega",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0688",
+     "word": "transfers",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0695",
+     "word": "qualifying",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0696",
+     "word": "shifts",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0697",
+     "word": "simpson",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0698",
+     "word": "sympathy",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0705",
+     "word": "indie",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0731",
+     "word": "organize",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0734",
+     "word": "teammates",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0735",
+     "word": "brady",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0740",
+     "word": "tactical",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0742",
+     "word": "bothered",
+     "n_letters": 8,
+     "n_phonemes": 5,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0745",
+     "word": "commands",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0753",
+     "word": "sprint",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0759",
+     "word": "accessories",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0764",
+     "word": "factories",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0767",
+     "word": "munich",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0781",
+     "word": "decorated",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0785",
+     "word": "manages",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0802",
+     "word": "printer",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0809",
+     "word": "beautifully",
+     "n_letters": 11,
+     "n_phonemes": 9,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0813",
+     "word": "journals",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0814",
+     "word": "leon",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0838",
+     "word": "sophie",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0839",
+     "word": "suppliers",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 6,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0840",
+     "word": "tablets",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0848",
+     "word": "dancers",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0855",
+     "word": "lad",
+     "n_letters": 3,
+     "n_phonemes": 3,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0856",
+     "word": "lakers",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0858",
+     "word": "sounding",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0862",
+     "word": "unite",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0863",
+     "word": "counseling",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0865",
+     "word": "doubled",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0885",
+     "word": "reversed",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0893",
+     "word": "examining",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0896",
+     "word": "informal",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0897",
+     "word": "lending",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0903",
+     "word": "robertson",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0914",
+     "word": "hardy",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0918",
+     "word": "midfielder",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0919",
+     "word": "morality",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0922",
+     "word": "panama",
+     "n_letters": 6,
+     "n_phonemes": 6,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0925",
+     "word": "accusations",
+     "n_letters": 11,
+     "n_phonemes": 10,
+     "repair_distance": 8,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0928",
+     "word": "composer",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0938",
+     "word": "threads",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0950",
+     "word": "weighing",
+     "n_letters": 8,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0961",
+     "word": "innocence",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0962",
+     "word": "investigator",
+     "n_letters": 12,
+     "n_phonemes": 11,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0966",
+     "word": "rand",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0967",
+     "word": "toddler",
+     "n_letters": 7,
+     "n_phonemes": 5,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0973",
+     "word": "commissions",
+     "n_letters": 11,
+     "n_phonemes": 8,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0985",
+     "word": "worthless",
+     "n_letters": 9,
+     "n_phonemes": 6,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0988",
+     "word": "battalion",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_0990",
+     "word": "competitor",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1008",
+     "word": "undergo",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1016",
+     "word": "midwest",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 0,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1030",
+     "word": "cooperate",
+     "n_letters": 9,
+     "n_phonemes": 8,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1043",
+     "word": "oppression",
+     "n_letters": 10,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1048",
+     "word": "starving",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1054",
+     "word": "disco",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1055",
+     "word": "distraction",
+     "n_letters": 11,
+     "n_phonemes": 10,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1058",
+     "word": "exposing",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1065",
+     "word": "prevalent",
+     "n_letters": 9,
+     "n_phonemes": 9,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1070",
+     "word": "specify",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1072",
+     "word": "uganda",
+     "n_letters": 6,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1074",
+     "word": "vernon",
+     "n_letters": 6,
+     "n_phonemes": 5,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1080",
+     "word": "immortal",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1088",
+     "word": "sandwiches",
+     "n_letters": 10,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1091",
+     "word": "zombies",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1095",
+     "word": "brooke",
+     "n_letters": 6,
+     "n_phonemes": 4,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1107",
+     "word": "scholarships",
+     "n_letters": 12,
+     "n_phonemes": 9,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1110",
+     "word": "visions",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1116",
+     "word": "counterparts",
+     "n_letters": 12,
+     "n_phonemes": 10,
+     "repair_distance": 5,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1118",
+     "word": "endorsement",
+     "n_letters": 11,
+     "n_phonemes": 10,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1119",
+     "word": "flagship",
+     "n_letters": 8,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1130",
+     "word": "signatures",
+     "n_letters": 10,
+     "n_phonemes": 8,
+     "repair_distance": 7,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1131",
+     "word": "supplying",
+     "n_letters": 9,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1137",
+     "word": "ceramic",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1143",
+     "word": "einstein",
+     "n_letters": 8,
+     "n_phonemes": 6,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1155",
+     "word": "rainy",
+     "n_letters": 5,
+     "n_phonemes": 4,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1158",
+     "word": "scots",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1182",
+     "word": "viruses",
+     "n_letters": 7,
+     "n_phonemes": 7,
+     "repair_distance": 4,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1184",
+     "word": "atom",
+     "n_letters": 4,
+     "n_phonemes": 4,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1187",
+     "word": "domains",
+     "n_letters": 7,
+     "n_phonemes": 6,
+     "repair_distance": 3,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1193",
+     "word": "onset",
+     "n_letters": 5,
+     "n_phonemes": 5,
+     "repair_distance": 1,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    },
+    {
+     "word_id": "w_1199",
+     "word": "specimen",
+     "n_letters": 8,
+     "n_phonemes": 8,
+     "repair_distance": 2,
+     "collides_within_split": false,
+     "nearest_acc": 0.0
+    }
+   ]
+  }
+ },
+ "history": [
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.0834908485412598,
+   "train_loss": 108.33524322509766,
+   "train_mse": 2.080050230026245,
+   "epoch": 0
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.156027317047119,
+   "train_loss": 82.5973129272461,
+   "train_mse": 2.1326870918273926,
+   "epoch": 1
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.231679677963257,
+   "train_loss": 72.1397933959961,
+   "train_mse": 2.2034714221954346,
+   "epoch": 2
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.300933837890625,
+   "train_loss": 66.15924835205078,
+   "train_mse": 2.2812154293060303,
+   "epoch": 3
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.3812174797058105,
+   "train_loss": 63.018157958984375,
+   "train_mse": 2.3408212661743164,
+   "epoch": 4
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.411907196044922,
+   "train_loss": 61.13099670410156,
+   "train_mse": 2.4175009727478027,
+   "epoch": 5
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.474576711654663,
+   "train_loss": 59.917930603027344,
+   "train_mse": 2.457329511642456,
+   "epoch": 6
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.505547523498535,
+   "train_loss": 58.625064849853516,
+   "train_mse": 2.5080134868621826,
+   "epoch": 7
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5645089149475098,
+   "train_loss": 57.47072219848633,
+   "train_mse": 2.533653974533081,
+   "epoch": 8
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5778684616088867,
+   "train_loss": 55.81281661987305,
+   "train_mse": 2.5663115978240967,
+   "epoch": 9
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.572531223297119,
+   "train_loss": 53.78404235839844,
+   "train_mse": 2.5786964893341064,
+   "epoch": 10
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.599332571029663,
+   "train_loss": 51.281654357910156,
+   "train_mse": 2.580386161804199,
+   "epoch": 11
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.630964756011963,
+   "train_loss": 46.891754150390625,
+   "train_mse": 2.5723278522491455,
+   "epoch": 12
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.612640142440796,
+   "train_loss": 41.354427337646484,
+   "train_mse": 2.5537760257720947,
+   "epoch": 13
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.6902878284454346,
+   "train_loss": 34.669063568115234,
+   "train_mse": 2.5250437259674072,
+   "epoch": 14
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.768885850906372,
+   "train_loss": 26.353172302246094,
+   "train_mse": 2.50107741355896,
+   "epoch": 15
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.729623556137085,
+   "train_loss": 18.996145248413086,
+   "train_mse": 2.4823098182678223,
+   "epoch": 16
+  },
+  {
+   "val_nearest_acc": 0.010000000707805157,
+   "val_mse": 2.762328863143921,
+   "train_loss": 11.483959197998047,
+   "train_mse": 2.440791130065918,
+   "epoch": 17
+  },
+  {
+   "val_nearest_acc": 0.014000000432133675,
+   "val_mse": 2.7697393894195557,
+   "train_loss": 7.292360782623291,
+   "train_mse": 2.437211036682129,
+   "epoch": 18
+  },
+  {
+   "val_nearest_acc": 0.010000000707805157,
+   "val_mse": 2.753502130508423,
+   "train_loss": 5.492839336395264,
+   "train_mse": 2.3986241817474365,
+   "epoch": 19
+  },
+  {
+   "val_nearest_acc": 0.01100000087171793,
+   "val_mse": 2.8295466899871826,
+   "train_loss": 4.156326770782471,
+   "train_mse": 2.3200254440307617,
+   "epoch": 20
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.7777233123779297,
+   "train_loss": 3.406870126724243,
+   "train_mse": 2.3975579738616943,
+   "epoch": 21
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.7485191822052,
+   "train_loss": 3.197342872619629,
+   "train_mse": 2.30973744392395,
+   "epoch": 22
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.7359650135040283,
+   "train_loss": 2.9697132110595703,
+   "train_mse": 2.310778856277466,
+   "epoch": 23
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.6911017894744873,
+   "train_loss": 2.597698450088501,
+   "train_mse": 2.2738945484161377,
+   "epoch": 24
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.7310242652893066,
+   "train_loss": 2.6004815101623535,
+   "train_mse": 2.2613468170166016,
+   "epoch": 25
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.695572853088379,
+   "train_loss": 2.5224814414978027,
+   "train_mse": 2.282503843307495,
+   "epoch": 26
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.7267906665802,
+   "train_loss": 2.5652658939361572,
+   "train_mse": 2.224322557449341,
+   "epoch": 27
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.7237794399261475,
+   "train_loss": 2.5047831535339355,
+   "train_mse": 2.2745985984802246,
+   "epoch": 28
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.6572389602661133,
+   "train_loss": 2.54823637008667,
+   "train_mse": 2.2129976749420166,
+   "epoch": 29
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.6757705211639404,
+   "train_loss": 2.498971939086914,
+   "train_mse": 2.193657636642456,
+   "epoch": 30
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.6626486778259277,
+   "train_loss": 2.3811604976654053,
+   "train_mse": 2.20479679107666,
+   "epoch": 31
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.6317243576049805,
+   "train_loss": 2.4362964630126953,
+   "train_mse": 2.161634683609009,
+   "epoch": 32
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.6236932277679443,
+   "train_loss": 2.215487003326416,
+   "train_mse": 2.159292221069336,
+   "epoch": 33
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.60227108001709,
+   "train_loss": 2.2372207641601562,
+   "train_mse": 2.1446263790130615,
+   "epoch": 34
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.629821300506592,
+   "train_loss": 2.2800636291503906,
+   "train_mse": 2.1396920680999756,
+   "epoch": 35
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.620102643966675,
+   "train_loss": 2.3372082710266113,
+   "train_mse": 2.1492111682891846,
+   "epoch": 36
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.6043481826782227,
+   "train_loss": 2.2881317138671875,
+   "train_mse": 2.140285015106201,
+   "epoch": 37
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5757768154144287,
+   "train_loss": 2.2242326736450195,
+   "train_mse": 2.119476318359375,
+   "epoch": 38
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.584768295288086,
+   "train_loss": 2.2030913829803467,
+   "train_mse": 2.0972554683685303,
+   "epoch": 39
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5746896266937256,
+   "train_loss": 2.207972764968872,
+   "train_mse": 2.095924139022827,
+   "epoch": 40
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5752134323120117,
+   "train_loss": 2.1289703845977783,
+   "train_mse": 2.092801570892334,
+   "epoch": 41
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5715503692626953,
+   "train_loss": 2.1322314739227295,
+   "train_mse": 2.0926833152770996,
+   "epoch": 42
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5679938793182373,
+   "train_loss": 2.1516454219818115,
+   "train_mse": 2.0850789546966553,
+   "epoch": 43
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.5320498943328857,
+   "train_loss": 2.1492466926574707,
+   "train_mse": 2.070157051086426,
+   "epoch": 44
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.519270181655884,
+   "train_loss": 2.1155970096588135,
+   "train_mse": 2.040832281112671,
+   "epoch": 45
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.549435615539551,
+   "train_loss": 2.1078858375549316,
+   "train_mse": 2.051551580429077,
+   "epoch": 46
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.542829751968384,
+   "train_loss": 2.094432830810547,
+   "train_mse": 2.0509634017944336,
+   "epoch": 47
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.53442645072937,
+   "train_loss": 2.0876333713531494,
+   "train_mse": 2.045011520385742,
+   "epoch": 48
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.5189292430877686,
+   "train_loss": 2.14100980758667,
+   "train_mse": 2.0340418815612793,
+   "epoch": 49
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.532900333404541,
+   "train_loss": 2.108400344848633,
+   "train_mse": 2.029303550720215,
+   "epoch": 50
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.539499044418335,
+   "train_loss": 2.104128360748291,
+   "train_mse": 2.0312235355377197,
+   "epoch": 51
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.5591132640838623,
+   "train_loss": 2.1317331790924072,
+   "train_mse": 2.045944929122925,
+   "epoch": 52
+  },
+  {
+   "val_nearest_acc": 0.010000000707805157,
+   "val_mse": 2.534682512283325,
+   "train_loss": 2.222633123397827,
+   "train_mse": 2.0462095737457275,
+   "epoch": 53
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.5093023777008057,
+   "train_loss": 2.3288378715515137,
+   "train_mse": 2.018550157546997,
+   "epoch": 54
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.5374698638916016,
+   "train_loss": 2.2018237113952637,
+   "train_mse": 2.018880844116211,
+   "epoch": 55
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.548333168029785,
+   "train_loss": 2.154999017715454,
+   "train_mse": 2.0337581634521484,
+   "epoch": 56
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5499684810638428,
+   "train_loss": 2.2011685371398926,
+   "train_mse": 2.0358591079711914,
+   "epoch": 57
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.548525094985962,
+   "train_loss": 2.1792962551116943,
+   "train_mse": 2.040595769882202,
+   "epoch": 58
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5155532360076904,
+   "train_loss": 2.3504343032836914,
+   "train_mse": 2.022336721420288,
+   "epoch": 59
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.530606508255005,
+   "train_loss": 2.138266086578369,
+   "train_mse": 2.0120763778686523,
+   "epoch": 60
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5236215591430664,
+   "train_loss": 2.4111647605895996,
+   "train_mse": 2.0241973400115967,
+   "epoch": 61
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5379586219787598,
+   "train_loss": 2.359541177749634,
+   "train_mse": 2.0225791931152344,
+   "epoch": 62
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.525670289993286,
+   "train_loss": 2.2691774368286133,
+   "train_mse": 2.0285799503326416,
+   "epoch": 63
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.5191264152526855,
+   "train_loss": 2.160975456237793,
+   "train_mse": 2.0122082233428955,
+   "epoch": 64
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.519451379776001,
+   "train_loss": 2.3805270195007324,
+   "train_mse": 2.0150091648101807,
+   "epoch": 65
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5288634300231934,
+   "train_loss": 2.2419121265411377,
+   "train_mse": 2.0154967308044434,
+   "epoch": 66
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.518026828765869,
+   "train_loss": 2.1048882007598877,
+   "train_mse": 2.019270658493042,
+   "epoch": 67
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5091710090637207,
+   "train_loss": 2.235471725463867,
+   "train_mse": 2.007788896560669,
+   "epoch": 68
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.510033130645752,
+   "train_loss": 2.3684303760528564,
+   "train_mse": 1.9995747804641724,
+   "epoch": 69
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.517080307006836,
+   "train_loss": 2.3748257160186768,
+   "train_mse": 1.9962882995605469,
+   "epoch": 70
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.5304059982299805,
+   "train_loss": 2.3120338916778564,
+   "train_mse": 2.012998104095459,
+   "epoch": 71
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.5394089221954346,
+   "train_loss": 2.2615575790405273,
+   "train_mse": 2.021810531616211,
+   "epoch": 72
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5489869117736816,
+   "train_loss": 2.3371524810791016,
+   "train_mse": 2.032933235168457,
+   "epoch": 73
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5382847785949707,
+   "train_loss": 2.2991185188293457,
+   "train_mse": 2.0146121978759766,
+   "epoch": 74
+  },
+  {
+   "val_nearest_acc": 0.01100000087171793,
+   "val_mse": 2.565000534057617,
+   "train_loss": 2.209088087081909,
+   "train_mse": 2.0391910076141357,
+   "epoch": 75
+  },
+  {
+   "val_nearest_acc": 0.014000000432133675,
+   "val_mse": 2.5497560501098633,
+   "train_loss": 2.305063247680664,
+   "train_mse": 2.0392236709594727,
+   "epoch": 76
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5221850872039795,
+   "train_loss": 2.1756887435913086,
+   "train_mse": 2.016638994216919,
+   "epoch": 77
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.5250723361968994,
+   "train_loss": 2.106227397918701,
+   "train_mse": 1.9870901107788086,
+   "epoch": 78
+  },
+  {
+   "val_nearest_acc": 0.01100000087171793,
+   "val_mse": 2.5263545513153076,
+   "train_loss": 2.0630276203155518,
+   "train_mse": 1.9970108270645142,
+   "epoch": 79
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.509143114089966,
+   "train_loss": 2.1066620349884033,
+   "train_mse": 1.9825162887573242,
+   "epoch": 80
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.507363796234131,
+   "train_loss": 2.054231882095337,
+   "train_mse": 1.9717321395874023,
+   "epoch": 81
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.503537654876709,
+   "train_loss": 2.2640562057495117,
+   "train_mse": 1.9625117778778076,
+   "epoch": 82
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.503469228744507,
+   "train_loss": 2.0661606788635254,
+   "train_mse": 1.96016526222229,
+   "epoch": 83
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.507800817489624,
+   "train_loss": 2.1568119525909424,
+   "train_mse": 1.9560574293136597,
+   "epoch": 84
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.5098018646240234,
+   "train_loss": 2.152125358581543,
+   "train_mse": 1.9641776084899902,
+   "epoch": 85
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.501795530319214,
+   "train_loss": 2.0576703548431396,
+   "train_mse": 1.961434006690979,
+   "epoch": 86
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.501589775085449,
+   "train_loss": 2.064850091934204,
+   "train_mse": 1.9467003345489502,
+   "epoch": 87
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.5218589305877686,
+   "train_loss": 2.001547336578369,
+   "train_mse": 1.9607678651809692,
+   "epoch": 88
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.5049312114715576,
+   "train_loss": 2.090341091156006,
+   "train_mse": 1.9624969959259033,
+   "epoch": 89
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.4896891117095947,
+   "train_loss": 2.011117458343506,
+   "train_mse": 1.9387456178665161,
+   "epoch": 90
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.491004467010498,
+   "train_loss": 1.9830437898635864,
+   "train_mse": 1.931451678276062,
+   "epoch": 91
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.483103036880493,
+   "train_loss": 1.9465254545211792,
+   "train_mse": 1.9267208576202393,
+   "epoch": 92
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.4712839126586914,
+   "train_loss": 1.9373140335083008,
+   "train_mse": 1.9173078536987305,
+   "epoch": 93
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.4532203674316406,
+   "train_loss": 1.949291706085205,
+   "train_mse": 1.90230131149292,
+   "epoch": 94
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.4449777603149414,
+   "train_loss": 1.9062913656234741,
+   "train_mse": 1.8893307447433472,
+   "epoch": 95
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.449918508529663,
+   "train_loss": 2.0461997985839844,
+   "train_mse": 1.8882213830947876,
+   "epoch": 96
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.447801351547241,
+   "train_loss": 1.8984805345535278,
+   "train_mse": 1.8891878128051758,
+   "epoch": 97
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.4578213691711426,
+   "train_loss": 1.9283132553100586,
+   "train_mse": 1.8878264427185059,
+   "epoch": 98
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.468052625656128,
+   "train_loss": 1.943407416343689,
+   "train_mse": 1.892831563949585,
+   "epoch": 99
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.460958242416382,
+   "train_loss": 1.9024605751037598,
+   "train_mse": 1.8865197896957397,
+   "epoch": 100
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.4523379802703857,
+   "train_loss": 1.9716615676879883,
+   "train_mse": 1.8770321607589722,
+   "epoch": 101
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.447935104370117,
+   "train_loss": 1.907728672027588,
+   "train_mse": 1.8700686693191528,
+   "epoch": 102
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.4452919960021973,
+   "train_loss": 1.9820934534072876,
+   "train_mse": 1.8679324388504028,
+   "epoch": 103
+  },
+  {
+   "val_nearest_acc": 0.0,
+   "val_mse": 2.447039842605591,
+   "train_loss": 2.1408774852752686,
+   "train_mse": 1.8698681592941284,
+   "epoch": 104
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.4328715801239014,
+   "train_loss": 1.9322987794876099,
+   "train_mse": 1.8678195476531982,
+   "epoch": 105
+  },
+  {
+   "val_nearest_acc": 0.0,
+   "val_mse": 2.447679281234741,
+   "train_loss": 1.9591234922409058,
+   "train_mse": 1.8589199781417847,
+   "epoch": 106
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.4601261615753174,
+   "train_loss": 1.9127482175827026,
+   "train_mse": 1.8693369626998901,
+   "epoch": 107
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.4519715309143066,
+   "train_loss": 2.0810394287109375,
+   "train_mse": 1.8723573684692383,
+   "epoch": 108
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.442689895629883,
+   "train_loss": 1.941017508506775,
+   "train_mse": 1.8666071891784668,
+   "epoch": 109
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.4317946434020996,
+   "train_loss": 1.903455376625061,
+   "train_mse": 1.8654990196228027,
+   "epoch": 110
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.427751302719116,
+   "train_loss": 1.9690686464309692,
+   "train_mse": 1.8584896326065063,
+   "epoch": 111
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.428685188293457,
+   "train_loss": 1.9213486909866333,
+   "train_mse": 1.8519275188446045,
+   "epoch": 112
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.4383695125579834,
+   "train_loss": 1.8700083494186401,
+   "train_mse": 1.8501837253570557,
+   "epoch": 113
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.428938150405884,
+   "train_loss": 1.8829425573349,
+   "train_mse": 1.8478362560272217,
+   "epoch": 114
+  },
+  {
+   "val_nearest_acc": 0.006000000052154064,
+   "val_mse": 2.42435359954834,
+   "train_loss": 1.8623230457305908,
+   "train_mse": 1.83644437789917,
+   "epoch": 115
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.4153618812561035,
+   "train_loss": 1.8353724479675293,
+   "train_mse": 1.8340257406234741,
+   "epoch": 116
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.416008472442627,
+   "train_loss": 1.8503212928771973,
+   "train_mse": 1.8275223970413208,
+   "epoch": 117
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.4135265350341797,
+   "train_loss": 1.8303049802780151,
+   "train_mse": 1.826209545135498,
+   "epoch": 118
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.402179718017578,
+   "train_loss": 1.8446028232574463,
+   "train_mse": 1.817408561706543,
+   "epoch": 119
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.3955178260803223,
+   "train_loss": 1.8162974119186401,
+   "train_mse": 1.812149167060852,
+   "epoch": 120
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.386532783508301,
+   "train_loss": 1.8238056898117065,
+   "train_mse": 1.8042747974395752,
+   "epoch": 121
+  },
+  {
+   "val_nearest_acc": 0.003000000026077032,
+   "val_mse": 2.3840692043304443,
+   "train_loss": 1.8163294792175293,
+   "train_mse": 1.8009568452835083,
+   "epoch": 122
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.3763890266418457,
+   "train_loss": 1.8014411926269531,
+   "train_mse": 1.7953171730041504,
+   "epoch": 123
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.3773512840270996,
+   "train_loss": 1.8196091651916504,
+   "train_mse": 1.7865861654281616,
+   "epoch": 124
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.386962413787842,
+   "train_loss": 1.8105090856552124,
+   "train_mse": 1.791675090789795,
+   "epoch": 125
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.3799872398376465,
+   "train_loss": 1.8580228090286255,
+   "train_mse": 1.7885130643844604,
+   "epoch": 126
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.399019241333008,
+   "train_loss": 1.8761377334594727,
+   "train_mse": 1.7933359146118164,
+   "epoch": 127
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.404240369796753,
+   "train_loss": 1.8572863340377808,
+   "train_mse": 1.8009209632873535,
+   "epoch": 128
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.4164013862609863,
+   "train_loss": 2.0720250606536865,
+   "train_mse": 1.8153425455093384,
+   "epoch": 129
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.41687273979187,
+   "train_loss": 1.996867060661316,
+   "train_mse": 1.8159894943237305,
+   "epoch": 130
+  },
+  {
+   "val_nearest_acc": 0.0,
+   "val_mse": 2.418565511703491,
+   "train_loss": 1.9525065422058105,
+   "train_mse": 1.814947247505188,
+   "epoch": 131
+  },
+  {
+   "val_nearest_acc": 0.0,
+   "val_mse": 2.423436164855957,
+   "train_loss": 1.857142448425293,
+   "train_mse": 1.8151129484176636,
+   "epoch": 132
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.42714786529541,
+   "train_loss": 1.8788728713989258,
+   "train_mse": 1.8159511089324951,
+   "epoch": 133
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.423855781555176,
+   "train_loss": 1.9229283332824707,
+   "train_mse": 1.8192387819290161,
+   "epoch": 134
+  },
+  {
+   "val_nearest_acc": 0.0010000000474974513,
+   "val_mse": 2.4064347743988037,
+   "train_loss": 1.9075038433074951,
+   "train_mse": 1.8138232231140137,
+   "epoch": 135
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.413536787033081,
+   "train_loss": 1.8614681959152222,
+   "train_mse": 1.8029053211212158,
+   "epoch": 136
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.4154531955718994,
+   "train_loss": 1.8445795774459839,
+   "train_mse": 1.8012754917144775,
+   "epoch": 137
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.4124386310577393,
+   "train_loss": 1.8353523015975952,
+   "train_mse": 1.7953294515609741,
+   "epoch": 138
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.4069581031799316,
+   "train_loss": 1.8036483526229858,
+   "train_mse": 1.7924447059631348,
+   "epoch": 139
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.3961198329925537,
+   "train_loss": 1.8290992975234985,
+   "train_mse": 1.7874550819396973,
+   "epoch": 140
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.3956310749053955,
+   "train_loss": 1.8348228931427002,
+   "train_mse": 1.7775683403015137,
+   "epoch": 141
+  },
+  {
+   "val_nearest_acc": 0.007000000216066837,
+   "val_mse": 2.4109537601470947,
+   "train_loss": 1.8161624670028687,
+   "train_mse": 1.7837105989456177,
+   "epoch": 142
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.404994487762451,
+   "train_loss": 1.852676272392273,
+   "train_mse": 1.7858821153640747,
+   "epoch": 143
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.399738073348999,
+   "train_loss": 1.9051731824874878,
+   "train_mse": 1.7832406759262085,
+   "epoch": 144
+  },
+  {
+   "val_nearest_acc": 0.00800000037997961,
+   "val_mse": 2.3906729221343994,
+   "train_loss": 1.8937654495239258,
+   "train_mse": 1.779006004333496,
+   "epoch": 145
+  },
+  {
+   "val_nearest_acc": 0.009000000543892384,
+   "val_mse": 2.3851568698883057,
+   "train_loss": 1.8323322534561157,
+   "train_mse": 1.7739840745925903,
+   "epoch": 146
+  },
+  {
+   "val_nearest_acc": 0.004000000189989805,
+   "val_mse": 2.396599292755127,
+   "train_loss": 1.8790737390518188,
+   "train_mse": 1.7842086553573608,
+   "epoch": 147
+  },
+  {
+   "val_nearest_acc": 0.005000000353902578,
+   "val_mse": 2.389235019683838,
+   "train_loss": 1.883273720741272,
+   "train_mse": 1.7888339757919312,
+   "epoch": 148
+  },
+  {
+   "val_nearest_acc": 0.0020000000949949026,
+   "val_mse": 2.390214681625366,
+   "train_loss": 1.9483485221862793,
+   "train_mse": 1.7924773693084717,
+   "epoch": 149
+  }
+ ],
+ "run": {
+  "step": "reader",
+  "name": "lectura_azar",
+  "lang": "en",
+  "seed": 0,
+  "config_file": "configs/reader/lectura_azar.json",
+  "config": {
+   "_doc": "Paso 3 (TinyReader): Control nulo: blancos al azar por palabra. Si generaliza igual, el espacio del juez no aporta.",
+   "input": "lectura",
+   "target": "azar",
+   "phoneme_judge": "runs/judges/phonemes_eq3/{lang}/s0",
+   "word_judge": "runs/judges/words_eq3/{lang}/s0",
+   "eyes": "runs/eyes/rule/{lang}/s0",
+   "epochs": 150,
+   "lr": 0.001,
+   "batch_size": 64,
+   "num_workers": 0,
+   "w_mse": 1.0,
+   "w_ce": 1.0,
+   "hidden_dim": 256,
+   "num_layers": 2,
+   "dropout": 0.1
+  },
+  "argv": [
+   "reader",
+   "oraculo",
+   "regla",
+   "lectura",
+   "lectura_azar",
+   "oraculo_azar",
+   "--langs",
+   "es",
+   "fr",
+   "en",
+   "--seeds",
+   "0",
+   "1",
+   "2",
+   "3",
+   "4"
+  ],
+  "seconds": 20,
+  "finished": "2026-12-09T17:33:45",
+  "provenance": {
+   "commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+   "dirty": false,
+   "status": [
+    "?? corridas/EXP-002/"
+   ],
+   "packages": {
+    "torch": "2.9.0",
+    "torchaudio": "2.9.0",
+    "torchvision": "0.24.0",
+    "pytorch-lightning": "2.5.5",
+    "torchmetrics": "1.8.2",
+    "transformers": "5.24.0",
+    "numpy": "2.3.3",
+    "librosa": "0.11.0",
+    "soundfile": "0.13.1",
+    "piper-tts": "1.8.0"
+   },
+   "python": "3.14.4",
+   "host": "(equipo)",
+   "gpu": "NVIDIA GeForce RTX 3080",
+   "started": "2026-12-09T17:33:26",
+   "experiment": "EXP-002",
+   "experiment_commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+   "dirty_scope": "código y configuraciones (corrida del experimento)"
+  }
+ },
+ "split": "test",
+ "split_note": "Evaluado en test: voces y hablantes, fuentes o palabras que el modelo nunca vio. El checkpoint se eligió en validación; el test se usa una sola vez, al final.",
+ "path": "runs/reader/lectura_azar/en/s0/test_report.json"
+}

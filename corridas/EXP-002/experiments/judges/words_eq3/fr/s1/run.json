@@ -1,0 +1,66 @@
+{
+ "name": "words_eq3",
+ "lang": "fr",
+ "seed": 1,
+ "judge": "words",
+ "config_file": "configs/judges/words_eq3.json",
+ "config": {
+  "_doc": "Juez de palabras: MSWC igualado entre idiomas en train, val y test (decisión 6 del 2026-12-04).",
+  "judge": "words",
+  "epochs": 10,
+  "lr": 0.0003,
+  "voice_norm": true,
+  "include_mswc": true,
+  "mswc_equate": [
+   "es",
+   "fr",
+   "en"
+  ],
+  "mswc_equate_roles": [
+   "train",
+   "val",
+   "test"
+  ],
+  "num_workers": 8,
+  "batch_size": 64
+ },
+ "argv": [
+  "words_eq3",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0",
+  "1"
+ ],
+ "checkpoint": "corridas/EXP-002/runs/judges/words_eq3/fr/s1/best_model.ckpt",
+ "seconds": 513,
+ "finished": "2026-12-09T15:13:55",
+ "provenance": {
+  "commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+  "dirty": false,
+  "status": [
+   "?? corridas/EXP-002/"
+  ],
+  "packages": {
+   "torch": "2.9.0",
+   "torchaudio": "2.9.0",
+   "torchvision": "0.24.0",
+   "pytorch-lightning": "2.5.5",
+   "torchmetrics": "1.8.2",
+   "transformers": "5.24.0",
+   "numpy": "2.3.3",
+   "librosa": "0.11.0",
+   "soundfile": "0.13.1",
+   "piper-tts": "1.8.0"
+  },
+  "python": "3.14.4",
+  "host": "daniel-System-Product-Name",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "started": "2026-12-09T15:05:23",
+  "experiment": "EXP-002",
+  "experiment_commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+  "dirty_scope": "código y configuraciones (corrida del experimento)"
+ }
+}

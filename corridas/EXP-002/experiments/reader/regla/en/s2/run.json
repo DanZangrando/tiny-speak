@@ -1,0 +1,70 @@
+{
+ "step": "reader",
+ "name": "regla",
+ "lang": "en",
+ "seed": 2,
+ "config_file": "configs/reader/regla.json",
+ "config": {
+  "_doc": "Paso 3 (TinyReader): Lectura por regla con centroides exactos: separa el error de TinyEyes del efecto ortográfico.",
+  "input": "regla",
+  "target": "juez",
+  "phoneme_judge": "runs/judges/phonemes_eq3/{lang}/s0",
+  "word_judge": "runs/judges/words_eq3/{lang}/s0",
+  "eyes": "runs/eyes/rule/{lang}/s0",
+  "epochs": 150,
+  "lr": 0.001,
+  "batch_size": 64,
+  "num_workers": 0,
+  "w_mse": 1.0,
+  "w_ce": 1.0,
+  "hidden_dim": 256,
+  "num_layers": 2,
+  "dropout": 0.1
+ },
+ "argv": [
+  "reader",
+  "oraculo",
+  "regla",
+  "lectura",
+  "lectura_azar",
+  "oraculo_azar",
+  "--langs",
+  "es",
+  "fr",
+  "en",
+  "--seeds",
+  "0",
+  "1",
+  "2",
+  "3",
+  "4"
+ ],
+ "seconds": 20,
+ "finished": "2026-12-09T17:24:16",
+ "provenance": {
+  "commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+  "dirty": false,
+  "status": [
+   "?? corridas/EXP-002/"
+  ],
+  "packages": {
+   "torch": "2.9.0",
+   "torchaudio": "2.9.0",
+   "torchvision": "0.24.0",
+   "pytorch-lightning": "2.5.5",
+   "torchmetrics": "1.8.2",
+   "transformers": "5.24.0",
+   "numpy": "2.3.3",
+   "librosa": "0.11.0",
+   "soundfile": "0.13.1",
+   "piper-tts": "1.8.0"
+  },
+  "python": "3.14.4",
+  "host": "daniel-System-Product-Name",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "started": "2026-12-09T17:23:56",
+  "experiment": "EXP-002",
+  "experiment_commit": "883c2fc90b0ed39cc3d0b1232bac1f59e8bd601e",
+  "dirty_scope": "código y configuraciones (corrida del experimento)"
+ }
+}

@@ -1,0 +1,836 @@
+{
+ "doc": "plan_ipa",
+ "file": "PLAN_IPA.md",
+ "title": "Plan: fonemas IPA, blanco alineado y opacidad medida",
+ "intro": [
+  {
+   "type": "paragraph",
+   "text": "> **Registro histórico (2026-12-04).** El diseño vigente está en [`paper/paper.html`](paper/paper.html) y en [`docs/pasos/`](docs/pasos/README.md); este documento se conserva por las decisiones fechadas que registra."
+  },
+  {
+   "type": "paragraph",
+   "text": "Planificado el 2026-11-23 por `pipeline-architect`, contrastado con la literatura por `methods-evidence-reviewer` (fuentes en `referencias.md`). **Estado al 2026-11-23:** F1 implementada y corrida (vocabulario, IPA, alineación y opacidad; cifras en `PREREGISTRO.md` y nodos `t_ipa`, `t_align`, `p_vocab` y `t_opacity` en `pipeline.yaml`); F2 (audio con Piper) corrida completa el 2026-11-26 con 4 voces por idioma (2 F + 2 M), 2 de test (`data/voices/registry.json`, informes en `data/audios/<lang>/report.json`); F3 con el entrenamiento de los jueces adaptado al audio de Piper (`training/piper_dataset.py`, `training/runner.train_judge`, compuerta en test con voces no escuchadas) y un piloto en español que no pasa la compuerta por falta de generalización a voces nuevas (`experiments/judges_pilot/README.md`); F4–F7 sin implementar; el speller y el lector todavía leen el formato viejo. Los demás nodos de la sección 9 se agregan a `pipeline.yaml` al implementar su fase, sin renombrar ids existentes (los usa `api/schema.py`)."
+  }
+ ],
+ "sections": [
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "hipotesis",
+   "title": "0. Dónde vive el efecto",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "La hipótesis del usuario: pasar de reconocer una serie de fonemas a la imagen auditiva de la palabra es más simple cuanto más transparente es la ortografía."
+    },
+    {
+     "type": "paragraph",
+     "text": "La literatura ubica el efecto de la profundidad ortográfica en la **decodificación grafema → fonema** (Seymour et al. 2003; Katz & Frost 1992; Ziegler & Goswami 2005). Si el speller entrega el fonema correcto de cada palabra, el lector recibe fonología limpia, y en el paso fonemas → palabra ya no hay ortografía: lo que cambia entre idiomas es fonología, largo, sílabas y voz. Por eso hay dos formas de la hipótesis, y el diseño mide las dos con tres variantes:"
+    },
+    {
+     "type": "table",
+     "header": [
+      "Variante",
+      "Qué es",
+      "Predicción"
+     ],
+     "rows": [
+      [
+       "**S0, speller puntual**",
+       "Cada letra aislada → fonema. No puede usar contexto; su techo es el de Bayes, Σ_g p(g)·max_p p(p|g). En inglés transmite la ambigüedad al lector.",
+       "**H2**: el efecto aparece en P2W (reparar una secuencia \"por regla\" hacia la palabra real). Es la lectura literal de la hipótesis."
+      ],
+      [
+       "**S1, speller con ventana ±k**",
+       "Reglas sensibles al contexto local (c ante e/i).",
+       "**H1**: el efecto aparece en el speller (más épocas, menos exactitud en palabras no vistas en inglés); P2W(S1) se acerca al oráculo."
+      ],
+      [
+       "**P2W oráculo**",
+       "El lector recibe los fonemas verdaderos.",
+       "Control: mide la dificultad fonológica y léxica sin ortografía."
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "**Efecto ortográfico = diferencia entre idiomas de P2W(S0) − la del oráculo**, con su dispersión entre semillas. Para H2 el predictor por palabra es la distancia de edición fonémica entre la pronunciación por regla y la real."
+    },
+    {
+     "type": "paragraph",
+     "text": "Redacción defendible:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "**H2 (principal propuesta):** \"Cuando la decodificación usa correspondencias grafema-fonema sin contexto, acceder a la forma hablada de la palabra cuesta más cuanto más se aleja la pronunciación por regla de la real, y esa distancia crece con la opacidad H(fonema|grafema) de la ortografía.\"",
+       "label": "H2 (principal propuesta)",
+       "body": "\"Cuando la decodificación usa correspondencias grafema-fonema sin contexto, acceder a la forma hablada de la palabra cuesta más cuanto más se aleja la pronunciación por regla de la real, y esa distancia crece con la opacidad H(fonema|grafema) de la ortografía.\"",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**H1:** \"En un modelo que aprende a convertir grafemas en fonemas según la palabra, la dificultad de aprendizaje aumenta con H(fonema|grafema), con la fonología del léxico fija.\"",
+       "label": "H1",
+       "body": "\"En un modelo que aprende a convertir grafemas en fonemas según la palabra, la dificultad de aprendizaje aumenta con H(fonema|grafema), con la fonología del léxico fija.\"",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Predicción para idiomas reales:** es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).",
+       "label": "Predicción para idiomas reales",
+       "body": "es ≤ fr < en en lectura; la diferencia es–fr puede ser chica (OTEANN: 85 % vs 80 % de palabras correctas).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Conclusión permitida:** la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.",
+       "label": "Conclusión permitida",
+       "body": "la estadística del mapeo ortográfico alcanza para producir, en este modelo, diferencias de aprendibilidad en el mismo orden que en niños. **No permitida:** que demuestra un mecanismo de la conciencia fonológica humana (el modelo no tiene tareas metafonológicas), o que la diferencia entre idiomas reales es sólo ortográfica, salvo que se sostenga con ortografías artificiales y no aparezca en las vías aisladas.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "jueces",
+   "title": "0b. Cómo se entrena y se comprueba: los expertos como jueces",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Así funciona hoy, según `components/diagrams.py` (`get_reader_diagram`, `get_tiny_reader_diagram`) y `training/reader_module.py`, y según el usuario (2026-11-23). El plan lo conserva; los cambios de las fases F3–F5 se montan sobre este esquema."
+    },
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      {
+       "n": 1,
+       "text": "**Expertos sensoriales, entrenados primero y después congelados:**",
+       "label": "Expertos sensoriales, entrenados primero y después congelados",
+       "body": "",
+       "resolved": false,
+       "children": [
+        {
+         "type": "list",
+         "ordered": false,
+         "items": [
+          {
+           "n": null,
+           "text": "TinyEyes: imagen de una letra → identidad de la letra (el \"ojo\").",
+           "label": null,
+           "body": "TinyEyes: imagen de una letra → identidad de la letra (el \"ojo\").",
+           "resolved": false,
+           "children": []
+          },
+          {
+           "n": null,
+           "text": "TinyEars-fonemas (**juez 1**): espectrograma mel de un fonema → fonema.",
+           "label": null,
+           "body": "TinyEars-fonemas (**juez 1**): espectrograma mel de un fonema → fonema.",
+           "resolved": false,
+           "children": []
+          },
+          {
+           "n": null,
+           "text": "TinyEars-palabras (**juez 2**): espectrograma mel de una palabra hablada → palabra.",
+           "label": null,
+           "body": "TinyEars-palabras (**juez 2**): espectrograma mel de una palabra hablada → palabra.",
+           "resolved": false,
+           "children": []
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "n": 2,
+       "text": "**Bancos de \"imágenes auditivas\":** el centroide del embedding oculto de cada juez sobre audio real, por fonema (juez 1) y por palabra (juez 2).",
+       "label": "Bancos de \"imágenes auditivas\"",
+       "body": "el centroide del embedding oculto de cada juez sobre audio real, por fonema (juez 1) y por palabra (juez 2).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 3,
+       "text": "**TinySpeller (G2P):** cada letra de la palabra pasa por TinyEyes congelado, y el proyector la lleva al espacio oculto del juez 1: una serie de fonemas imaginados, uno por letra. Pérdida = `w_mse` · MSE contra el centroide del fonema blanco + `w_perceptual` · entropía cruzada del clasificador del juez 1 aplicado al fonema imaginado.",
+       "label": "TinySpeller (G2P)",
+       "body": "cada letra de la palabra pasa por TinyEyes congelado, y el proyector la lleva al espacio oculto del juez 1: una serie de fonemas imaginados, uno por letra. Pérdida = `w_mse` · MSE contra el centroide del fonema blanco + `w_perceptual` · entropía cruzada del clasificador del juez 1 aplicado al fonema imaginado.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 4,
+       "text": "**TinyReader (P2W):** recibe esa serie de fonemas imaginados (del speller congelado) y la integra con una Bi-LSTM en una imagen auditiva de la palabra, en el espacio oculto del juez 2. Pérdida = MSE contra el centroide de la palabra + entropía cruzada del clasificador del juez 2.",
+       "label": "TinyReader (P2W)",
+       "body": "recibe esa serie de fonemas imaginados (del speller congelado) y la integra con una Bi-LSTM en una imagen auditiva de la palabra, en el espacio oculto del juez 2. Pérdida = MSE contra el centroide de la palabra + entropía cruzada del clasificador del juez 2.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 5,
+       "text": "**Comprobación del aprendizaje:** un fonema imaginado está bien si el juez 1 lo reconoce como el fonema correcto; una palabra leída está bien si el juez 2 la reconoce. La lectura se mide por si \"el oído\" reconoce lo que la vista imaginó.",
+       "label": "Comprobación del aprendizaje",
+       "body": "un fonema imaginado está bien si el juez 1 lo reconoce como el fonema correcto; una palabra leída está bien si el juez 2 la reconoce. La lectura se mide por si \"el oído\" reconoce lo que la vista imaginó.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Qué cambia con este plan, dentro del mismo esquema:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "**Blanco del juez 1 en G2P:** el fonema que la letra tiene **en esa palabra** (alineación IPA), no un fonema fijo por letra. El juez 1 tiene que haber aprendido fonemas reales, cortados de palabras (Piper), no nombres de letras.",
+       "label": "Blanco del juez 1 en G2P",
+       "body": "el fonema que la letra tiene **en esa palabra** (alineación IPA), no un fonema fijo por letra. El juez 1 tiene que haber aprendido fonemas reales, cortados de palabras (Piper), no nombres de letras.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Jueces válidos antes de juzgar:** un juez en el azar no puede comprobar nada (hoy TinyEars-palabras está en 2 %). Umbrales de la sección 5, medidos en voces y variaciones que el juez no vio. El cuaderno 02 de la versión anterior entrenaba y evaluaba a los expertos sobre el 100 % de los datos: eso no dice si el juez es confiable.",
+       "label": "Jueces válidos antes de juzgar",
+       "body": "un juez en el azar no puede comprobar nada (hoy TinyEars-palabras está en 2 %). Umbrales de la sección 5, medidos en voces y variaciones que el juez no vio. El cuaderno 02 de la versión anterior entrenaba y evaluaba a los expertos sobre el 100 % de los datos: eso no dice si el juez es confiable.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**El juez 2 conoce todas las palabras** (las 1200), porque el niño ya conoce la palabra hablada; el speller y el lector se entrenan sólo con las de train y se prueban en las retenidas.",
+       "label": "El juez 2 conoce todas las palabras",
+       "body": "(las 1200), porque el niño ya conoce la palabra hablada; el speller y el lector se entrenan sólo con las de train y se prueban en las retenidas.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Juez independiente para evaluar (control nuevo):** el lector se entrena para que el juez 2 lo apruebe, así que medir con ese mismo juez es en parte circular: puede encontrar embeddings que el juez acepta pero que no se parecen a ninguna palabra real. Se evalúa también con: Si el juez de entrenamiento aprueba y el independiente no, el aprendizaje es del juez, no de la palabra.",
+       "label": "Juez independiente para evaluar (control nuevo)",
+       "body": "el lector se entrena para que el juez 2 lo apruebe, así que medir con ese mismo juez es en parte circular: puede encontrar embeddings que el juez acepta pero que no se parecen a ninguna palabra real. Se evalúa también con: Si el juez de entrenamiento aprueba y el independiente no, el aprendizaje es del juez, no de la palabra.",
+       "resolved": false,
+       "children": [
+        {
+         "type": "list",
+         "ordered": false,
+         "items": [
+          {
+           "n": null,
+           "text": "un **segundo juez** del mismo tipo, entrenado con otra semilla y nunca usado en la pérdida;",
+           "label": null,
+           "body": "un **segundo juez** del mismo tipo, entrenado con otra semilla y nunca usado en la pérdida;",
+           "resolved": false,
+           "children": []
+          },
+          {
+           "n": null,
+           "text": "el **centroide más cercano** en el espacio del juez (sin su clasificador).",
+           "label": null,
+           "body": "el **centroide más cercano** en el espacio del juez (sin su clasificador).",
+           "resolved": false,
+           "children": []
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "n": null,
+       "text": "**Oráculo:** en lugar de los fonemas imaginados, el lector recibe los centroides del juez 1 de los fonemas verdaderos. Mismo formato, mismo juez 2.",
+       "label": "Oráculo",
+       "body": "en lugar de los fonemas imaginados, el lector recibe los centroides del juez 1 de los fonemas verdaderos. Mismo formato, mismo juez 2.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "decisiones",
+   "title": "1. Decisiones del usuario (bloquean la fase 1)",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      {
+       "n": 1,
+       "text": "¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.",
+       "label": null,
+       "body": "¿Hipótesis principal H2 (P2W con speller puntual) o H1 (speller con contexto)? Se miden las dos; se pre-registra cuál es la principal.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 2,
+       "text": "¿Unidad visual = letra (la segmentación se aprende) o grafema multiletra (dado)?",
+       "label": null,
+       "body": "¿Unidad visual = letra (la segmentación se aprende) o grafema multiletra (dado)?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 3,
+       "text": "¿Español con voz `es-419` (seseo, [ʝ]) o castellano `es` (θ)? No hay rioplatense con [ʃ].",
+       "label": null,
+       "body": "¿Español con voz `es-419` (seseo, [ʝ]) o castellano `es` (θ)? No hay rioplatense con [ʃ].",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 4,
+       "text": "¿Transcripción fonémica (alófonos β ð ɣ ɾ normalizados) o fonética?",
+       "label": null,
+       "body": "¿Transcripción fonémica (alófonos β ð ɣ ɾ normalizados) o fonética?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 5,
+       "text": "~~¿Fuente de audio?~~ **Decidido (2026-11-23): Piper multivoz para palabras y fonemas**, desde la transcripción IPA normalizada, con los cortes de fonema que da su alineación. Ver `PLAN_DATOS.md` §6.",
+       "label": null,
+       "body": "~~¿Fuente de audio?~~ **Decidido (2026-11-23): Piper multivoz para palabras y fonemas**, desde la transcripción IPA normalizada, con los cortes de fonema que da su alineación. Ver `PLAN_DATOS.md` §6.",
+       "resolved": true,
+       "children": []
+      },
+      {
+       "n": 6,
+       "text": "¿Autorizás instalar `espeak-ng` (apt) o `phonemizer` (pip), y descargar SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict y Wuggy?",
+       "label": null,
+       "body": "¿Autorizás instalar `espeak-ng` (apt) o `phonemizer` (pip), y descargar SUBTLEX-ESP/EsPal, Lexique 3.83, SUBTLEX-US, CMUdict y Wuggy?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 7,
+       "text": "¿Vocabulario equiparado independiente por idioma (N = 300) en lugar de las traducciones de `basico_español`?",
+       "label": null,
+       "body": "¿Vocabulario equiparado independiente por idioma (N = 300) en lugar de las traducciones de `basico_español`?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 8,
+       "text": "¿Cinco semillas con la cadena entera por semilla, o vías aisladas fijas?",
+       "label": null,
+       "body": "¿Cinco semillas con la cadena entera por semilla, o vías aisladas fijas?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 9,
+       "text": "¿Criterio = 0,80 durante 3 épocas, máximo 200? ¿Dificultad por épocas hasta criterio, por exactitud en palabras retenidas y pseudopalabras, o ambas (recomendado, más área bajo la curva)?",
+       "label": null,
+       "body": "¿Criterio = 0,80 durante 3 épocas, máximo 200? ¿Dificultad por épocas hasta criterio, por exactitud en palabras retenidas y pseudopalabras, o ambas (recomendado, más área bajo la curva)?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 10,
+       "text": "¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?",
+       "label": null,
+       "body": "¿Podés alinear a mano 30 palabras por idioma (patrón oro) y escuchar 20 por idioma?",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 11,
+       "text": "¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).",
+       "label": null,
+       "body": "¿Se incluyen ortografías artificiales (F7)? La revisión de literatura las recomienda como prueba principal (Smith, Monaghan & Huettig 2021).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 12,
+       "text": "~~¿Equiparar el vocabulario por número de fonemas y frecuencia, sin el número de letras?~~ **Decidido (2026-11-26): sí.** El número de letras queda como covariable. Igualarlo dejaba afuera los dígrafos del francés y del inglés y sobrerrepresentaba los del español (`FONEMAS.md` §4).",
+       "label": null,
+       "body": "~~¿Equiparar el vocabulario por número de fonemas y frecuencia, sin el número de letras?~~ **Decidido (2026-11-26): sí.** El número de letras queda como covariable. Igualarlo dejaba afuera los dígrafos del francés y del inglés y sobrerrepresentaba los del español (`FONEMAS.md` §4).",
+       "resolved": true,
+       "children": []
+      },
+      {
+       "n": 13,
+       "text": "¿Muestrear el entrenamiento según la frecuencia de las palabras? Hace falta para probar la interacción frecuencia × consistencia que predice el conexionismo (`TESIS.md` §4, P2).",
+       "label": null,
+       "body": "¿Muestrear el entrenamiento según la frecuencia de las palabras? Hace falta para probar la interacción frecuencia × consistencia que predice el conexionismo (`TESIS.md` §4, P2).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 14,
+       "text": "~~¿Qué hacer con las clases de fonema con menos de 20 ejemplos de entrenamiento?~~ **Decidido (2026-11-27):** se completan con palabras del pool fuera del vocabulario, sólo para el juez de fonemas (`FONEMAS.md` §5). Al adaptar `training/` (F3), el juez 1 tiene que leer también `data/audios/<lang>/phonemes_pool/`.",
+       "label": null,
+       "body": "~~¿Qué hacer con las clases de fonema con menos de 20 ejemplos de entrenamiento?~~ **Decidido (2026-11-27):** se completan con palabras del pool fuera del vocabulario, sólo para el juez de fonemas (`FONEMAS.md` §5). Al adaptar `training/` (F3), el juez 1 tiene que leer también `data/audios/<lang>/phonemes_pool/`.",
+       "resolved": true,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "comprobado",
+   "title": "2. Lo que se comprobó en esta PC",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "El comando `espeak-ng` no está; `libespeak-ng.so.1` (1.52.0) sí, con voces es, es-419, fr, en-US. Probado por ctypes: `es-419` perro→pˈero, cielo→sjˈelo; `fr` oiseau→wazˈo; `en-us` through→θɹˈuː.",
+       "label": null,
+       "body": "El comando `espeak-ng` no está; `libespeak-ng.so.1` (1.52.0) sí, con voces es, es-419, fr, en-US. Probado por ctypes: `es-419` perro→pˈero, cielo→sjˈelo; `fr` oiseau→wazˈo; `en-us` through→θɹˈuː.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Eventos de fonema de espeak:** sintetizar \"chancho\" da el instante de cada fonema (tS@48, 'a@108, n@218, tS@336, o@395 ms). Es alineación forzada exacta y gratis sobre su propio audio.",
+       "label": "Eventos de fonema de espeak",
+       "body": "sintetizar \"chancho\" da el instante de cada fonema (tS@48, 'a@108, n@218, tS@336, o@395 ms). Es alineación forzada exacta y gratis sobre su propio audio.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "El fonema aislado con `[[...]]` es frágil (vocal epentética, deletreo).",
+       "label": null,
+       "body": "El fonema aislado con `[[...]]` es frágil (vocal epentética, deletreo).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "torchaudio 2.9 tiene `forced_align` y `MMS_FA`. No están phonemizer, epitran, transformers ni panphon.",
+       "label": null,
+       "body": "torchaudio 2.9 tiene `forced_align` y `MMS_FA`. No están phonemizer, epitran, transformers ni panphon.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Los diccionarios son traducciones (50/49/49 palabras), con expresiones de varias palabras, español sin tildes y homógrafos (\"fils\").",
+       "label": null,
+       "body": "Los diccionarios son traducciones (50/49/49 palabras), con expresiones de varias palabras, español sin tildes y homógrafos (\"fils\").",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "fases",
+   "title": "3. Fases",
+   "blocks": [
+    {
+     "type": "code",
+     "lang": "",
+     "text": "F0 decisiones + instalación ─┬─> F1a pool y frecuencias ─> F1b IPA ─> F1c alineación ─> F1d vocabulario equiparado + partición + pseudopalabras ─> F1e opacidad (pre-registro)\n                             └─> F2-código (audio por idioma, eventos espeak, letras)   (paralelo con F1a–c)\nF1d ─> F2-corrida (síntesis de palabras y pseudopalabras, cortes de fonema, render de letras)\nF2 ─> F3 vías aisladas × idioma × semilla (ears_ph ‖ ears_w ‖ eyes) ─> bancos por idioma ─> control de vías aisladas\nF3 ─┬─> F4 speller (S0 ‖ S1 ‖ barajado) ─> F5 lector (P2W(S0) ‖ P2W(S1) ‖ nulos)\n    ├─> F5-oráculo (paralelo con F4)\n    └─> F7 ortografías artificiales (paralelo con F4/F5)\nF1e + F4 + F5 + oráculo + F7 ─> F6 comparación (idioma × variante × semilla, y por ítem)"
+    },
+    {
+     "type": "paragraph",
+     "text": "**F1. Vocabulario, IPA, alineación y opacidad (CPU).**"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "F1a: unas 10 000 palabras frecuentes por idioma (eran 3000; se subió el 2026-11-26 para que el vocabulario equiparado cubra las clases de fonema), una sola palabra, con tildes, sin homógrafos heterófonos.",
+       "label": null,
+       "body": "F1a: unas 10 000 palabras frecuentes por idioma (eran 3000; se subió el 2026-11-26 para que el vocabulario equiparado cubra las clases de fonema), una sola palabra, con tildes, sin homógrafos heterófonos.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "F1b: espeak-ng con separador `_`; normalización fonémica explícita y versionada (es β→b, ð→d, ɣ→g; fr `nj`→ɲ si Lexique lo confirma; en ɾ→t/d; sin acentos). Inventario `data/fonemas/phonemes_ipa.json`; el `phonemes.json` actual queda como rama de comparación.",
+       "label": null,
+       "body": "F1b: espeak-ng con separador `_`; normalización fonémica explícita y versionada (es β→b, ð→d, ɣ→g; fr `nj`→ɲ si Lexique lo confirma; en ɾ→t/d; sin acentos). Inventario `data/fonemas/phonemes_ipa.json`; el `phonemes.json` actual queda como rama de comparación.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "F1c: alineación letra→{ε, 1, 2 fonemas} por EM propia (`utils/g2p_align.py`, ~150 líneas, con reinicios y semilla). m2m-aligner o Phonetisaurus sólo como referencia de validación. Restringida al inventario del modelo.",
+       "label": null,
+       "body": "F1c: alineación letra→{ε, 1, 2 fonemas} por EM propia (`utils/g2p_align.py`, ~150 líneas, con reinicios y semilla). m2m-aligner o Phonetisaurus sólo como referencia de validación. Restringida al inventario del modelo.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).",
+       "label": null,
+       "body": "F1d: muestreo estratificado (n_letras × n_fonemas × banda Zipf), mismo N por idioma, **partición por palabras**, 50 pseudopalabras por idioma (recombinación onset-rima o Wuggy).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "F1e: opacidad registrada **antes de entrenar**; las predicciones se escriben con el orden medido.",
+       "label": null,
+       "body": "F1e: opacidad registrada **antes de entrenar**; las predicciones se escriben con el orden medido.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "**F2. Audio y letras por idioma.** **Piper** (decidido 2026-11-23, ver `PLAN_DATOS.md` §6) para palabras, pseudopalabras y cortes de fonema:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "Entrada: la transcripción IPA normalizada de F1b como `[[...]]`, igual para todas las voces de un idioma.",
+       "label": null,
+       "body": "Entrada: la transcripción IPA normalizada de F1b como `[[...]]`, igual para todas las voces de un idioma.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Voces: el mismo número por idioma y el mismo reparto de género, filtradas por calidad (ruido, duración); unas 2 retenidas para test de hablante no visto. Descartada `fr_FR-mls`.",
+       "label": null,
+       "body": "Voces: el mismo número por idioma y el mismo reparto de género, filtradas por calidad (ruido, duración); unas 2 retenidas para test de hablante no visto. Descartada `fr_FR-mls`.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Variación dentro de cada voz: `noise_scale`, `noise_w_scale` y `length_scale`, con semilla.",
+       "label": null,
+       "body": "Variación dentro de cada voz: `noise_scale`, `noise_w_scale` y `length_scale`, con semilla.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Cortes de fonema desde la alineación de Piper sobre el audio base (la aumentación va después), agrupando los puntos de código en los fonemas de espeak y sumando el acento a su vocal. Convención: la oclusiva incluye cierre y explosión. Margen de contexto de ±20 ms y duración mínima.",
+       "label": null,
+       "body": "Cortes de fonema desde la alineación de Piper sobre el audio base (la aumentación va después), agrupando los puntos de código en los fonemas de espeak y sumando el acento a su vocal. Convención: la oclusiva incluye cierre y explosión. Margen de contexto de ±20 ms y duración mínima.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "espeak-ng con eventos queda como respaldo y referencia de límites exactos; gTTS como rama de comparación.",
+       "label": null,
+       "body": "espeak-ng con eventos queda como respaldo y referencia de límites exactos; gTTS como rama de comparación.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Revalidar los límites con MFA (pasos de 10 ms) cuando se instale conda.",
+       "label": null,
+       "body": "Revalidar los límites con MFA (pasos de 10 ms) cuando se instale conda.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Rutas `data/audios/<lang>/{words,pseudowords,phonemes}/<id>/`, con ids ASCII y el mapa en `data/lexicon/<lang>/units.json` (arregla el bug 8). Unidad visual = letra del idioma, con diacríticos; imágenes de Google Fonts partidas por familia (ver `PLAN_DATOS.md` §1)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**F3. Vías aisladas por idioma y semilla.** TinyEars-fonemas (cortes, con clase silencio para ε), TinyEars-palabras (todas las palabras: el niño conoce la palabra hablada) y TinyEyes. Bancos por idioma con M = 20 muestras al azar de palabras de train, guardados como artefacto de la corrida."
+    },
+    {
+     "type": "paragraph",
+     "text": "**F4. Speller.** Nuevo `WordSpellerDataset`: cada ítem es una palabra con una imagen por letra y el fonema alineado por posición; las palabras de test usan imágenes del split de test de TinyEyes. `models/tiny_speller.py` con `context: none | window | bilstm`. BiLSTM sólo como cota superior: puede memorizar la palabra y hacer el trabajo del lector. Métricas: exactitud por token, en letras ambiguas, palabra entera, κ, y techo de Bayes en el meta."
+    },
+    {
+     "type": "paragraph",
+     "text": "**F5. Lector.** P2W(S0), P2W(S1), oráculo (mismo formato y largo de entrada) y nulos. `evaluate_and_save` evalúa en test y pseudopalabras (arregla los bugs 2 y 3). Pseudopalabras: rango del audio correcto entre 20 distractores del mismo largo (azar 1/21)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**F6. Comparación.** Tabla idioma × variante × semilla, con media e IC entre semillas, el azar y el techo de Bayes al lado, y H(P|G) y H(G|P). Sin p-valores entre 3 idiomas: la evidencia dosis–respuesta sale del análisis por ítem (modelo mixto, palabra y semilla aleatorias) y de F7."
+    },
+    {
+     "type": "paragraph",
+     "text": "**F7. Ortografías artificiales (recomendada).** Fonología y audio del español fijos; grafías artificiales con H(P|G) de 0; 0,5; 1,0 y 1,5 bits, más un control barajado. Separa la ortografía de la voz, el léxico y la estructura silábica."
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "opacidad",
+   "title": "4. Opacidad (`t_opacity`)",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).",
+       "label": null,
+       "body": "Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).",
+       "label": null,
+       "body": "Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.",
+       "label": null,
+       "body": "Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).",
+       "label": null,
+       "body": "H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.",
+       "label": null,
+       "body": "Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.",
+       "label": null,
+       "body": "Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.",
+       "label": null,
+       "body": "Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "controles",
+   "title": "5. Controles y criterios de aceptación",
+   "blocks": [
+    {
+     "type": "table",
+     "header": [
+      "Control",
+      "Criterio"
+     ],
+     "rows": [
+      [
+       "Transcripción",
+       "Error por fonema ≤ 5 % contra un léxico de referencia; 0 símbolos fuera del inventario; escucha de 20 palabras por idioma. **Desvío registrado (2026-11-23):** se validó contra WikiPron (los tres idiomas con la misma fuente) en lugar de CMUdict y Lexique; queda pendiente cruzar con esos dos"
+      ],
+      [
+       "Alineación",
+       "La EM se ajusta sobre todo el pool, incluidas las palabras de test: son etiquetas del speller, no entradas del modelo; la lectura por regla y las pseudopalabras usan sólo train. Acuerdo ≥ 95 % por letra con 30 palabras alineadas a mano por idioma; sd de H entre reinicios < 0,02 bits; ≤ 2 % sin alineación"
+      ],
+      [
+       "Vocabulario",
+       "Mismo N; SMD < 0,1 entre idiomas en n_letras, n_fonemas y Zipf; ninguna forma compartida entre train y test"
+      ],
+      [
+       "Audio",
+       "Eventos de fonema = fonemas IPA en el 100 % de las palabras; ≥ 20 tokens de train por clase fonémica"
+      ],
+      [
+       "TinyEyes",
+       "Test ≥ 98 % por idioma; ≥ 90 % con una fuente no vista"
+      ],
+      [
+       "TinyEars-fonemas",
+       "κ en test ≥ 0,8 por idioma; calidad del banco reportada"
+      ],
+      [
+       "TinyEars-palabras",
+       "Test ≥ 90 % por idioma (hoy está en azar)"
+      ],
+      [
+       "Speller S0",
+       "Test dentro de ±0,05 del techo de Bayes; si lo supera, hay fuga"
+      ],
+      [
+       "Nulos",
+       "Speller barajado ≈ max p(fonema); speller transparentizado (en con el fonema más frecuente por letra) como manipulación causal; lector al azar ≈ 1/N; lector con orden barajado por debajo del normal"
+      ],
+      [
+       "Oráculo",
+       "Si ya ordena los idiomas como P2W(S0), el efecto no es ortográfico"
+      ],
+      [
+       "Opacidad",
+       "Registrada antes de entrenar; si no da es < fr < en con IC sin solapamiento, se avisa antes de seguir"
+      ],
+      [
+       "Réplica",
+       "≥ 5 semillas por idioma y variante; cadena entera por semilla"
+      ],
+      [
+       "Criterio",
+       "0,80 en val durante 3 épocas, máximo 200, sin early stopping; censura declarada (mediana y fracción censurada); umbral absoluto, igual en los tres idiomas; más área bajo la curva"
+      ],
+      [
+       "Hiperparámetros",
+       "Los mismos en los tres idiomas"
+      ]
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "plan_ipa",
+   "file": "PLAN_IPA.md",
+   "key": "riesgos",
+   "title": "6. Riesgos",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      {
+       "n": 1,
+       "text": "Vocabulario chico: con 50 palabras H está sesgada y el test tiene 10 palabras.",
+       "label": null,
+       "body": "Vocabulario chico: con 50 palabras H está sesgada y el test tiene 10 palabras.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 2,
+       "text": "Circularidad de espeak: la opacidad medida es la de sus reglas. Cruce con léxicos de referencia.",
+       "label": null,
+       "body": "Circularidad de espeak: la opacidad medida es la de sus reglas. Cruce con léxicos de referencia.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 3,
+       "text": "Dialecto y normalización cambian H; dejar alófonos sube la del español de forma espuria.",
+       "label": null,
+       "body": "Dialecto y normalización cambian H; dejar alófonos sube la del español de forma espuria.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 4,
+       "text": "El español también tiene ambigüedad por letra (c, g, h, qu/gu, y, r/rr): S0 no llega a 100 % ni en español.",
+       "label": null,
+       "body": "El español también tiene ambigüedad por letra (c, g, h, qu/gu, y, r/rr): S0 no llega a 100 % ni en español.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 5,
+       "text": "Clases raras (ε, k+s) dan bancos ruidosos.",
+       "label": null,
+       "body": "Clases raras (ε, k+s) dan bancos ruidosos.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 6,
+       "text": "Cortes de oclusivas de 50–60 ms: hace falta duración mínima o padding.",
+       "label": null,
+       "body": "Cortes de oclusivas de 50–60 ms: hace falta duración mínima o padding.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 7,
+       "text": "Inventarios distintos (es ~24–28, fr ~35, en ~40): usar κ y mostrar el azar.",
+       "label": null,
+       "body": "Inventarios distintos (es ~24–28, fr ~35, en ~40): usar κ y mostrar el azar.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 8,
+       "text": "Sólo tres idiomas: no hay inferencia entre idiomas sin F7 y el análisis por ítem.",
+       "label": null,
+       "body": "Sólo tres idiomas: no hay inferencia entre idiomas sin F7 y el análisis por ítem.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 9,
+       "text": "La diferencia es–fr puede no separarse del ruido entre semillas.",
+       "label": null,
+       "body": "La diferencia es–fr puede no separarse del ruido entre semillas.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 10,
+       "text": "Cómputo: ~165 corridas (3 idiomas × 5 semillas × variantes) en la RTX 3080. Estimar con una corrida piloto.",
+       "label": null,
+       "body": "Cómputo: ~165 corridas (3 idiomas × 5 semillas × variantes) en la RTX 3080. Estimar con una corrida piloto.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  }
+ ]
+}

@@ -1,0 +1,729 @@
+[
+ {
+  "id": "rules",
+  "node_id": "t_rules",
+  "label": "Reglas por letra",
+  "group": "datos",
+  "route": "/datos/reglas",
+  "kind": "view",
+  "long": false,
+  "queue": null,
+  "depends_on": [],
+  "nodes": [
+   "d_rules",
+   "t_opacity",
+   "d_opacity"
+  ],
+  "params": [],
+  "model_type": null,
+  "primary_metric": null,
+  "metric_scale": 1.0,
+  "description": "El sonido que cada letra tiene por regla (el trozo más frecuente en las 800 palabras de train) y, por palabra, la lectura por regla contra la pronunciación real: la distancia de reparación que TinyReader tiene que resolver.",
+  "implemented": true,
+  "constraints": [],
+  "runner": null,
+  "command": "scripts/build_letter_rules.py",
+  "outputs": "data/lexicon/<lang>/letter_rules.json",
+  "node_label": "Reglas por letra, distancia de reparación y techo de recuperabilidad",
+  "receives": [
+   {
+    "id": "d_ipa",
+    "label": "Pool transcripto (data/lexicon/<lang>/pool.tsv)"
+   },
+   {
+    "id": "d_vocab",
+    "label": "Vocabulario (data/lexicon/<lang>/vocab.tsv) y pseudopalabras"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_rules",
+    "label": "data/lexicon/<lang>/letter_rules.json"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "scripts/build_letter_rules.py: EM sin val ni test; regla = trozo más frecuente en las 800 palabras de train; letras sin datos → letra base o pool. Mudas: es h; fr e, n, h, î; en h, g. Dos fonemas: x (y q en inglés). Exactas por regla: es 64,5 %, fr 7,8 %, en 4,2 % de las palabras; distancia de reparación media 0,49 / 2,34 / 2,83; techo de recuperabilidad 1,00 / 0,98 / 0,99. Reglas en el límite del umbral: fr n, en e (p de silencio 0,49)."
+  },
+  "related_controls": [
+   {
+    "node_id": "t_opacity",
+    "label": "Validado",
+    "key": "validado",
+    "color": "#1f8a70",
+    "help": "Los controles del paso corrieron y pasaron.",
+    "status_raw": "validado",
+    "detail": "Prerregistrada antes de entrenar (PREREGISTRO.md, commit f01568c del 2026-11-26). H(P|G) por tipo: es 0,30, fr 1,12, en 1,47 bits, IC sin solapamiento. Mide H(fonema | letra), no por grafema: infla la del francés en secuencias consistentes como «eau»."
+   }
+  ]
+ },
+ {
+  "id": "audio",
+  "node_id": "p_mswc_fetch",
+  "label": "Audio: Piper y MSWC",
+  "group": "datos",
+  "route": "/datos/audio",
+  "kind": "view",
+  "long": false,
+  "queue": null,
+  "depends_on": [],
+  "nodes": [
+   "in_mswc",
+   "d_mswc_w",
+   "p_mswc_align",
+   "d_mswc_ph",
+   "p_equate",
+   "d_equate",
+   "t_voices",
+   "d_voices",
+   "p_piper_words",
+   "d_audio_piper_w",
+   "p_piper_phon",
+   "d_audio_piper_ph"
+  ],
+  "params": [],
+  "model_type": null,
+  "primary_metric": null,
+  "metric_scale": 1.0,
+  "description": "Palabras y fonemas hablados con que se entrenan los jueces: Piper (4 voces por idioma, 2 de test) y clips de MSWC (miles de hablantes, con rol train/val/test por hablante). Los fonemas de MSWC son cortes por alineación forzada.",
+  "implemented": true,
+  "constraints": [],
+  "runner": null,
+  "command": "scripts/generate_audio_piper.py · scripts/fetch_mswc.py · scripts/align_mswc_phonemes.py",
+  "outputs": "data/audios/<lang>/<tipo>/index.tsv",
+  "node_label": "Clips de MSWC de las palabras del vocabulario, con rol de hablante por hash",
+  "receives": [
+   {
+    "id": "in_mswc",
+    "label": "Multilingual Spoken Words Corpus (CC BY 4.0)"
+   },
+   {
+    "id": "d_vocab",
+    "label": "Vocabulario (data/lexicon/<lang>/vocab.tsv) y pseudopalabras"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_mswc_w",
+    "label": "data/audios/<lang>/mswc_words"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "scripts/fetch_mswc.py. Hablantes train/val/test disjuntos (verificado). es 158 721, fr 235 488, en 602 528 clips. Al índice del inglés le falta la procedencia de la primera corrida (70 % de las filas; auditoría 2026-12-04)."
+  },
+  "related_controls": [
+   {
+    "node_id": "p_mswc_align",
+    "label": "Control parcial",
+    "key": "parcial",
+    "color": "#c98a12",
+    "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+    "status_raw": "parcial",
+    "detail": "scripts/align_mswc_phonemes.py. Pasan el filtro es 45 %, fr 36 %, en 40 % de los clips. Falta escuchar una muestra de las clases que caen (sil, ɛ̃, f) y validar el umbral."
+   },
+   {
+    "node_id": "p_equate",
+    "label": "Control parcial",
+    "key": "parcial",
+    "color": "#c98a12",
+    "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+    "status_raw": "parcial",
+    "detail": "training/piper_dataset.equate_mswc. Desde 2026-12-04 iguala también val y test y el total de cortes de fonema (configs/judges/*_eq3*.json). Las corridas anteriores sólo igualaban los clips de train."
+   },
+   {
+    "node_id": "t_voices",
+    "label": "Control parcial",
+    "key": "parcial",
+    "color": "#c98a12",
+    "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+    "status_raw": "parcial",
+    "detail": "4 voces por idioma (2 F + 2 M; 1 F + 1 M de test). Test del inglés desde 2026-12-03: hfc_female y hfc_male (scripts/swap_en_test_voices.py). En fr y en las 2 de train son hablantes de un mismo modelo multihablante; en es, de modelos distintos."
+   },
+   {
+    "node_id": "p_piper_words",
+    "label": "Control parcial",
+    "key": "parcial",
+    "color": "#c98a12",
+    "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+    "status_raw": "parcial",
+    "detail": "Corrida completa 2026-11-26: 24 000 palabras y 1000 pseudopalabras por idioma, 0 errores. Falta la escucha."
+   },
+   {
+    "node_id": "p_piper_phon",
+    "label": "Control parcial",
+    "key": "parcial",
+    "color": "#c98a12",
+    "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+    "status_raw": "parcial",
+    "detail": "Límites contra wav2vec2: error mediano es 16, fr 21, en 19 ms (piso del alineador 27 ms). Falta MFA y la escucha."
+   }
+  ]
+ },
+ {
+  "id": "letters",
+  "node_id": "p_render",
+  "label": "Letras sueltas",
+  "group": "datos",
+  "route": "/datos/letras",
+  "kind": "view",
+  "long": false,
+  "queue": null,
+  "depends_on": [],
+  "nodes": [
+   "in_fonts",
+   "d_img"
+  ],
+  "params": [],
+  "model_type": null,
+  "primary_metric": null,
+  "metric_scale": 1.0,
+  "description": "Imágenes de letras sueltas en minúscula, con 12 diseños de fuente: 8 de train, 2 de val y 2 de test, nunca vistos.",
+  "implemented": true,
+  "constraints": [],
+  "runner": null,
+  "command": "scripts/render_letters.py",
+  "outputs": "data/visual/letters/index.tsv + manifest.json",
+  "node_label": "Letras sueltas en minúscula, 12 diseños de fuente (train 8, val 2, test 2)",
+  "receives": [
+   {
+    "id": "in_fonts",
+    "label": "Fuentes tipográficas del sistema, agrupadas por diseño"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_img",
+    "label": "data/visual/letters/<split>/<grupo>/"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "scripts/render_letters.py: 44 letras, test = noto_sans + noto_serif, val = dejavu_serif + roboto (experiments/letters/manifest.json). Los clones métricos van al mismo grupo. Revisado a ojo en una grilla."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "train_ears_phonemes",
+  "node_id": "t_ears_ph",
+  "label": "TinyEars-Fonemas · juez de fonemas",
+  "group": "via-auditiva",
+  "route": "/entrenamiento/juez-fonemas",
+  "kind": "train",
+  "long": true,
+  "queue": "gpu",
+  "depends_on": [],
+  "nodes": [
+   "d_ears_ph"
+  ],
+  "params": [
+   {
+    "key": "config",
+    "label": "Configuración",
+    "type": "choice",
+    "default": "phonemes_eq3",
+    "min": null,
+    "max": null,
+    "step": null,
+    "choices": [
+     "phonemes_eq3",
+     "phonemes_eq3_aug",
+     "phonemes_mswc_eq",
+     "phonemes_piper"
+    ],
+    "help": "configs/judges/*.json con judge = phonemes. El lanzador no pisa una corrida existente.",
+    "source": "configs/judges/*.json (versionadas)",
+    "config_path": "config",
+    "section": "experimento",
+    "scale": "linear",
+    "unit": ""
+   }
+  ],
+  "model_type": "judge_phonemes",
+  "primary_metric": "kappa",
+  "metric_scale": 1.0,
+  "description": "Espectrograma mel de un fonema → fonema. Juez congelado del paso 1: representa lo que el niño ya sabe de oído. Se evalúa una vez en test, con voces de Piper y hablantes de MSWC que nunca escuchó.",
+  "implemented": true,
+  "constraints": [],
+  "runner": "judge",
+  "command": "scripts/run_judge.py <config> --langs <lang> --seeds <semilla>",
+  "outputs": "runs/judges/<config>/<lang>/s<semilla>/ (copia en experiments/judges/…)",
+  "node_label": "Paso 1 · TinyEars-Fonemas: juez de fonemas (CNN + Transformer sobre mel)",
+  "receives": [
+   {
+    "id": "d_audio_piper_ph",
+    "label": "data/audios/<lang>/phonemes (+ phonemes_pool)"
+   },
+   {
+    "id": "d_mswc_ph",
+    "label": "data/audios/<lang>/mswc_phonemes (cortes con start_ms/end_ms)"
+   },
+   {
+    "id": "d_equate",
+    "label": "Partición igualada (se recalcula al entrenar, semilla fija)"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_ears_ph",
+    "label": "runs/judges/<cfg>/<lang>/s<seed>/ (checkpoint, test_report.json)"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "phonemes_eq3, EXP-002 (igualado en todos los roles y en cortes): κ es 0,615, fr 0,631, en 0,460; exactitud balanceada 45 / 48 / 42 %; centroides bien clasificados 92 / 83 / 93 %. El aumento de tono y ruido no mejora (descartado). Ningún juez pasa κ ≥ 0,8 (corridas/EXP-002/experiments/judges/, docs/pasos/02_jueces.md)."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "train_ears_words",
+  "node_id": "t_ears_w",
+  "label": "TinyEars-Palabras · juez de palabras",
+  "group": "via-auditiva",
+  "route": "/entrenamiento/juez-palabras",
+  "kind": "train",
+  "long": true,
+  "queue": "gpu",
+  "depends_on": [],
+  "nodes": [
+   "d_ears_w"
+  ],
+  "params": [
+   {
+    "key": "config",
+    "label": "Configuración",
+    "type": "choice",
+    "default": "words_eq3",
+    "min": null,
+    "max": null,
+    "step": null,
+    "choices": [
+     "words_eq3",
+     "words_eq3_aug",
+     "words_mswc_eq"
+    ],
+    "help": "configs/judges/*.json con judge = words. El lanzador no pisa una corrida existente.",
+    "source": "configs/judges/*.json (versionadas)",
+    "config_path": "config",
+    "section": "experimento",
+    "scale": "linear",
+    "unit": ""
+   }
+  ],
+  "model_type": "judge_words",
+  "primary_metric": "accuracy",
+  "metric_scale": 1.0,
+  "description": "Espectrograma mel de una palabra hablada → una de las 1200 palabras del vocabulario. Juez congelado del paso 1: conoce de oído también las 200 palabras de test que TinyReader nunca leyó.",
+  "implemented": true,
+  "constraints": [],
+  "runner": "judge",
+  "command": "scripts/run_judge.py <config> --langs <lang> --seeds <semilla>",
+  "outputs": "runs/judges/<config>/<lang>/s<semilla>/ (copia en experiments/judges/…)",
+  "node_label": "Paso 1 · TinyEars-Palabras: juez de palabras (1200 clases)",
+  "receives": [
+   {
+    "id": "d_mswc_w",
+    "label": "data/audios/<lang>/mswc_words"
+   },
+   {
+    "id": "d_audio_piper_w",
+    "label": "data/audios/<lang>/words"
+   },
+   {
+    "id": "d_equate",
+    "label": "Partición igualada (se recalcula al entrenar, semilla fija)"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_ears_w",
+    "label": "runs/judges/<cfg>/<lang>/s<seed>/"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "words_eq3, EXP-002 semilla 0 (igualado en train, val y test; la semilla 1 es el juez independiente): κ es 0,692, fr 0,772, en 0,766; hablantes nuevos de MSWC 81,2 / 85,8 / 81,8 %; voces de Piper de test 57 / 69 / 72 %; centroides bien clasificados > 99 %. El aumento no mejora (descartado). Ninguno pasa el 90 %. Falta la exactitud sobre las 200 palabras de test de TinyReader."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "gate",
+  "node_id": "t_gate",
+  "label": "Compuerta de los jueces",
+  "group": "via-auditiva",
+  "route": "/entrenamiento/compuerta",
+  "kind": "view",
+  "long": false,
+  "queue": null,
+  "depends_on": [
+   "train_ears_phonemes",
+   "train_ears_words"
+  ],
+  "nodes": [],
+  "params": [],
+  "model_type": null,
+  "primary_metric": null,
+  "metric_scale": 1.0,
+  "description": "Ningún paso siguiente debería usar un juez que no pasó su compuerta (judge_gate.json). La app no decide umbrales: lee el veredicto que escribe training/judge_gate.py y, si se usa un juez sin pasarla, lo deja en la procedencia.",
+  "implemented": true,
+  "constraints": [],
+  "runner": null,
+  "command": "",
+  "outputs": "judge_gate.json junto a cada juez",
+  "node_label": "Compuerta de los jueces (centroides + oráculo parejo): no se sigue al paso 2 sin pasarla",
+  "receives": [
+   {
+    "id": "d_ears_ph",
+    "label": "runs/judges/<cfg>/<lang>/s<seed>/ (checkpoint, test_report.json)"
+   },
+   {
+    "id": "d_ears_w",
+    "label": "runs/judges/<cfg>/<lang>/s<seed>/"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "t_centroids",
+    "label": "Imágenes auditivas de referencia: centroides de train de cada juez"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "Redefinida el 2026-12-04: (1) centroides, el juez reconoce ≥ 80 % (fonemas) / ≥ 95 % (palabras) de sus centroides: pasan los seis jueces eq3; (2) funcional, oráculo de TinyReader ≥ 85 % por idioma y ≤ 5 puntos entre idiomas (scripts/check_oracle_gate.py). La exactitud sobre audio queda como dato descriptivo. Umbrales de centroides fijados después de ver los jueces."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "centroids",
+  "node_id": "t_centroids",
+  "label": "Imágenes auditivas de referencia (centroides)",
+  "group": "via-auditiva",
+  "route": "/entrenamiento/centroides",
+  "kind": "train",
+  "long": true,
+  "queue": "gpu",
+  "depends_on": [
+   "train_ears_phonemes",
+   "train_ears_words"
+  ],
+  "nodes": [
+   "d_banks"
+  ],
+  "params": [
+   {
+    "key": "config",
+    "label": "Juez",
+    "type": "choice",
+    "default": "phonemes_eq3",
+    "min": null,
+    "max": null,
+    "step": null,
+    "choices": [
+     "phonemes_eq3",
+     "phonemes_eq3_aug",
+     "phonemes_mswc_eq",
+     "phonemes_piper",
+     "words_eq3",
+     "words_eq3_aug",
+     "words_mswc_eq"
+    ],
+    "help": "Configuración del juez cuya carpeta runs/judges/<config>/<lang>/s<semilla> ya tiene best_model.ckpt.",
+    "source": "configs/judges/*.json (versionadas)",
+    "config_path": "config",
+    "section": "experimento",
+    "scale": "linear",
+    "unit": ""
+   }
+  ],
+  "model_type": "centroids",
+  "primary_metric": "nearest_centroid_test_accuracy",
+  "metric_scale": 1.0,
+  "description": "La imagen auditiva de cada clase: el centroide de sus ejemplos de train en la última capa del juez. Son el blanco de TinyEyes (fonemas) y de TinyReader (palabras).",
+  "implemented": true,
+  "constraints": [],
+  "runner": "centroids",
+  "command": "scripts/build_centroids.py runs/judges/<config>/<lang>/s<semilla>",
+  "outputs": "centroids.pt y centroids.json junto al juez",
+  "node_label": "Imágenes auditivas de referencia: centroides de train de cada juez",
+  "receives": [
+   {
+    "id": "t_gate",
+    "label": "Compuerta de los jueces (centroides + oráculo parejo): no se sigue al paso 2 sin pasarla"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_banks",
+    "label": "centroids.pt / centroids.json junto a cada juez"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "scripts/build_centroids.py: entrada del clasificador con la normalización del juez, por idioma. Controles: centroide bien clasificado (EXP-002: fonemas 92 / 83 / 93 %, palabras 99,7 / 99,8 / 99,5 % es/fr/en), separación y centroide más cercano en test. El juez de palabras de semilla 1 evalúa sin circularidad (scripts/eval_independent_judge.py)."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "train_eyes",
+  "node_id": "t_eyes",
+  "label": "TinyEyes · imagen de una letra → sonido imaginado por regla",
+  "group": "via-visual",
+  "route": "/entrenamiento/ojo",
+  "kind": "train",
+  "long": true,
+  "queue": "gpu",
+  "depends_on": [
+   "centroids"
+  ],
+  "nodes": [
+   "d_eyes",
+   "d_img",
+   "d_rules"
+  ],
+  "params": [
+   {
+    "key": "config",
+    "label": "Configuración",
+    "type": "choice",
+    "default": "rule",
+    "min": null,
+    "max": null,
+    "step": null,
+    "choices": [
+     "rule"
+    ],
+    "help": "configs/eyes/*.json. phoneme_judge dice qué juez (y qué centroides) usa.",
+    "source": "configs/eyes/*.json (versionadas)",
+    "config_path": "config",
+    "section": "experimento",
+    "scale": "linear",
+    "unit": ""
+   }
+  ],
+  "model_type": "eyes",
+  "primary_metric": "letter_accuracy",
+  "metric_scale": 1.0,
+  "description": "Recibe la imagen de una letra suelta y produce, en el espacio del juez de fonemas, el sonido que la letra tiene por regla (una letra muda por regla da silencio; «x» da dos sonidos). Acierta si el juez congelado reconoce cada fonema y la cantidad.",
+  "implemented": true,
+  "constraints": [],
+  "runner": "eyes",
+  "command": "scripts/run_step.py eyes <config> --langs <lang> --seeds <semilla>",
+  "outputs": "runs/eyes/<config>/<lang>/s<semilla>/ (checkpoint, imagined.pt, test_report.json)",
+  "node_label": "Paso 2 · TinyEyes: imagen de una letra → sonido imaginado por regla",
+  "receives": [
+   {
+    "id": "d_img",
+    "label": "data/visual/letters/<split>/<grupo>/"
+   },
+   {
+    "id": "d_rules",
+    "label": "data/lexicon/<lang>/letter_rules.json"
+   },
+   {
+    "id": "d_banks",
+    "label": "centroids.pt / centroids.json junto a cada juez"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_eyes",
+    "label": "runs/eyes/<cfg>/<lang>/s<seed>/ (checkpoint, imagined.pt)"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "training/step2_eyes.py. EXP-002 (semilla 0, 30 épocas, jueces que pasan la compuerta): 99,9 / 99,8 / 99,5 % de las letras bien en fuentes nunca vistas (es/fr/en; corridas/EXP-002/experiments/eyes/). Se espera ~100 % en los tres idiomas porque el blanco por regla no es ambiguo; si no, el orden entre idiomas se contamina desde acá."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "train_reader",
+  "node_id": "t_reader",
+  "label": "TinyReader · serie de sonidos imaginados → palabra",
+  "group": "lectura",
+  "route": "/entrenamiento/lector",
+  "kind": "train",
+  "long": true,
+  "queue": "gpu",
+  "depends_on": [
+   "train_eyes",
+   "centroids"
+  ],
+  "nodes": [
+   "d_reader"
+  ],
+  "params": [
+   {
+    "key": "configs",
+    "label": "Condiciones",
+    "type": "multichoice",
+    "default": [
+     "lectura"
+    ],
+    "min": null,
+    "max": null,
+    "step": null,
+    "choices": [
+     "lectura",
+     "lectura_azar",
+     "lectura_barajado",
+     "lectura_proto",
+     "lectura_sin_entrenar",
+     "oraculo",
+     "oraculo_azar",
+     "oraculo_barajado",
+     "oraculo_proto",
+     "oraculo_sin_entrenar",
+     "regla"
+    ],
+    "help": "Una corrida por condición × idioma × semilla. input = lectura | regla | oraculo; target = juez | azar.",
+    "source": "configs/reader/*.json (versionadas)",
+    "config_path": "configs",
+    "section": "experimento",
+    "scale": "linear",
+    "unit": ""
+   }
+  ],
+  "model_type": "reader",
+  "primary_metric": "judge_acc",
+  "metric_scale": 1.0,
+  "description": "Lee la serie de sonidos imaginados de las letras de una palabra escrita y devuelve una sola imagen auditiva, la de la palabra, en el espacio del juez de palabras. La medida central es la lectura de las 200 palabras de test, que nunca leyó.",
+  "implemented": true,
+  "constraints": [],
+  "runner": "reader",
+  "command": "scripts/run_step.py reader <config…> --langs <lang> --seeds <semilla>",
+  "outputs": "runs/reader/<config>/<lang>/s<semilla>/test_report.json (por palabra)",
+  "node_label": "Paso 3 · TinyReader: serie de sonidos imaginados → palabra imaginada",
+  "receives": [
+   {
+    "id": "d_eyes",
+    "label": "runs/eyes/<cfg>/<lang>/s<seed>/ (checkpoint, imagined.pt)"
+   },
+   {
+    "id": "d_rules",
+    "label": "data/lexicon/<lang>/letter_rules.json"
+   },
+   {
+    "id": "d_banks",
+    "label": "centroids.pt / centroids.json junto a cada juez"
+   },
+   {
+    "id": "d_vocab",
+    "label": "Vocabulario (data/lexicon/<lang>/vocab.tsv) y pseudopalabras"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_reader",
+    "label": "runs/reader/<cfg>/<lang>/s<seed>/ (test_report.json con resultado por palabra)"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "EXP-002 (corrida del experimento completo, 5 semillas, 150 épocas; reproduce número por número EXP-002 y las corridas exploratorias del 2026-12-04): judge_acc en test es/fr/en, oráculo 95,2 / 95,9 / 95,3 %; regla 94,7 / 85,4 / 80,2 %; lectura 95,0 / 87,3 / 81,5 %; blancos al azar ≤ 1,1 %. Compuerta funcional del oráculo pasada. Juez independiente: el efecto se mantiene (reader/independent_judge). Nulos: sin entrenar ≈ 0,5 %; con orden barajado el oráculo baja a 42–49 % y los modelos entrenados en orden caen a 8–15 % si se baraja la serie (techo por anagramas 100 %): TinyReader une en orden (reader/order_probe). Rutas relativas a corridas/EXP-002/experiments/."
+  },
+  "related_controls": []
+ },
+ {
+  "id": "transparency",
+  "node_id": "t_transp",
+  "label": "Comparación entre idiomas",
+  "group": "resultados",
+  "route": "/resultados",
+  "kind": "view",
+  "long": false,
+  "queue": null,
+  "depends_on": [],
+  "nodes": [
+   "d_transp",
+   "t_opacity",
+   "d_opacity"
+  ],
+  "params": [],
+  "model_type": null,
+  "primary_metric": null,
+  "metric_scale": 1.0,
+  "description": "Media y dispersión entre semillas por idioma y condición, al lado de la opacidad medida. Sin p-valores. El efecto ortográfico (lectura − oráculo entre idiomas) está planificado.",
+  "implemented": false,
+  "constraints": [],
+  "runner": null,
+  "command": "",
+  "outputs": "",
+  "node_label": "Efecto ortográfico: (lectura − oráculo) entre idiomas, por semilla y por palabra",
+  "receives": [
+   {
+    "id": "d_reader",
+    "label": "runs/reader/<cfg>/<lang>/s<seed>/ (test_report.json con resultado por palabra)"
+   },
+   {
+    "id": "d_opacity",
+    "label": "experiments/opacity/opacity.json"
+   },
+   {
+    "id": "d_rules",
+    "label": "data/lexicon/<lang>/letter_rules.json"
+   }
+  ],
+  "delivers": [
+   {
+    "id": "d_transp",
+    "label": "experiments/transparency/"
+   }
+  ],
+  "control": {
+   "key": "parcial",
+   "label": "Control parcial",
+   "color": "#c98a12",
+   "help": "Hay alguna comprobación, pero faltan controles del pipeline.",
+   "status_raw": "parcial",
+   "detail": "scripts/analyze_transparency.py (corridas/EXP-002/experiments/transparency/summary.json): lectura − oráculo es −0,2 [−1,6; 1,3], fr −8,6 [−10,7; −6,6], en −13,8 [−16,4; −11,3] puntos (IC por bootstrap jerárquico); en − fr −5,2 [−8,6; −1,8]. La diferencia está en la asíntota, no en la velocidad. Modelo por palabra (GLM binomial robusto por palabra): fr × lectura −1,28 [−1,87; −0,69], en × lectura −1,62 [−2,17; −1,07] (logit); la distancia de reparación no agrega; el acierto del juez en la palabra sí (+0,81). Variante descartada: TinyEyes con letras vecinas (tamaño de grano) no mejoró la lectura; se retiró (commit cc4b8ae). El mixto bayesiano está mal escalado (casi separación). Con un juez de palabras independiente (semilla 1, mapa lineal ajustado sólo con train): lectura − oráculo −0,9 / −7,9 / −19,5 puntos."
+  },
+  "related_controls": [
+   {
+    "node_id": "t_opacity",
+    "label": "Validado",
+    "key": "validado",
+    "color": "#1f8a70",
+    "help": "Los controles del paso corrieron y pasaron.",
+    "status_raw": "validado",
+    "detail": "Prerregistrada antes de entrenar (PREREGISTRO.md, commit f01568c del 2026-11-26). H(P|G) por tipo: es 0,30, fr 1,12, en 1,47 bits, IC sin solapamiento. Mide H(fonema | letra), no por grafema: infla la del francés en secuencias consistentes como «eau»."
+   }
+  ]
+ }
+]

@@ -1,0 +1,444 @@
+{
+ "resumen": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "resumen",
+  "title": "Resumen",
+  "blocks": [
+   {
+    "type": "table",
+    "header": [
+     "Qué hace falta",
+     "Principal",
+     "Respaldo",
+     "Validación externa"
+    ],
+    "rows": [
+     [
+      "Imágenes de letras (TinyEyes)",
+      "Google Fonts: cientos de familias OFL, incluidas ~200 manuscritas con acentos, **partidas por familia**",
+      "Las fuentes del sistema actuales",
+      "Manuscrito real sólo en test: UJI Pen v2 (es), EMNIST ByClass (letras base), T-H-E (ç é ü…)"
+     ],
+     [
+      "Palabras habladas (TinyEars-palabras)",
+      "**Piper** (VITS) con el mismo número de voces por idioma, desde la transcripción IPA normalizada",
+      "espeak-ng con variantes de voz",
+      "MSWC (palabras recortadas de Common Voice, miles de hablantes)"
+     ],
+     [
+      "Fonemas con límites (TinyEars-fonemas, banco)",
+      "Cortes de las palabras de Piper con sus alineaciones por fonema",
+      "Eventos de fonema de espeak-ng (exactos, probados)",
+      "Montreal Forced Aligner sobre ~100 palabras por idioma"
+     ],
+     [
+      "Transcripción IPA",
+      "espeak-ng con normalización versionada",
+      "—",
+      "WikiPron, CMUdict (en), Lexique 3.83 (fr)"
+     ],
+     [
+      "Frecuencias para equiparar",
+      "wordfreq (Zipf igual en los tres idiomas)",
+      "—",
+      "SUBTLEX-US, Lexique, EsPal"
+     ],
+     [
+      "Pseudopalabras",
+      "Recombinación onset-rima **en fonemas**, sintetizadas con la misma voz",
+      "Wuggy (genera ortografía)",
+      "—"
+     ]
+    ]
+   }
+  ],
+  "children": []
+ },
+ "grafemas": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "grafemas",
+  "title": "1. Grafemas",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "**No hay un dataset manuscrito abierto con las 47 letras de los tres idiomas** (26 base + ñ á í ó ú ü + à â ç é è ê ë î ï ô ù û ÿ œ æ)."
+   },
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "EMNIST: 62 clases sin acentos; c/C, o/O, s/S, etc. ambiguas por tamaño; sin id de escritor en los archivos; orientación transpuesta (verificar a ojo).",
+      "label": null,
+      "body": "EMNIST: 62 clases sin acentos; c/C, o/O, s/S, etc. ambiguas por tamaño; sin id de escritor en los archivos; orientación transpuesta (verificar a ojo).",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "UJI Pen v2 (CC BY 4.0): 60 escritores × 2, con ñ á é í ó ú ü en mayúscula y minúscula; trazos en línea, rasterizan bien a 64×64. Split oficial por escritor.",
+      "label": null,
+      "body": "UJI Pen v2 (CC BY 4.0): 60 escritores × 2, con ñ á é í ó ú ü en mayúscula y minúscula; trazos en línea, rasterizan bien a 64×64. Split oficial por escritor.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "T-H-E: ç á é í ó ú ü y a–z/A–Z, 200 participantes, sin ids de escritor visibles: sólo test.",
+      "label": null,
+      "body": "T-H-E: ç á é í ó ú ü y a–z/A–Z, 200 participantes, sin ids de escritor visibles: sólo test.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "RIMES, UNIPEN, Chars74K, Kaggle A–Z: sin acentos o con licencias restrictivas. IRONOFF: sin descarga encontrada.",
+      "label": null,
+      "body": "RIMES, UNIPEN, Chars74K, Kaggle A–Z: sin acentos o con licencias restrictivas. IRONOFF: sin descarga encontrada.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Para œ æ à â è ê ë î ï ô ù û ÿ manuscritas **no hay test disponible**.",
+      "label": null,
+      "body": "Para œ æ à â è ê ë î ï ô ù û ÿ manuscritas **no hay test disponible**.",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "**La literatura de modelos de lectura usa fuentes, no manuscrito:** Hannagan et al. 2021 (2 fuentes de train, 3 no vistas de test), Agrawal & Dehaene 2024, Testolin et al. 2017 (14 fuentes, señalan que poca variabilidad limita los rasgos). El manuscrito aparece como trabajo futuro."
+   },
+   {
+    "type": "paragraph",
+    "text": "Propuesta:"
+   },
+   {
+    "type": "list",
+    "ordered": true,
+    "items": [
+     {
+      "n": 1,
+      "text": "**Clase = identidad de la letra** (47 clases); mayúscula y minúscula son variantes de la misma clase. Las letras con acento son clases propias.",
+      "label": "Clase = identidad de la letra",
+      "body": "(47 clases); mayúscula y minúscula son variantes de la misma clase. Las letras con acento son clases propias.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 2,
+      "text": "**Google Fonts** (1961 familias; 359 manuscritas, 202 con latin-ext). Filtrar por cobertura del cmap **y** por render (la letra puede estar en el cmap y salir mal), excluir caligráficas ilegibles, estratificar por categoría (Sans, Serif, Handwriting, Mono), normalizar por bounding box a 64×64.",
+      "label": "Google Fonts",
+      "body": "(1961 familias; 359 manuscritas, 202 con latin-ext). Filtrar por cobertura del cmap **y** por render (la letra puede estar en el cmap y salir mal), excluir caligráficas ilegibles, estratificar por categoría (Sans, Serif, Handwriting, Mono), normalizar por bounding box a 64×64.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 3,
+      "text": "**Split por familia** (70/15/15), con las variantes de una familia del mismo lado; aumentación después de partir.",
+      "label": "Split por familia",
+      "body": "(70/15/15), con las variantes de una familia del mismo lado; aumentación después de partir.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 4,
+      "text": "**Test manuscrito fuera de distribución** con UJI, EMNIST y T-H-E, nunca en train. Igualar grosor y escala para no medir el preprocesamiento.",
+      "label": "Test manuscrito fuera de distribución",
+      "body": "con UJI, EMNIST y T-H-E, nunca en train. Igualar grosor y escala para no medir el preprocesamiento.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 5,
+      "text": "**No pegar acentos sobre EMNIST**: la red puede aprender la costura.",
+      "label": "No pegar acentos sobre EMNIST",
+      "body": "la red puede aprender la costura.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 6,
+      "text": "**Opcional:** juntar 10–20 personas × 47 letras × 2 casos. Es lo único que da test manuscrito para el francés.",
+      "label": "Opcional",
+      "body": "juntar 10–20 personas × 47 letras × 2 casos. Es lo único que da test manuscrito para el francés.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 7,
+      "text": "Tamaño: medirlo con una curva de aprendizaje por número de familias (25/50/100/200).",
+      "label": null,
+      "body": "Tamaño: medirlo con una curva de aprendizaje por número de familias (25/50/100/200).",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Encontrado en el código: `utils/visual.py` hace `letter.upper()` (hoy no hay minúsculas) y cae a DejaVu sin avisar si una fuente falla."
+   }
+  ],
+  "children": []
+ },
+ "audio": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "audio",
+  "title": "2. Audio de palabras y fonemas",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "**Piper** (OHF-Voice/piper1-gpl ≥ 1.5) acepta fonemas crudos `[[...]]` y devuelve, con `include_alignments=True`, las muestras de audio de cada fonema (resolución ≈ 11,6 ms; marcado como experimental). Eso da etiqueta y audio de la misma fuente, con voces naturales."
+   },
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "Voces disponibles: es 9 (es_AR daniela, es_MX claude/ald, es_ES davefx/carlfm/mls ×2, sharvard ×2); fr `fr_FR-mls` con 125 hablantes más otras 5; en `en_US-libritts_r` con 904 más vctk y otros.",
+      "label": null,
+      "body": "Voces disponibles: es 9 (es_AR daniela, es_MX claude/ald, es_ES davefx/carlfm/mls ×2, sharvard ×2); fr `fr_FR-mls` con 125 hablantes más otras 5; en `en_US-libritts_r` con 904 más vctk y otros.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "**Igualar voces y género entre idiomas**: propuesta 9 por idioma, 7 para train y 2 retenidas para test de hablante no visto, con 5–10 versiones por voz (`noise_scale`, `length_scale`). Unas 45–90 versiones por palabra.",
+      "label": "Igualar voces y género entre idiomas",
+      "body": "propuesta 9 por idioma, 7 para train y 2 retenidas para test de hablante no visto, con 5–10 versiones por voz (`noise_scale`, `length_scale`). Unas 45–90 versiones por palabra.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Las duraciones de VITS se validan con MFA (porcentaje de límites dentro de 20 ms).",
+      "label": null,
+      "body": "Las duraciones de VITS se validan con MFA (porcentaje de límites dentro de 20 ms).",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Licencias: las voces son CC BY / CC BY-SA / Apache; hay que atribuirlas.",
+      "label": null,
+      "body": "Licencias: las voces son CC BY / CC BY-SA / Apache; hay que atribuirlas.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Instalación: `pip install \"piper-tts[alignment]\"` y modelos de 63–137 MB por voz. No se probó en esta PC.",
+      "label": null,
+      "body": "Instalación: `pip install \"piper-tts[alignment]\"` y modelos de 63–137 MB por voz. No se probó en esta PC.",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "**espeak-ng** (ya está la biblioteca): eventos de fonema exactos, probados en 12 palabras. Los límites tienen sentido acústico (fricativas con muchos cruces por cero, nasales con pocos). Observaciones: el evento de una oclusiva cae en la explosión; hay eventos vacíos (pausas) a filtrar; las oclusivas duran 17–24 ms (hace falta duración mínima o padding); 104 variantes de timbre."
+   },
+   {
+    "type": "paragraph",
+    "text": "**MSWC** (CC BY 4.0; en 1957 h, fr 754 h, es 349 h; clips de 1 s de Common Voice): miles de hablantes reales, pero **sólo límites de palabra**, alineados con grafemas, recortados de habla continua y con 5–21 % de errores en escucha. Para fonemas habría que correr MFA (acierta dentro de 25 ms en ~60–72 % de los fonemas). Sirve como validación natural, no como fuente principal. Descargas de 5–26 GB."
+   },
+   {
+    "type": "paragraph",
+    "text": "Descartados como principal: MMS-TTS (no comercial, entra por letras, sin duraciones), XTTS (no comercial, sin alineación), Common Voice \"Single Word\" (14 palabras), MLS (sin alineación, 651 GB en inglés)."
+   },
+   {
+    "type": "paragraph",
+    "text": "Dato de la literatura: EARSHOT (Magnuson et al. 2020) entrenó con 10 voces sintéticas y 1000 palabras, y generalizó a voces no vistas sólo 33 %. El test de hablante no visto se reporta aparte."
+   }
+  ],
+  "children": []
+ },
+ "transcripcion": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "transcripcion",
+  "title": "3. Transcripción: lo que hay que normalizar",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "Prueba de espeak contra WikiPron (400 palabras al azar por idioma, mayormente raras):"
+   },
+   {
+    "type": "table",
+    "header": [
+     "Idioma",
+     "Error por fonema",
+     "Palabras exactas"
+    ],
+    "rows": [
+     [
+      "es (es-419)",
+      "2,0 %",
+      "90 %"
+     ],
+     [
+      "fr",
+      "9,4 %",
+      "76 %"
+     ],
+     [
+      "en-us",
+      "10,1 %",
+      "61 %"
+     ]
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Hay que repetirlo sobre las palabras frecuentes reales, contra Lexique y CMUdict, con una tabla de mapeo explícita. Normalizaciones nuevas que agregar a F1b:"
+   },
+   {
+    "type": "list",
+    "ordered": false,
+    "items": [
+     {
+      "n": null,
+      "text": "es-419: la \"ll\" sale como dos fonemas (calle = k a j j e) y la \"y\" como ʝ: **j j → ʝ**. Si no, sube H(P|G) del español de forma espuria. También ɛ → e y ŋ → n.",
+      "label": null,
+      "body": "es-419: la \"ll\" sale como dos fonemas (calle = k a j j e) y la \"y\" como ʝ: **j j → ʝ**. Si no, sube H(P|G) del español de forma espuria. También ɛ → e y ŋ → n.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "fr: nj → ɲ.",
+      "label": null,
+      "body": "fr: nj → ɲ.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Descartar palabras con marcas de cambio de idioma `(en)…(fr)` (préstamos).",
+      "label": null,
+      "body": "Descartar palabras con marcas de cambio de idioma `(en)…(fr)` (préstamos).",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": null,
+      "text": "Validar que ningún símbolo se trunque (el nombre del evento ocupa 8 bytes).",
+      "label": null,
+      "body": "Validar que ningún símbolo se trunque (el nombre del evento ocupa 8 bytes).",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Dialecto: daniela (es_AR) y claude (es_MX) usan `es-419`; las voces es_ES usan `es` (θ, ʎ). Si se pasa a Piper la transcripción es-419 como `[[...]]`, todas las voces dicen los mismos fonemas, pero una voz es_ES seseando hay que escucharla."
+   }
+  ],
+  "children": []
+ },
+ "pseudopalabras": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "pseudopalabras",
+  "title": "4. Pseudopalabras",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "Wuggy genera ortografía, y fonemizarla con espeak mete justo la ambigüedad que se quiere medir. Mejor: generar la pseudopalabra **en fonemas** (onset-rima sobre el léxico IPA de train), sintetizarla con la misma voz desde `[[fonemas]]`, y guardar la grafía aparte."
+   }
+  ],
+  "children": []
+ },
+ "decisiones": {
+  "doc": "plan_datos",
+  "file": "PLAN_DATOS.md",
+  "key": "decisiones",
+  "title": "7. Decisiones del usuario",
+  "blocks": [
+   {
+    "type": "list",
+    "ordered": true,
+    "items": [
+     {
+      "n": 1,
+      "text": "~~¿Piper o espeak-ng?~~ **Decidido (2026-11-23): Piper para palabras y fonemas**, con la convención de oclusivas, margen de ±20 ms, duración mínima y filtro de voces. espeak-ng queda como respaldo.",
+      "label": null,
+      "body": "~~¿Piper o espeak-ng?~~ **Decidido (2026-11-23): Piper para palabras y fonemas**, con la convención de oclusivas, margen de ±20 ms, duración mínima y filtro de voces. espeak-ng queda como respaldo.",
+      "resolved": true,
+      "children": []
+     },
+     {
+      "n": 2,
+      "text": "~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ~~¿Bajamos el resto de las voces?~~ **Bajadas (2026-11-26)**: 6 españolas y 4 francesas más (~610 MB, md5 del índice). Pasan el filtro 6 en español y sólo 4 en francés (gilles y mls_1840 fallan por duración). **Decidido (2026-11-26): 4 voces por idioma** (2 F + 2 M; 1 F + 1 M de test, 2 de entrenamiento), porque el francés no tiene más voces que pasen el filtro y una cantidad distinta de voces confundiría el efecto del idioma con la variedad de hablantes. En español y en inglés las voces se eligen al azar con semilla entre las que pasan. **Actualización (2026-12-03):** las 4 del inglés eran hablantes de libritts_r, así que las de test no eran voces nuevas para el juez. Ahora test es hfc_female + hfc_male (sorteadas entre 6 voces de un solo hablante que pasan el filtro, `scripts/swap_en_test_voices.py`); train sigue en libritts #29 y #78.",
+      "label": null,
+      "body": "~~¿Autorizás instalar `piper-tts[alignment]`?~~ Instalado (1.8.0). ~~¿Bajamos el resto de las voces?~~ **Bajadas (2026-11-26)**: 6 españolas y 4 francesas más (~610 MB, md5 del índice). Pasan el filtro 6 en español y sólo 4 en francés (gilles y mls_1840 fallan por duración). **Decidido (2026-11-26): 4 voces por idioma** (2 F + 2 M; 1 F + 1 M de test, 2 de entrenamiento), porque el francés no tiene más voces que pasen el filtro y una cantidad distinta de voces confundiría el efecto del idioma con la variedad de hablantes. En español y en inglés las voces se eligen al azar con semilla entre las que pasan. **Actualización (2026-12-03):** las 4 del inglés eran hablantes de libritts_r, así que las de test no eran voces nuevas para el juez. Ahora test es hfc_female + hfc_male (sorteadas entre 6 voces de un solo hablante que pasan el filtro, `scripts/swap_en_test_voices.py`); train sigue en libritts #29 y #78.",
+      "resolved": true,
+      "children": []
+     },
+     {
+      "n": 3,
+      "text": "¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después? **Actualización (2026-12-01):** se bajaron sólo los metadatos de es, fr y en (537 MB, `data/reference/mswc/`, sin versionar) para ver si sirve como fuente de voces para los jueces (con 2 voces de Piper no generalizan, `experiments/judges_pilot/`). Cobertura del vocabulario de 1200, con clips válidos: es 1062 (891 con ≥ 10 hablantes), fr 1134 (1000), en 1183 (1169); el género declarado es mayoría masculino y casi siempre falta (`experiments/mswc/coverage.json`, `scripts/mswc_coverage.py`). Audio: 7,4 / 13,4 / 35 GB; los clips del vocabulario son ≈ 1,0 / 1,3 / 3,2 GB si los archivos se pueden filtrar por palabra. **Prueba con un archivo (es/dev/2, 70 MB):** cada archivo tiene 60 000 clips en orden alfabético de palabra, así que las palabras del vocabulario caen en todos (475, 490 y 97 en los tres de es/dev): hay que bajar todo el idioma, pero se puede procesar archivo por archivo, guardar sólo nuestras palabras y borrar el archivo (quedan ≈ 1,0 / 1,3 / 3,2 GB). Los clips son opus de 48 kHz, de 1 s exacto con relleno de silencio digital y ≈ 0,3 s de habla (mediana); se oye ruido de fondo y en varios queda un pedazo de la palabra siguiente, porque se cortaron de oraciones con alineación automática. En el archivo de prueba, 1017 clips del vocabulario de 769 hablantes distintos. **Bajado el español (2026-12-01):** 158 721 clips de 1062 palabras, 8522 hablantes, 2,3 GB guardados en `data/audios/es/mswc_words/` (los 7,4 GB de archivos se borraron al procesarlos). Con ellos el juez de palabras pasa de 20,9 % a 71,7 % en voces no escuchadas (`experiments/judges_pilot/README.md`). **Bajados francés e inglés (2026-12-02/03):** fr 235 488 clips de 1134 palabras, 10 188 hablantes (train 7700, val 985, test 1503), 3,8 GB; en 602 528 clips de 1183 palabras, 44 118 hablantes (train 32 990, val 4463, test 6665), 9,4 GB. Los wav de 16 kHz ocupan unas 2–3 veces lo que el opus estimado. El inglés se cortó en 90 de 112 archivos y se retomó con `--resume`. Los tres idiomas tienen ahora la misma fuente de habla real para el juez de palabras; falta entrenar fr y en.",
+      "label": null,
+      "body": "¿Bajamos MSWC del español (4,9 GB) para la validación natural, o lo dejamos para después? **Actualización (2026-12-01):** se bajaron sólo los metadatos de es, fr y en (537 MB, `data/reference/mswc/`, sin versionar) para ver si sirve como fuente de voces para los jueces (con 2 voces de Piper no generalizan, `experiments/judges_pilot/`). Cobertura del vocabulario de 1200, con clips válidos: es 1062 (891 con ≥ 10 hablantes), fr 1134 (1000), en 1183 (1169); el género declarado es mayoría masculino y casi siempre falta (`experiments/mswc/coverage.json`, `scripts/mswc_coverage.py`). Audio: 7,4 / 13,4 / 35 GB; los clips del vocabulario son ≈ 1,0 / 1,3 / 3,2 GB si los archivos se pueden filtrar por palabra. **Prueba con un archivo (es/dev/2, 70 MB):** cada archivo tiene 60 000 clips en orden alfabético de palabra, así que las palabras del vocabulario caen en todos (475, 490 y 97 en los tres de es/dev): hay que bajar todo el idioma, pero se puede procesar archivo por archivo, guardar sólo nuestras palabras y borrar el archivo (quedan ≈ 1,0 / 1,3 / 3,2 GB). Los clips son opus de 48 kHz, de 1 s exacto con relleno de silencio digital y ≈ 0,3 s de habla (mediana); se oye ruido de fondo y en varios queda un pedazo de la palabra siguiente, porque se cortaron de oraciones con alineación automática. En el archivo de prueba, 1017 clips del vocabulario de 769 hablantes distintos. **Bajado el español (2026-12-01):** 158 721 clips de 1062 palabras, 8522 hablantes, 2,3 GB guardados en `data/audios/es/mswc_words/` (los 7,4 GB de archivos se borraron al procesarlos). Con ellos el juez de palabras pasa de 20,9 % a 71,7 % en voces no escuchadas (`experiments/judges_pilot/README.md`). **Bajados francés e inglés (2026-12-02/03):** fr 235 488 clips de 1134 palabras, 10 188 hablantes (train 7700, val 985, test 1503), 3,8 GB; en 602 528 clips de 1183 palabras, 44 118 hablantes (train 32 990, val 4463, test 6665), 9,4 GB. Los wav de 16 kHz ocupan unas 2–3 veces lo que el opus estimado. El inglés se cortó en 90 de 112 archivos y se retomó con `--resume`. Los tres idiomas tienen ahora la misma fuente de habla real para el juez de palabras; falta entrenar fr y en.",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 4,
+      "text": "¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?",
+      "label": null,
+      "body": "¿Autorizás bajar fuentes de Google Fonts (el repo completo pesa >1 GB; se puede bajar sólo la selección)?",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 5,
+      "text": "¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?",
+      "label": null,
+      "body": "¿Te interesa juntar letras manuscritas propias (10–20 personas) para el test del francés?",
+      "resolved": false,
+      "children": []
+     },
+     {
+      "n": 6,
+      "text": "¿Mayúsculas y minúsculas como variantes de la misma clase?",
+      "label": null,
+      "body": "¿Mayúsculas y minúsculas como variantes de la misma clase?",
+      "resolved": false,
+      "children": []
+     }
+    ]
+   }
+  ],
+  "children": []
+ },
+ "intro": [
+  {
+   "type": "paragraph",
+   "text": "> **Registro histórico (2026-12-04).** El diseño vigente está en [`paper/paper.html`](paper/paper.html) y en [`docs/pasos/`](docs/pasos/README.md); este documento se conserva por las decisiones fechadas que registra."
+  },
+  {
+   "type": "paragraph",
+   "text": "Revisión de `methods-evidence-reviewer` (2026-11-23), en dos partes: imágenes de letras y audio. Completa las fases F1 y F2 de `PLAN_IPA.md`. **No implementado.** Las pruebas se hicieron fuera del proyecto, en un directorio temporal."
+  }
+ ],
+ "audio_decision": {
+  "id": "ipa-5",
+  "n": 5,
+  "text": "~~¿Fuente de audio?~~ **Decidido (2026-11-23): Piper multivoz para palabras y fonemas**, desde la transcripción IPA normalizada, con los cortes de fonema que da su alineación. Ver `PLAN_DATOS.md` §6.",
+  "file": "PLAN_IPA.md",
+  "state": "hecho",
+  "partly_resolved": false
+ }
+}

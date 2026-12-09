@@ -1,0 +1,696 @@
+{
+ "process": {
+  "nodes": [
+   {
+    "id": "letter",
+    "title": "Letra suelta",
+    "sub": "imagen de una letra, sin la palabra",
+    "pathway": "visual",
+    "role": "entrada",
+    "step": "letters"
+   },
+   {
+    "id": "eyes",
+    "title": "TinyEyes",
+    "sub": "paso 2: imagen de una letra → sonido imaginado por regla",
+    "pathway": "visual",
+    "role": "aprende",
+    "step": "train_eyes"
+   },
+   {
+    "id": "phon",
+    "title": "Sonidos imaginados",
+    "sub": "uno por letra, en el espacio del juez de fonemas",
+    "pathway": "auditivo",
+    "role": "representacion"
+   },
+   {
+    "id": "reader",
+    "title": "TinyReader",
+    "sub": "paso 3: serie de sonidos imaginados → palabra",
+    "pathway": "lexico",
+    "role": "aprende",
+    "step": "train_reader"
+   },
+   {
+    "id": "word",
+    "title": "Palabra imaginada",
+    "sub": "una imagen auditiva, en el espacio del juez de palabras",
+    "pathway": "lexico",
+    "role": "representacion"
+   },
+   {
+    "id": "audio_ph",
+    "title": "Audio real",
+    "sub": "fonemas: cortes de Piper y de MSWC",
+    "pathway": "auditivo",
+    "role": "entrada",
+    "step": "audio"
+   },
+   {
+    "id": "judge1",
+    "title": "TinyEars-Fonemas",
+    "sub": "paso 1: mel de un fonema → fonema",
+    "pathway": "auditivo",
+    "role": "juez",
+    "frozen": true,
+    "step": "train_ears_phonemes"
+   },
+   {
+    "id": "audio_w",
+    "title": "Audio real",
+    "sub": "palabras: Piper y MSWC",
+    "pathway": "auditivo",
+    "role": "entrada",
+    "step": "audio"
+   },
+   {
+    "id": "judge2",
+    "title": "TinyEars-Palabras",
+    "sub": "paso 1: mel de una palabra → palabra",
+    "pathway": "auditivo",
+    "role": "juez",
+    "frozen": true,
+    "step": "train_ears_words"
+   }
+  ],
+  "edges": [
+   {
+    "from": "letter",
+    "to": "eyes",
+    "kind": "flow"
+   },
+   {
+    "from": "eyes",
+    "to": "phon",
+    "kind": "flow"
+   },
+   {
+    "from": "phon",
+    "to": "reader",
+    "kind": "flow",
+    "label": "serie"
+   },
+   {
+    "from": "reader",
+    "to": "word",
+    "kind": "flow"
+   },
+   {
+    "from": "audio_ph",
+    "to": "judge1",
+    "kind": "train",
+    "label": "se entrena primero"
+   },
+   {
+    "from": "audio_w",
+    "to": "judge2",
+    "kind": "train",
+    "label": "se entrena primero"
+   },
+   {
+    "from": "judge1",
+    "to": "phon",
+    "kind": "judge",
+    "label": "¿es el sonido por regla?"
+   },
+   {
+    "from": "judge2",
+    "to": "word",
+    "kind": "judge",
+    "label": "¿es la palabra?"
+   }
+  ],
+  "steps": [
+   {
+    "n": 1,
+    "key": "3.1",
+    "label": "Paso 1 · Jueces auditivos (TinyEars)",
+    "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. La escala de mel emula la tonotopía de la cóclea, que reparte las frecuencias de forma aproximadamente logarítmica. La convolución detecta patrones locales de tiempo y frecuencia. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba.",
+    "children": [
+     {
+      "type": "paragraph",
+      "text": "Los jueces son el instrumento de medida de todo lo demás: representan lo que el niño ya sabe de oído. Por eso se les exige una compuerta de calidad en hablantes que nunca escucharon, y se igualan entre idiomas en cantidad de hablantes y de ejemplos (§4.3). Si un juez fuera peor en un idioma, ese idioma parecería más difícil por un defecto del instrumento y no por su ortografía."
+     }
+    ]
+   },
+   {
+    "n": 2,
+    "key": "3.2",
+    "label": "Paso 2 · TinyEyes: imaginar el sonido de una letra",
+    "body": "TinyEyes recibe la imagen de una letra suelta, sin el contexto de la palabra, y produce un vector en el espacio del juez de fonemas. Su blanco es la **imagen auditiva del sonido que la letra tiene por regla**: el fonema que más veces le corresponde en las palabras de entrenamiento, según la alineación de §4.2. La pérdida combina el error cuadrático contra ese centroide y la entropía cruzada del clasificador congelado del juez. Así, una salida es correcta si el juez la reconoce como el fonema buscado.",
+    "children": [
+     {
+      "type": "paragraph",
+      "text": "El blanco por regla reproduce lo que hace un lector novato al decodificar, que es lo que enseña la instrucción fonética: la «a» del inglés suena /æ/ aunque en *cake* suene /eɪ/. Las letras que la mayoría de las veces no suenan, como la «h» del español, tienen el silencio como regla. Las que por regla dan dos fonemas, como la «x» /ks/, producen dos imágenes seguidas."
+     },
+     {
+      "type": "paragraph",
+      "text": "Con este blanco TinyEyes no tiene ambigüedad: cada letra tiene una sola respuesta, y su exactitud no depende de la opacidad. La opacidad aparece en la diferencia entre la serie que TinyEyes produce y la palabra real, y esa diferencia es lo que TinyReader tiene que reparar."
+     }
+    ]
+   },
+   {
+    "n": 3,
+    "key": "3.3",
+    "label": "Paso 3 · TinyReader: síntesis de la palabra",
+    "body": "TinyReader es una red recurrente bidireccional. Lee la serie de imágenes auditivas que TinyEyes produce para las letras de una palabra escrita y devuelve una sola imagen auditiva, la de la palabra entera. Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje. La entrada son **letras sueltas** y no grafemas: «eau» entra como tres sonidos imaginados que TinyReader tiene que juntar en /o/. Así, la segmentación en grafemas, que el niño también tiene que aprender, forma parte de la tarea.",
+    "children": []
+   },
+   {
+    "n": 4,
+    "key": "3.4",
+    "label": "Condiciones",
+    "body": "En la condición oráculo la ortografía desaparece, y lo que difiera entre idiomas es fonológico. **Efecto ortográfico = diferencia entre idiomas en la condición de lectura − diferencia entre idiomas en la condición oráculo**, con su dispersión entre semillas.",
+    "children": [
+     {
+      "type": "table",
+      "header": [
+       "Condición",
+       "Qué recibe TinyReader por letra",
+       "Qué mide"
+      ],
+      "rows": [
+       [
+        "**Lectura** (principal)",
+        "Lo que TinyEyes imagina para una imagen de esa letra (otra fuente en cada época)",
+        "Síntesis más reparación: la hipótesis"
+       ],
+       [
+        "**Regla**",
+        "El centroide del sonido por regla de la letra",
+        "La lectura sin el error de TinyEyes"
+       ],
+       [
+        "**Oráculo** (control)",
+        "Los centroides de los fonemas reales de esa letra en esa palabra (una letra muda, silencio)",
+        "Dificultad fonológica y léxica sin ortografía, con el mismo largo de serie que la lectura"
+       ],
+       [
+        "**Blancos al azar** (control nulo)",
+        "La entrada de la lectura o del oráculo, pero el blanco de cada palabra es un vector al azar",
+        "Si se generaliza igual, el espacio del juez no aporta y la medida no dice nada"
+       ]
+      ]
+     }
+    ]
+   }
+  ],
+  "losses": [
+   {
+    "module": "Paso 2 · TinyEyes: imaginar el sonido de una letra",
+    "text": "La pérdida combina el error cuadrático contra ese centroide y la entropía cruzada del clasificador congelado del juez."
+   },
+   {
+    "module": "Paso 3 · TinyReader: síntesis de la palabra",
+    "text": "Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje."
+   }
+  ],
+  "intro": "El modelo tiene cuatro redes que se entrenan en tres pasos (figura 1). Cada red se congela antes de entrenar la siguiente. La *imagen auditiva* de una clase, sea un fonema o una palabra, es el centroide de sus ejemplos de entrenamiento en la última capa del juez antes del clasificador.",
+  "source": {
+   "file": "paper/paper.html",
+   "section": "3. El modelo",
+   "key": "3. El modelo"
+  }
+ },
+ "paper": true,
+ "intro": "El modelo tiene cuatro redes que se entrenan en tres pasos (figura 1). Cada red se congela antes de entrenar la siguiente. La *imagen auditiva* de una clase, sea un fonema o una palabra, es el centroide de sus ejemplos de entrenamiento en la última capa del juez antes del clasificador.",
+ "conditions": {
+  "type": "table",
+  "header": [
+   "Condición",
+   "Qué recibe TinyReader por letra",
+   "Qué mide"
+  ],
+  "rows": [
+   [
+    "**Lectura** (principal)",
+    "Lo que TinyEyes imagina para una imagen de esa letra (otra fuente en cada época)",
+    "Síntesis más reparación: la hipótesis"
+   ],
+   [
+    "**Regla**",
+    "El centroide del sonido por regla de la letra",
+    "La lectura sin el error de TinyEyes"
+   ],
+   [
+    "**Oráculo** (control)",
+    "Los centroides de los fonemas reales de esa letra en esa palabra (una letra muda, silencio)",
+    "Dificultad fonológica y léxica sin ortografía, con el mismo largo de serie que la lectura"
+   ],
+   [
+    "**Blancos al azar** (control nulo)",
+    "La entrada de la lectura o del oráculo, pero el blanco de cada palabra es un vector al azar",
+    "Si se generaliza igual, el espacio del juez no aporta y la medida no dice nada"
+   ]
+  ]
+ },
+ "sections": [
+  {
+   "title": "4.1 Vocabulario",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Se transcribieron a IPA con espeak-ng hasta 10 000 palabras frecuentes por idioma (wordfreq), normalizadas a nivel fonémico. Se excluyeron nombres propios, siglas, homógrafos heterófonos, préstamos y homófonos. Del conjunto resultante se tomaron 1200 palabras por idioma, equiparadas en número de fonemas y frecuencia Zipf (|SMD| < 0,10), y se partieron en 800 de entrenamiento, 200 de validación y 200 de prueba, sin formas compartidas entre particiones. El número de letras no se igualó porque es parte de la opacidad: el francés tiene 7,9 letras por palabra, el inglés 7,2 y el español 6,4. Entra como covariable. La transcripción tiene un error por fonema contra WikiPron del 0,8 % en español, 3,1 % en francés y 3,5 % en inglés."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Uso de las particiones.** Los jueces conocen de oído las 1200 palabras. TinyReader lee sólo las 800 de entrenamiento, usa las 200 de validación para elegir la época y se evalúa en las 200 de prueba. Estas son palabras que conoce de oído pero nunca leyó: es el análogo del autoaprendizaje. Si se evaluara con palabras ya leídas, TinyReader podría memorizar cada serie como una tabla, igual de fácil en cualquier ortografía."
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "4.1 Vocabulario",
+    "key": "4.1"
+   }
+  },
+  {
+   "title": "4.2 Alineación, reglas y opacidad",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Las letras se alinearon con 0, 1 o 2 fonemas por máxima verosimilitud (EM, 5 reinicios). La opacidad se midió como H(P|G) por tipo, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Idioma",
+      "H(P|G) [IC 95 %]",
+      "H(G|P)",
+      "Techo letra por letra",
+      "Letras mudas",
+      "Igual nº de letras y fonemas"
+     ],
+     "rows": [
+      [
+       "Español",
+       "0,30 [0,28; 0,32]",
+       "0,33",
+       "0,92",
+       "2,3 %",
+       "85 %"
+      ],
+      [
+       "Francés",
+       "1,12 [1,10; 1,15]",
+       "0,92",
+       "0,68",
+       "23,4 %",
+       "12 %"
+      ],
+      [
+       "Inglés",
+       "1,47 [1,44; 1,49]",
+       "0,91",
+       "0,63",
+       "15,8 %",
+       "30 %"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "**Figura 3.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint).",
+     "caption": true
+    },
+    {
+     "type": "paragraph",
+     "text": "La entropía está medida sobre letras, no sobre grafemas: en francés, secuencias consistentes como «eau» la inflan. A la vez es una cota baja, porque el filtro de homófonos sacó 4744 formas francesas del conjunto inicial."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Reglas por letra.** Para que nada de lo que TinyReader lee en prueba influya en las reglas, la alineación se volvió a ajustar sin las palabras de validación ni de prueba. Con las 800 de entrenamiento, la regla de una letra es el silencio si calla en más del 50 % de sus apariciones, y si no, su trozo de fonemas más frecuente. Una letra que no aparece en entrenamiento toma la regla de la letra sin diacrítico, o la del conjunto inicial fuera del vocabulario. De las reglas sale, por palabra, la **distancia de reparación** y el **techo de recuperabilidad** (tabla 2b)."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Idioma",
+      "Letras mudas por regla",
+      "Palabras exactas por regla",
+      "Distancia de reparación media",
+      "Techo de recuperabilidad"
+     ],
+     "rows": [
+      [
+       "Español",
+       "h",
+       "64,5 %",
+       "0,49",
+       "1,00"
+      ],
+      [
+       "Francés",
+       "e, n, h, î",
+       "7,8 %",
+       "2,34",
+       "0,98"
+      ],
+      [
+       "Inglés",
+       "h, g",
+       "4,2 %",
+       "2,83",
+       "0,99"
+      ]
+     ]
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "4.2 Alineación, reglas y opacidad",
+    "key": "4.2"
+   }
+  },
+  {
+   "title": "4.3 Audio y variabilidad",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "**Habla sintética.** Cada palabra se sintetizó con Piper desde su transcripción IPA, con 4 voces por idioma filtradas por calidad (2 femeninas y 2 masculinas). Dos se usan para entrenar y dos se reservan para la prueba. Para cada palabra hay 5 variaciones de velocidad y entonación. Los fonemas se cortaron de las palabras con los límites de la síntesis. Contra un alineador wav2vec2, el error mediano de esos límites es de 16 a 21 ms, por debajo del piso del propio alineador (27 ms)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Habla real.** Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el *Multilingual Spoken Words Corpus* (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Los fonemas de MSWC se obtuvieron por alineación forzada con wav2vec2-xlsr-53-espeak (Xu, Baevski y Auli, 2022†), descartando los clips cuyo reconocimiento libre se aleja de la transcripción."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Aumento de datos.** Para sumar variabilidad se prueba un aumento del audio de entrenamiento de los jueces: cambio de tono de ±2 semitonos sin cambiar la duración y ruido blanco a 10–30 dB de relación señal/ruido, cada uno con probabilidad 0,5. Frente a la misma corrida sin aumento no mejoró a los jueces (bajó el κ de los de palabras en los tres idiomas y el de fonemas en español y francés), igual que un intento anterior con enmascaramiento de tiempo y frecuencia, así que no se usa."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Igualación entre idiomas.** MSWC tiene muchos más hablantes de inglés que de español. En cada idioma se submuestrean los hablantes al mínimo común (6412 en entrenamiento) y los clips por palabra a un perfil común por rango (78 214 clips de entrenamiento por idioma). Lo mismo se hace por separado en validación y en prueba, y para el juez de fonemas se iguala además el total de cortes, porque el filtro de alineación deja pasar distinta proporción de clips en cada idioma (45, 36 y 40 %). Así ningún juez es mejor por tener más datos ni se evalúa sobre una mezcla distinta de fuentes."
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "4.3 Audio y variabilidad",
+    "key": "4.3"
+   }
+  },
+  {
+   "title": "5. Procedimiento",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "**Jueces.** Se entrena un juez de fonemas y uno de palabras por idioma, con Piper y MSWC igualado, normalización por hablante y elección de la época por validación. La prueba se hace con hablantes nuevos, de Piper y de MSWC. No se sigue hasta pasar la compuerta (§6.1).",
+       "children": []
+      },
+      {
+       "text": "**Imágenes auditivas.** Se calculan los centroides por clase en cada juez congelado.",
+       "children": []
+      },
+      {
+       "text": "**TinyEyes.** Se entrena con letras renderizadas en varias fuentes y los blancos por regla, y se prueba con una fuente no vista.",
+       "children": []
+      },
+      {
+       "text": "**TinyReader.** Se entrena en las tres condiciones de la tabla 1 con las 800 palabras de entrenamiento, y se evalúa en las 200 de prueba.",
+       "children": []
+      },
+      {
+       "text": "**Réplicas.** Al menos 5 semillas por idioma y condición. Se informa la media y la dispersión entre semillas.",
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "**Implementación.** PyTorch Lightning, en una GPU RTX 3080 de 12 GB y equipos adicionales. Las cifras citadas salen de una corrida del experimento completo (scripts/run_experiment.py): desde un commit limpio corre todas las etapas en orden, cada una lee sólo lo que produjeron las anteriores en la carpeta de esa corrida y el código no puede cambiar mientras corre; una etapa que falla invalida la corrida. Cada entrenamiento guarda su semilla, el commit, las versiones de las bibliotecas, la GPU y la huella de los datos. Las pruebas con otros parámetros se hacen aparte y no se citan. El balance de clases es uniforme: cada palabra se ve la misma cantidad de veces por época. Un muestreo según la frecuencia Zipf queda como variante para la predicción secundaria de frecuencia × consistencia."
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "5. Procedimiento",
+    "key": "5."
+   }
+  },
+  {
+   "title": "6.1 Medidas",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "**Compuerta de los jueces.** Lo que TinyEyes y TinyReader usan del juez son sus centroides, no su exactitud sobre audio nuevo. Un juez pasa si su clasificador reconoce como su propia clase al menos el 80 % de los centroides de fonemas o el 95 % de los de palabras (umbrales fijados después de ver los jueces, y declarados así), y si el oráculo de TinyReader llega a por lo menos 85 % en cada idioma con no más de 5 puntos entre idiomas (fijado antes de las corridas definitivas). La exactitud sobre audio nuevo se informa como dato descriptivo.",
+       "children": []
+      },
+      {
+       "text": "**Exactitud de lectura (medida principal).** Fracción de las 200 palabras de prueba, nunca leídas, para las que el juez de palabras, restringido a esas 200 candidatas, elige la correcta. El azar es 1/200. Como medida secundaria, que también vale con blancos al azar, se informa si el blanco más cercano es el correcto.",
+       "children": []
+      },
+      {
+       "text": "**Curva de aprendizaje.** Épocas hasta un criterio fijo en validación y área bajo la curva.",
+       "children": []
+      },
+      {
+       "text": "**Distancia de reparación por palabra.** Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 2).",
+       "children": []
+      },
+      {
+       "text": "**Techo de recuperabilidad.** Fracción de palabras cuya lectura por regla coincide con la de otra palabra del vocabulario. Ninguna red puede distinguirlas.",
+       "children": []
+      }
+     ]
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "6.1 Medidas",
+    "key": "6.1"
+   }
+  },
+  {
+   "title": "6.2 Hipótesis principal (a prerregistrar)",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "**H.** Cuando la decodificación usa correspondencias grafema → fonema sin contexto, aprender a llegar a la forma hablada de una palabra cuesta más cuanto más se aleja la lectura por regla de la pronunciación real. Esa distancia crece con la opacidad H(P|G) de la ortografía."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Predicción.** En la condición de lectura, descontada la de oráculo, TinyReader necesita más épocas y llega a menos exactitud en palabras nunca leídas en francés e inglés que en español. A nivel de palabra, el error crece con la distancia de reparación. Con letras sueltas y sin contexto, el francés queda mucho más cerca del inglés que del español (tabla 2b: 64,5 / 7,8 / 4,2 % de palabras exactas por regla), así que la diferencia mayor se espera entre el español y los otros dos; la diferencia entre francés e inglés puede ser chica."
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "6.2 Hipótesis principal (a prerregistrar)",
+    "key": "6.2"
+   }
+  },
+  {
+   "title": "6.3 Predicciones secundarias",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "**Consistencia por ítem.** Si el error por palabra crece de forma continua con la distancia de reparación y la inconsistencia de sus letras, el patrón es el que predice el modelo triángulo.",
+       "children": []
+      },
+      {
+       "text": "**Frecuencia × consistencia.** Con muestreo por frecuencia, la inconsistencia debería costar más en las palabras poco frecuentes.",
+       "children": []
+      }
+     ]
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "6.3 Predicciones secundarias",
+    "key": "6.3"
+   }
+  },
+  {
+   "title": "6.4 Análisis previsto",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Escrito antes de las corridas definitivas, pero sin un registro formal fechado como el de la opacidad."
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "Medida principal única: la exactitud de lectura en prueba. Las predicciones secundarias son exploratorias.",
+       "children": []
+      },
+      {
+       "text": "Modelo mixto por palabra: acierto ~ idioma × condición + número de letras + distancia de reparación + acierto del juez en esa palabra + (1 | semilla) + (1 | palabra), con la palabra anidada en el idioma.",
+       "children": []
+      },
+      {
+       "text": "Intervalos por *bootstrap* jerárquico sobre semillas y palabras; al menos 5 semillas, 10 si la dispersión entre semillas es grande frente a la diferencia entre idiomas.",
+       "children": []
+      },
+      {
+       "text": "Épocas hasta criterio relativas a la asíntota del oráculo, con un máximo y censura declarados.",
+       "children": []
+      },
+      {
+       "text": "Con tres ortografías, un orden monótono tiene probabilidad 1/6 bajo el nulo: la evidencia fuerte está en el análisis por palabra, no en el orden de tres medias.",
+       "children": []
+      }
+     ]
+    }
+   ],
+   "source": {
+    "file": "paper/paper.html",
+    "section": "6.4 Análisis previsto",
+    "key": "6.4"
+   }
+  }
+ ],
+ "controls": {
+  "type": "table",
+  "header": [
+   "Control",
+   "Criterio"
+  ],
+  "rows": [
+   [
+    "Transcripción",
+    "Error por fonema ≤ 5 % contra un léxico de referencia; 0 símbolos fuera del inventario; escucha de 20 palabras por idioma. **Desvío registrado (2026-11-23):** se validó contra WikiPron (los tres idiomas con la misma fuente) en lugar de CMUdict y Lexique; queda pendiente cruzar con esos dos"
+   ],
+   [
+    "Alineación",
+    "La EM se ajusta sobre todo el pool, incluidas las palabras de test: son etiquetas del speller, no entradas del modelo; la lectura por regla y las pseudopalabras usan sólo train. Acuerdo ≥ 95 % por letra con 30 palabras alineadas a mano por idioma; sd de H entre reinicios < 0,02 bits; ≤ 2 % sin alineación"
+   ],
+   [
+    "Vocabulario",
+    "Mismo N; SMD < 0,1 entre idiomas en n_letras, n_fonemas y Zipf; ninguna forma compartida entre train y test"
+   ],
+   [
+    "Audio",
+    "Eventos de fonema = fonemas IPA en el 100 % de las palabras; ≥ 20 tokens de train por clase fonémica"
+   ],
+   [
+    "TinyEyes",
+    "Test ≥ 98 % por idioma; ≥ 90 % con una fuente no vista"
+   ],
+   [
+    "TinyEars-fonemas",
+    "κ en test ≥ 0,8 por idioma; calidad del banco reportada"
+   ],
+   [
+    "TinyEars-palabras",
+    "Test ≥ 90 % por idioma (hoy está en azar)"
+   ],
+   [
+    "Speller S0",
+    "Test dentro de ±0,05 del techo de Bayes; si lo supera, hay fuga"
+   ],
+   [
+    "Nulos",
+    "Speller barajado ≈ max p(fonema); speller transparentizado (en con el fonema más frecuente por letra) como manipulación causal; lector al azar ≈ 1/N; lector con orden barajado por debajo del normal"
+   ],
+   [
+    "Oráculo",
+    "Si ya ordena los idiomas como P2W(S0), el efecto no es ortográfico"
+   ],
+   [
+    "Opacidad",
+    "Registrada antes de entrenar; si no da es < fr < en con IC sin solapamiento, se avisa antes de seguir"
+   ],
+   [
+    "Réplica",
+    "≥ 5 semillas por idioma y variante; cadena entera por semilla"
+   ],
+   [
+    "Criterio",
+    "0,80 en val durante 3 épocas, máximo 200, sin early stopping; censura declarada (mediana y fracción censurada); umbral absoluto, igual en los tres idiomas; más área bajo la curva"
+   ],
+   [
+    "Hiperparámetros",
+    "Los mismos en los tres idiomas"
+   ]
+  ]
+ },
+ "opacity": {
+  "items": [
+   {
+    "n": null,
+    "text": "Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).",
+    "label": null,
+    "body": "Principal: H(P|G) = Σ_g p(g)·H(P|G=g) en bits, dirección **lectura**, ponderada por tipo (y por token como dato).",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).",
+    "label": null,
+    "body": "Por letra: H, p(g), tabla de contingencia y techo de Bayes (predicción numérica directa para S0).",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.",
+    "label": null,
+    "body": "Con contexto: H(P | G, ±1) y ±2: predice cuánto gana S1.",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).",
+    "label": null,
+    "body": "H(G|P) (escritura) reportada aparte: el francés se lee bastante consistente pero se escribe muy inconsistente (Schmalz et al. 2026; OTEANN: escritura fr 28 %).",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.",
+    "label": null,
+    "body": "Complejidad aparte de impredictibilidad (Schmalz et al. 2026): tamaño del inventario, % de grafemas multiletra, % de palabras con igual cantidad de letras y fonemas.",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.",
+    "label": null,
+    "body": "Estimación: Miller–Madow, IC 95 % por bootstrap sobre palabras (B = 2000), mismo número de tokens por idioma. Se calcula sobre el pool grande (caracteriza la ortografía) y sobre el vocabulario del experimento.",
+    "resolved": false,
+    "children": []
+   },
+   {
+    "n": null,
+    "text": "Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.",
+    "label": null,
+    "body": "Referencias para comparar: Shavit 2026 (preprint) da H(P|G) en 0,936 y es 0,323 bits.",
+    "resolved": false,
+    "children": []
+   }
+  ],
+  "source": {
+   "file": "PLAN_IPA.md",
+   "section": "4. Opacidad (`t_opacity`)",
+   "key": "opacidad"
+  }
+ },
+ "sources": [
+  {
+   "file": "paper/paper.html",
+   "section": "3. El modelo",
+   "key": "3. El modelo"
+  },
+  {
+   "file": "paper/paper.html",
+   "section": "3.4 Condiciones",
+   "key": "3.4"
+  },
+  {
+   "file": "PLAN_IPA.md",
+   "section": "5. Controles y criterios de aceptación",
+   "key": "controles"
+  }
+ ]
+}

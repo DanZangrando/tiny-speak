@@ -1,0 +1,734 @@
+{
+ "doc": "fonemas",
+ "file": "FONEMAS.md",
+ "title": "Los fonemas de los tres idiomas",
+ "intro": [
+  {
+   "type": "paragraph",
+   "text": "La base antes de entrenar los modelos: qué cuenta como fonema en cada idioma, cómo se escribe cada uno, qué variación tiene el audio y qué decisiones quedan abiertas. Las cifras salen de `data/lexicon/<lang>/units.json` y `data/audios/` (F1 y F2 del 2026-11-26). En la app, **Datos → Fonemas** muestra el inventario con sus grafías y sus cortes para escuchar, y **Datos → Diccionario** cada palabra con todas sus voces y variaciones."
+  }
+ ],
+ "sections": [
+  {
+   "doc": "fonemas",
+   "file": "FONEMAS.md",
+   "key": "definicion",
+   "title": "1. Qué cuenta como fonema",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "La transcripción es la de **espeak-ng 1.52** (voces `es-419`, `fr`, `en-us`), pasada por una tabla de normalización explícita y versionada (`utils/ipa.py`, versión 1.0.0).",
+       "label": null,
+       "body": "La transcripción es la de **espeak-ng 1.52** (voces `es-419`, `fr`, `en-us`), pasada por una tabla de normalización explícita y versionada (`utils/ipa.py`, versión 1.0.0).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "La normalización es **fonémica amplia**: junta los alófonos en un solo fonema y saca el acento de los segmentos. Una palabra con un símbolo fuera del inventario (préstamos) se descarta.",
+       "label": null,
+       "body": "La normalización es **fonémica amplia**: junta los alófonos en un solo fonema y saca el acento de los segmentos. Una palabra con un símbolo fuera del inventario (préstamos) se descarta.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "El acento no es una clase, pero sí se usa al sintetizar: Piper recibe la IPA con la marca de acento de espeak.",
+       "label": null,
+       "body": "El acento no es una clase, pero sí se usa al sintetizar: Piper recibe la IPA con la marca de acento de espeak.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "Consecuencia para el juez 1: cada clase es un fonema, y la variación alofónica queda **adentro** de la clase como variabilidad acústica que el juez tiene que generalizar. La /b/ de *lobo* y la de *bomba* son la misma clase aunque suenen distinto.",
+       "label": null,
+       "body": "Consecuencia para el juez 1: cada clase es un fonema, y la variación alofónica queda **adentro** de la clase como variabilidad acústica que el juez tiene que generalizar. La /b/ de *lobo* y la de *bomba* son la misma clase aunque suenen distinto.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "fonemas",
+   "file": "FONEMAS.md",
+   "key": "inventarios",
+   "title": "2. Inventarios y cómo se escriben",
+   "blocks": [],
+   "children": [
+    {
+     "key": null,
+     "title": "Español (24 fonemas)",
+     "blocks": [
+      {
+       "type": "list",
+       "ordered": false,
+       "items": [
+        {
+         "n": null,
+         "text": "**Vocales:** a e i o u, más las semivocales j w de los diptongos crecientes (*tierra*, *cuatro*).",
+         "label": "Vocales",
+         "body": "a e i o u, más las semivocales j w de los diptongos crecientes (*tierra*, *cuatro*).",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Consonantes:** p b t d k ɡ f s x tʃ ʝ m n ɲ l ɾ r.",
+         "label": "Consonantes",
+         "body": "p b t d k ɡ f s x tʃ ʝ m n ɲ l ɾ r.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**La variedad es latinoamericana:** con seseo (no hay θ) y yeísmo (ll e y → ʝ).",
+         "label": "La variedad es latinoamericana",
+         "body": "con seseo (no hay θ) y yeísmo (ll e y → ʝ).",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Normalización:** β ð ɣ → b d ɡ (alófonos aproximantes); ŋ → n; ɛ ɔ → e o; los diptongos decrecientes se escriben como vocal más i/u (*hay* → a i).",
+         "label": "Normalización",
+         "body": "β ð ɣ → b d ɡ (alófonos aproximantes); ŋ → n; ɛ ɔ → e o; los diptongos decrecientes se escriben como vocal más i/u (*hay* → a i).",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Fuentes de opacidad:**",
+         "label": "Fuentes de opacidad",
+         "body": "",
+         "resolved": false,
+         "children": [
+          {
+           "type": "list",
+           "ordered": false,
+           "items": [
+            {
+             "n": null,
+             "text": "c/qu/k → k",
+             "label": null,
+             "body": "c/qu/k → k",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "c/s/z → s",
+             "label": null,
+             "body": "c/s/z → s",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "g/j → x",
+             "label": null,
+             "body": "g/j → x",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "b/v → b",
+             "label": null,
+             "body": "b/v → b",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "la h muda",
+             "label": null,
+             "body": "la h muda",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "r/rr → r o ɾ",
+             "label": null,
+             "body": "r/rr → r o ɾ",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "la u muda de *gue*, *qui*",
+             "label": null,
+             "body": "la u muda de *gue*, *qui*",
+             "resolved": false,
+             "children": []
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "n": null,
+         "text": "Casi todas se resuelven mirando la letra siguiente: con una letra de contexto, la entropía baja de 0,30 a 0,004 bits.",
+         "label": null,
+         "body": "Casi todas se resuelven mirando la letra siguiente: con una letra de contexto, la entropía baja de 0,30 a 0,004 bits.",
+         "resolved": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": null,
+     "title": "Francés (35 fonemas en el pool)",
+     "blocks": [
+      {
+       "type": "list",
+       "ordered": false,
+       "items": [
+        {
+         "n": null,
+         "text": "**Vocales orales:** a ɑ e ɛ i o ɔ u y ø œ ə.",
+         "label": "Vocales orales",
+         "body": "a ɑ e ɛ i o ɔ u y ø œ ə.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Vocales nasales:** ɑ̃ ɛ̃ ɔ̃ œ̃.",
+         "label": "Vocales nasales",
+         "body": "ɑ̃ ɛ̃ ɔ̃ œ̃.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Semivocales:** j w ɥ.",
+         "label": "Semivocales",
+         "body": "j w ɥ.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Consonantes:** p b t d k ɡ f v s z ʃ ʒ m n ɲ ŋ l ʁ.",
+         "label": "Consonantes",
+         "body": "p b t d k ɡ f v s z ʃ ʒ m n ɲ ŋ l ʁ.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Normalización:** se saca el largo; n j → ɲ sólo si la grafía tiene *gn*.",
+         "label": "Normalización",
+         "body": "se saca el largo; n j → ɲ sólo si la grafía tiene *gn*.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Fuentes de opacidad:**",
+         "label": "Fuentes de opacidad",
+         "body": "",
+         "resolved": false,
+         "children": [
+          {
+           "type": "list",
+           "ordered": false,
+           "items": [
+            {
+             "n": null,
+             "text": "muchas grafías por vocal (o: o, au, eau, ô; ɛ̃: in, ain, ein, un…)",
+             "label": null,
+             "body": "muchas grafías por vocal (o: o, au, eau, ô; ɛ̃: in, ain, ein, un…)",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "letras finales mudas (en la alineación, ε)",
+             "label": null,
+             "body": "letras finales mudas (en la alineación, ε)",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "homófonos por flexión (*parle*, *parles*, *parlent*), que el filtro de formas saca del pool",
+             "label": null,
+             "body": "homófonos por flexión (*parle*, *parles*, *parlent*), que el filtro de formas saca del pool",
+             "resolved": false,
+             "children": []
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "n": null,
+         "text": "**Fusiones en el habla actual:** en muchos hablantes a/ɑ y œ̃/ɛ̃ ya no se distinguen, y e/ɛ se neutraliza en sílaba abierta. espeak sí los distingue, pero puede que las voces de Piper no los realicen. Hay que escuchar los cortes antes de exigirle al juez 1 que los separe.",
+         "label": "Fusiones en el habla actual",
+         "body": "en muchos hablantes a/ɑ y œ̃/ɛ̃ ya no se distinguen, y e/ɛ se neutraliza en sílaba abierta. espeak sí los distingue, pero puede que las voces de Piper no los realicen. Hay que escuchar los cortes antes de exigirle al juez 1 que los separe.",
+         "resolved": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "key": null,
+     "title": "Inglés (41 fonemas)",
+     "blocks": [
+      {
+       "type": "list",
+       "ordered": false,
+       "items": [
+        {
+         "n": null,
+         "text": "**Vocales:** i ɪ eɪ ɛ æ ɑ ɔ oʊ ʊ u ʌ ə ɚ ɝ, y los diptongos aɪ aʊ ɔɪ.",
+         "label": "Vocales",
+         "body": "i ɪ eɪ ɛ æ ɑ ɔ oʊ ʊ u ʌ ə ɚ ɝ, y los diptongos aɪ aʊ ɔɪ.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Consonantes:** p b t d k ɡ f v θ ð s z ʃ ʒ h tʃ dʒ m n ŋ l ɹ j w.",
+         "label": "Consonantes",
+         "body": "p b t d k ɡ f v θ ð s z ʃ ʒ h tʃ dʒ m n ŋ l ɹ j w.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**La variedad es la estadounidense** (en-us).",
+         "label": "La variedad es la estadounidense",
+         "body": "(en-us).",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Normalización:** se saca el largo; la vocal reducida ᵻ → ɪ y ɐ → ə; las consonantes silábicas pasan a ə + consonante; el flap ɾ → t o d según la letra; la ɹ que espeak funde con la vocal va aparte.",
+         "label": "Normalización",
+         "body": "se saca el largo; la vocal reducida ᵻ → ɪ y ɐ → ə; las consonantes silábicas pasan a ə + consonante; el flap ɾ → t o d según la letra; la ɹ que espeak funde con la vocal va aparte.",
+         "resolved": false,
+         "children": []
+        },
+        {
+         "n": null,
+         "text": "**Fuentes de opacidad:**",
+         "label": "Fuentes de opacidad",
+         "body": "",
+         "resolved": false,
+         "children": [
+          {
+           "type": "list",
+           "ordered": false,
+           "items": [
+            {
+             "n": null,
+             "text": "las vocales (la letra a puede ser æ, eɪ, ɑ, ɔ, ə)",
+             "label": null,
+             "body": "las vocales (la letra a puede ser æ, eɪ, ɑ, ɔ, ə)",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "la e muda, que cambia la vocal anterior (*hat*/*hate*): un efecto de grano mayor que la letra",
+             "label": null,
+             "body": "la e muda, que cambia la vocal anterior (*hat*/*hate*): un efecto de grano mayor que la letra",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "dígrafos (th, sh, ch, gh)",
+             "label": null,
+             "body": "dígrafos (th, sh, ch, gh)",
+             "resolved": false,
+             "children": []
+            },
+            {
+             "n": null,
+             "text": "terminaciones como *-ough*",
+             "label": null,
+             "body": "terminaciones como *-ough*",
+             "resolved": false,
+             "children": []
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "n": null,
+         "text": "Con una letra de contexto la entropía baja de 1,47 a 0,33 bits, pero no desaparece.",
+         "label": null,
+         "body": "Con una letra de contexto la entropía baja de 1,47 a 0,33 bits, pero no desaparece.",
+         "resolved": false,
+         "children": []
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "doc": "fonemas",
+   "file": "FONEMAS.md",
+   "key": "variaciones",
+   "title": "3. Variaciones del audio",
+   "blocks": [
+    {
+     "type": "table",
+     "header": [
+      "Fuente",
+      "Cómo se trata",
+      "Para qué"
+     ],
+     "rows": [
+      [
+       "Hablante",
+       "4 voces por idioma (2 F + 2 M), 2 de ellas de test, nunca vistas al entrenar",
+       "Que el juez reconozca el fonema y no la voz"
+      ],
+      [
+       "Variación de síntesis",
+       "5 por voz y palabra, con semilla: `noise_scale` y `noise_w_scale` × 0,75–1,25 sobre el valor de la voz, `length_scale` 0,85–1,15",
+       "Variabilidad de pronunciación, de duración y de velocidad"
+      ],
+      [
+       "Coarticulación",
+       "Los fonemas se cortan de palabras, con ±20 ms de margen; la /k/ de *quien* no es la de *cuna*",
+       "Variación natural que el juez tiene que generalizar"
+      ],
+      [
+       "Alófonos",
+       "Juntados en la transcripción; quedan en el sonido",
+       "Igual que la coarticulación"
+      ],
+      [
+       "Acento",
+       "Sale de espeak en todas las palabras; en las pseudopalabras, de espeak o de una regla de respaldo",
+       "La sílaba tónica cambia la duración y la calidad de la vocal"
+      ],
+      [
+       "Variedad dialectal",
+       "Una por idioma: las voces de España reciben la IPA latinoamericana (con seseo)",
+       "Que el idioma no se confunda con el dialecto. **Hay que escucharlas para ver si suenan naturales**"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "No varía: la velocidad más allá de ±15 %, el ruido, la reverberación, las voces infantiles ni el habla continua."
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "fonemas",
+   "file": "FONEMAS.md",
+   "key": "sesgo",
+   "title": "4. Qué se equipara entre idiomas",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Hasta el 2026-11-26 el vocabulario se equiparaba a la vez en número de **letras**, número de **fonemas** y frecuencia. Eso empujaba la diferencia letras − fonemas hacia el mismo valor en los tres idiomas. Esa diferencia es, justamente, una parte de la opacidad: los dígrafos y las letras mudas. Ahora se equipara **sólo por número de fonemas y frecuencia** (Zipf). El número de letras queda como covariable informada."
+    },
+    {
+     "type": "table",
+     "header": [
+      "",
+      "Español",
+      "Francés",
+      "Inglés"
+     ],
+     "rows": [
+      [
+       "Letras − fonemas en el pool",
+       "0,10",
+       "1,78",
+       "0,97"
+      ],
+      [
+       "… en el vocabulario equiparando letras y fonemas (antes)",
+       "0,36",
+       "0,79",
+       "0,56"
+      ],
+      [
+       "… en el vocabulario equiparando fonemas y Zipf (ahora)",
+       "0,14",
+       "1,71",
+       "0,96"
+      ],
+      [
+       "H(P|G) por tipo en el vocabulario, antes",
+       "0,40",
+       "0,95",
+       "1,37"
+      ],
+      [
+       "H(P|G) por tipo en el vocabulario, ahora [IC 95 %]",
+       "0,30 [0,28; 0,32]",
+       "1,12 [1,10; 1,15]",
+       "1,47 [1,44; 1,49]"
+      ],
+      [
+       "H(P|G) por tipo en el pool de 10 000",
+       "0,29",
+       "1,15",
+       "1,49"
+      ]
+     ]
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "**Antes:** la selección dejaba afuera las palabras francesas e inglesas con dígrafos (en el vocabulario, ʃ, u y ɲ del francés y ð del inglés eran entre 5 y 7 veces más raros que en el pool). También sobrerrepresentaba las españolas con ch, ll y rr. El francés y el inglés estudiados eran más transparentes que los reales.",
+       "label": "Antes",
+       "body": "la selección dejaba afuera las palabras francesas e inglesas con dígrafos (en el vocabulario, ʃ, u y ɲ del francés y ð del inglés eran entre 5 y 7 veces más raros que en el pool). También sobrerrepresentaba las españolas con ch, ll y rr. El francés y el inglés estudiados eran más transparentes que los reales.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Ahora:** el vocabulario tiene la misma opacidad que el pool y la misma proporción de dígrafos.",
+       "label": "Ahora",
+       "body": "el vocabulario tiene la misma opacidad que el pool y la misma proporción de dígrafos.",
+       "resolved": false,
+       "children": [
+        {
+         "type": "list",
+         "ordered": false,
+         "items": [
+          {
+           "n": null,
+           "text": "Los tres idiomas quedan igualados en fonemas (diferencia estandarizada ≤ 0,04) y en frecuencia (≤ 0,10).",
+           "label": null,
+           "body": "Los tres idiomas quedan igualados en fonemas (diferencia estandarizada ≤ 0,04) y en frecuencia (≤ 0,10).",
+           "resolved": false,
+           "children": []
+          },
+          {
+           "n": null,
+           "text": "En letras difieren: 6,4 por palabra en español, 7,9 en francés y 7,2 en inglés. Es lo esperable, porque leer en francés o en inglés es, también, leer más letras por sonido.",
+           "label": null,
+           "body": "En letras difieren: 6,4 por palabra en español, 7,9 en francés y 7,2 en inglés. Es lo esperable, porque leer en francés o en inglés es, también, leer más letras por sonido.",
+           "resolved": false,
+           "children": []
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "n": null,
+       "text": "**Al analizar:** el número de letras entra como covariable cuando se compare la dificultad de leer palabras entre idiomas. En el lado auditivo (los jueces y el lector) no hace falta: ahí las palabras ya están igualadas en fonemas.",
+       "label": "Al analizar",
+       "body": "el número de letras entra como covariable cuando se compare la dificultad de leer palabras entre idiomas. En el lado auditivo (los jueces y el lector) no hace falta: ahí las palabras ya están igualadas en fonemas.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "fonemas",
+   "file": "FONEMAS.md",
+   "key": "clases-chicas",
+   "title": "5. Clases con pocos ejemplos",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "Con N = 1200 tienen menos de 20 tokens de entrenamiento:"
+    },
+    {
+     "type": "table",
+     "header": [
+      "Idioma",
+      "Equiparando letras y fonemas (antes)",
+      "Equiparando fonemas y Zipf (ahora)"
+     ],
+     "rows": [
+      [
+       "Español",
+       "23 de 24: ɲ (11)",
+       "22 de 24: ɲ (10), tʃ (15)"
+      ],
+      [
+       "Francés",
+       "28 de 34: ɲ (1), œ̃ (2), ʃ (4), ø (5), u (10), œ (16)",
+       "30 de 34: œ̃ (1), ɲ (3), œ (14), ø (15)"
+      ],
+      [
+       "Inglés",
+       "34 de 41: ð (1), ɔɪ (4), ʒ (5), aʊ (12), ʊ (13), θ (13), ɝ (16)",
+       "37 de 41: ʒ (1), ð (5), ɔɪ (7), θ (19)"
+      ]
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Las que quedan son fonemas raros de verdad, no un efecto de la selección: también son raros en el pool. Subir N no las cierra: con N = 2100 el francés sigue con œ̃ (4) y ɲ (15), y el inglés con ð, ʒ (8) y ɔɪ (16)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Decidido (2026-11-27): se completan con palabras del pool, sólo para el juez de fonemas** (`scripts/augment_rare_phonemes.py`)."
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "**Qué se agrega:** palabras del pool que no están en el vocabulario, de la más frecuente a la menos frecuente, hasta que cada fonema llegue a 20 apariciones de entrenamiento.",
+       "label": "Qué se agrega",
+       "body": "palabras del pool que no están en el vocabulario, de la más frecuente a la menos frecuente, hasta que cada fonema llegue a 20 apariciones de entrenamiento.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Cómo se graban:** con las mismas 4 voces y 5 variaciones, y se cortan sólo en los fonemas reforzados. Van en carpetas aparte (`data/audios/<lang>/pool_words/` y `phonemes_pool/`).",
+       "label": "Cómo se graban",
+       "body": "con las mismas 4 voces y 5 variaciones, y se cortan sólo en los fonemas reforzados. Van en carpetas aparte (`data/audios/<lang>/pool_words/` y `phonemes_pool/`).",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Quién las ve:** el lector no, y la partición del vocabulario no cambia. Los fonemas que el juez 1 escucha mejor no le enseñan al lector ninguna palabra.",
+       "label": "Quién las ve",
+       "body": "el lector no, y la partición del vocabulario no cambia. Los fonemas que el juez 1 escucha mejor no le enseñan al lector ninguna palabra.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "header": [
+      "Idioma",
+      "Palabras del pool",
+      "Fonemas reforzados (antes → después)"
+     ],
+     "rows": [
+      [
+       "Español",
+       "15 (*años*, *mucho*, *niño*…)",
+       "ɲ 10 → 20, tʃ 15 → 20"
+      ],
+      [
+       "Francés",
+       "40 (*un*, *peut*, *leur*, *ligne*…)",
+       "ɲ 3 → 20, ø 15 → 20, œ 14 → 21, **œ̃ 1 → 13**"
+      ],
+      [
+       "Inglés",
+       "48 (*the*, *that*, *think*, *boy*, *vision*…)",
+       "ð 5 → 20, θ 19 → 20, ɔɪ 7 → 20, ʒ 1 → 20"
+      ]
+     ]
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "n": null,
+       "text": "**œ̃ en francés no llega:** aparece sólo 21 veces en las 10 000 palabras del pool, y se excluyeron *und*, *brunswick*, *hunter*, *duncan* y *verdun* por ser nombres propios o palabras de otro idioma. Que sea tan raro es coherente con su fusión con ɛ̃ en el francés actual: queda la opción de juntarlas si el juez no las separa.",
+       "label": "œ̃ en francés no llega",
+       "body": "aparece sólo 21 veces en las 10 000 palabras del pool, y se excluyeron *und*, *brunswick*, *hunter*, *duncan* y *verdun* por ser nombres propios o palabras de otro idioma. Que sea tan raro es coherente con su fusión con ɛ̃ en el francés actual: queda la opción de juntarlas si el juez no las separa.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**Palabras de función en inglés:** las que refuerzan ð (*the*, *that*, *with*) son palabras de función. Es lo esperable, porque en inglés ð casi sólo aparece ahí.",
+       "label": "Palabras de función en inglés",
+       "body": "las que refuerzan ð (*the*, *that*, *with*) son palabras de función. Es lo esperable, porque en inglés ð casi sólo aparece ahí.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": null,
+       "text": "**En la app:** las palabras del pool se escuchan en el diccionario, en la opción «Pool (juez 1)». En Fonemas, los cortes del pool aparecen marcados con *.",
+       "label": "En la app",
+       "body": "las palabras del pool se escuchan en el diccionario, en la opción «Pool (juez 1)». En Fonemas, los cortes del pool aparecen marcados con *.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  },
+  {
+   "doc": "fonemas",
+   "file": "FONEMAS.md",
+   "key": "escuchar",
+   "title": "6. Qué escuchar antes de entrenar",
+   "blocks": [
+    {
+     "type": "list",
+     "ordered": true,
+     "items": [
+      {
+       "n": 1,
+       "text": "**Los cortes de las clases que se fusionan o son raras:** a/ɑ, œ̃/ɛ̃, e/ɛ en francés; ð/θ, ʒ y los diptongos en inglés; ɲ en español.",
+       "label": "Los cortes de las clases que se fusionan o son raras",
+       "body": "a/ɑ, œ̃/ɛ̃, e/ɛ en francés; ð/θ, ʒ y los diptongos en inglés; ɲ en español.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 2,
+       "text": "**Las voces de España leyendo la IPA latinoamericana**, para ver si el seseo suena natural.",
+       "label": "Las voces de España leyendo la IPA latinoamericana",
+       "body": ", para ver si el seseo suena natural.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 3,
+       "text": "**Las variaciones extremas:** `length_scale` cerca de 0,85 o 1,15 y `noise_scale` alto, para ver si alguna se vuelve ininteligible.",
+       "label": "Las variaciones extremas",
+       "body": "`length_scale` cerca de 0,85 o 1,15 y `noise_scale` alto, para ver si alguna se vuelve ininteligible.",
+       "resolved": false,
+       "children": []
+      },
+      {
+       "n": 4,
+       "text": "**Unas 20 palabras por idioma enteras, con los cortes dibujados encima**, para comprobar que cada límite cae donde se oye el cambio. Sólo las palabras de entrenamiento tienen cortes.",
+       "label": "Unas 20 palabras por idioma enteras, con los cortes dibujados encima",
+       "body": ", para comprobar que cada límite cae donde se oye el cambio. Sólo las palabras de entrenamiento tienen cortes.",
+       "resolved": false,
+       "children": []
+      }
+     ]
+    }
+   ],
+   "children": []
+  }
+ ]
+}
