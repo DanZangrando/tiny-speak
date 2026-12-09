@@ -38,7 +38,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 
 <h1>La opacidad ortográfica en la síntesis fonémica: un modelo computacional del paso de los fonemas a la palabra en español, francés e inglés</h1>
 <div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Primera versión · 8 de diciembre de 2026</div>
-<div class="draft"><b>Primera versión.</b> Todas las cifras son de la corrida <b>EXP-001</b> del experimento completo (8 de diciembre de 2026, commit <code>d367a93</code>, 190 minutos): reglas, jueces, centroides, TinyEyes, TinyReader con sus controles, análisis y espacios latentes, de punta a punta y sin retomar etapas (5 semillas por idioma y condición). Lo que falta verificar antes de una versión final está en §11. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
+<div class="draft"><b>Primera versión.</b> Todas las cifras son de la corrida <b>EXP-002</b> del experimento completo (9 de diciembre de 2026, commit <code>883c2fc</code>, 206 minutos; cada informe lleva el número de corrida): reglas, jueces, centroides, TinyEyes, TinyReader con sus controles, análisis y espacios latentes, de punta a punta y sin retomar etapas (5 semillas por idioma y condición). Lo que falta verificar antes de una versión final está en §11. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
 
 <div class="abstract">
 <p><b>Resumen.</b> Antes de aprender a leer, el niño ya reconoce las palabras de oído. Leer por mediación fonológica consiste en pasar cada letra a un sonido y unir esa serie en una palabra conocida. En una ortografía transparente, la serie que sale de leer letra por letra se parece mucho a la palabra hablada; en una opaca puede estar lejos y hay que repararla. Proponemos un modelo computacional de cuatro redes para medir cuánto cuesta aprender ese paso según la ortografía.</p>
@@ -232,7 +232,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 <h2>7. Resultados</h2>
 <h3>7.1 Validación de los instrumentos (preliminar)</h3>
 <table>
-<caption>Tabla 3. Jueces en prueba, igualados en entrenamiento, validación y prueba (semilla 0; corridas/EXP-001/experiments/judges/).</caption>
+<caption>Tabla 3. Jueces en prueba, igualados en entrenamiento, validación y prueba (semilla 0; corridas/EXP-002/experiments/judges/).</caption>
 <tr><th></th><th>Español</th><th>Francés</th><th>Inglés</th></tr>
 <tr><td>Palabras: hablantes nuevos de MSWC</td><td>81,2 %</td><td>85,8 %</td><td>81,8 %</td></tr>
 <tr><td>Palabras: voces de Piper de prueba</td><td>57,4 %</td><td>68,8 %</td><td>71,6 %</td></tr>
@@ -402,8 +402,8 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 </ul>
 <h3>11.3 Análisis y redacción</h3>
 <ul>
-<li><b>Prerregistro del análisis.</b> Sólo la opacidad tiene registro fechado. EXP-001 reprodujo un análisis ya definido después de ver las corridas exploratorias; registrarlo con fecha antes de una réplica con datos nuevos (otro vocabulario u otras voces).</li>
-<li><b>Réplica, no sólo reproducción.</b> EXP-001 repite las corridas exploratorias número por número (mismas semillas y código): confirma que el resultado sale de la cadena completa, no que sea robusto. Falta variar lo que el experimento fija (semillas de los jueces, vocabulario, voces).</li>
+<li><b>Prerregistro del análisis.</b> Sólo la opacidad tiene registro fechado. Las corridas EXP-001 y EXP-002 reprodujeron un análisis ya definido después de ver las corridas exploratorias; registrarlo con fecha antes de una réplica con datos nuevos (otro vocabulario u otras voces).</li>
+<li><b>Réplica, no sólo reproducción.</b> EXP-002 repite número por número a EXP-001 y a las corridas exploratorias (mismas semillas y código): confirma que el resultado sale de la cadena completa, no que sea robusto. Falta variar lo que el experimento fija (semillas de los jueces, vocabulario, voces).</li>
 <li><b>Modelo mixto.</b> El modelo con efectos aleatorios de semilla y palabra no converge; probar otra estimación (por ejemplo, máxima verosimilitud con aproximación de Laplace).</li>
 <li><b>Frecuencia × consistencia.</b> La predicción secundaria necesita el muestreo por frecuencia, que no se corrió.</li>
 <li><b>Ortografía artificial.</b> Fonología del español fija y opacidad manipulada, para pasar de la correlación entre tres idiomas a una manipulación causal.</li>
@@ -411,7 +411,7 @@ svg text { font-family: "DejaVu Sans", Arial, sans-serif; white-space: pre; }
 </ul>
 
 <h2>Disponibilidad</h2>
-<p class="small">Código, configuraciones, semillas e informes en el repositorio TinySpeak. Todas las cifras salen de <code>corridas/EXP-001/</code>: su manifiesto (commit, huellas de las entradas y de cada configuración, etapas con su log) y sus informes en <code>experiments/</code> (jueces en <code>judges/</code>; TinyEyes y TinyReader en <code>eyes/</code> y <code>reader/</code>, con el juez independiente y la sonda de orden; el análisis en <code>transparency/summary.json</code>; los espacios latentes en <code>latent/</code>). La opacidad sale de <code>PREREGISTRO.md</code>. El paquete <code>corridas/EXP-001/paquete/</code> tiene las tablas y figuras de esta corrida y se mira sin GPU (<code>python3 ver_resultados.py</code>).</p>
+<p class="small">Código, configuraciones, semillas e informes en el repositorio TinySpeak. Todas las cifras salen de <code>corridas/EXP-002/</code>: su manifiesto (commit, huellas de las entradas y de cada configuración, etapas con su log) y sus informes en <code>experiments/</code> (jueces en <code>judges/</code>; TinyEyes y TinyReader en <code>eyes/</code> y <code>reader/</code>, con el juez independiente y la sonda de orden; el análisis en <code>transparency/summary.json</code>; los espacios latentes en <code>latent/</code>). La opacidad sale de <code>PREREGISTRO.md</code>. El paquete <code>corridas/EXP-002/paquete/</code> tiene las tablas y figuras de esta corrida y se mira sin GPU (<code>python3 ver_resultados.py</code>).</p>
 
 <h2>Referencias</h2>
 <div class="refs">
