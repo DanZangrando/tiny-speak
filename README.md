@@ -21,6 +21,30 @@ Modelo computacional de la síntesis fonémica en la adquisición de la lectura,
 
 `TESIS.md`, `PLAN_IPA.md`, `PLAN_DATOS.md`, `MIGRACION.md`, `FONEMAS.md` y `walkthrough.md` son registros fechados de decisiones anteriores; lo vigente está en el paper y en `docs/pasos/`.
 
+## Cómo revisar este trabajo
+
+El paper, la aplicación y el código están en este repositorio, y se corresponden uno a uno (paper, sección «Cómo revisar este trabajo»). Hay tres maneras de revisarlo, de menos a más exigente:
+
+1. **Ver los resultados, sin instalar nada pesado** (sólo Python 3): `python3 ver_resultados.py`. Abre la app en modo resultados con las tablas y figuras de la corrida citable (EXP-002), el paper y muestras de los datos. En *Datos → Segmentación en fonemas* se escuchan y se ven, sobre el mismo espectrograma de mel que usa el juez, 40 palabras por idioma con 4 voces de Piper y 2 hablantes reales de MSWC, cada una con los límites de sus fonemas; cada fonema se reproduce como el corte con que se entrenó el juez.
+2. **Explorar con la API** (Python + Node, y `data/` completo, unas decenas de GB que no van al repositorio): la app en modo procesamiento (ver «App nueva» más abajo).
+3. **Reproducir el experimento** (GPU de 12 GB): generar los datos y correr `scripts/run_experiment.py`, que hace todas las etapas desde un commit limpio en unas 3,5 horas y publica el paquete de resultados.
+
+| Paper | App | Código | Cifras (en `corridas/EXP-002/`) |
+|---|---|---|---|
+| §3 El modelo | Método → Modelo y pasos | `models/`, `training/` | `configs/` |
+| §4.1–4.2 Vocabulario, alineación y opacidad | Datos → Vocabulario y opacidad · Reglas por letra | `scripts/build_lexicon.py`, `build_letter_rules.py` | `PREREGISTRO.md`, `experiments/letter_rules/` |
+| §4.3 Voces y variaciones | Datos → Audio · Diccionario y voces | `scripts/generate_audio_piper.py` | `data/audios/*/report.json` |
+| §4.4 Segmentación en fonemas | Datos → Segmentación en fonemas · Fonemas | `generate_audio_piper.py`, `align_mswc_phonemes.py` | `web/public/muestras/segmentacion/` |
+| §7.1 Jueces y compuerta | Entrenamiento → 1 · Jueces · Compuerta · Centroides | `scripts/run_judge.py`, `build_centroids.py` | `experiments/judges/` |
+| §7.2 TinyEyes | Entrenamiento → 2 · TinyEyes | `training/step2_eyes.py` | `experiments/eyes/` |
+| §7.3–7.4 TinyReader y efecto ortográfico | Resultados → Entre idiomas · Entrenamiento → 3 · TinyReader | `training/step3_reader.py`, `scripts/analyze_transparency.py` | `experiments/reader/`, `transparency/` |
+| §7.6 Espacios de los jueces | Resultados → Espacios latentes | `scripts/analyze_latent.py` | `experiments/latent/` |
+| §7.7 Análisis estadístico | (paper) | `scripts/analyze_statistics.py`, `utils/glmm.py` | `experiments/estadistica/` |
+| §7.8 Autoencoder | (paper) | `scripts/analyze_autoencoder.py` | `experiments/autoencoder/` |
+| La corrida | Resultados → Experimento | `scripts/run_experiment.py` | `manifest.json` |
+
+Las figuras del paper salen todas de `scripts/paper_figures.py` (más `scripts/figures_data.py` para las de datos), con el estilo de `utils/figstyle.py`: los mismos colores por idioma que la app (español `#1f8a70`, francés `#7a5cc2`, inglés `#d9622b`, validados para daltonismo). El PDF se arma con Chrome desde `paper/paper.html`, y `scripts/check_pdf_layout.py` avisa si una figura deja un hueco en la página anterior.
+
 ## Mirar los resultados en cualquier computadora (sin GPU)
 
 Cada corrida del experimento (`scripts/run_experiment.py`, número `EXP-NNN`) termina publicando su **paquete de resultados**: las respuestas de la API que usan las páginas (tablas, informes de test, comparación entre idiomas, espacios latentes, método, paper), las figuras de la corrida y su manifiesto (fechas, commit, parámetros, huellas de entradas, pesos y de cada archivo). Queda en `corridas/<ID>/paquete/`, en `web/public/paquete/<ID>/` y en el visor `visor/paquete/<ID>/`. Las corridas `PRUEBA-NNN` también se publican, marcadas como no citables, pero no se versionan.
@@ -38,7 +62,12 @@ Para mirarlo en una laptop (en una reunión), después de `git clone` (o `git pu
 
 La barra de arriba dice que es el **modo resultados**, qué corrida se mira (selector), si es citable o de prueba, las fechas de la corrida y de la publicación y el commit. Nada que necesite la API aparece (lanzar, parámetros, cancelar, filtrar el audio); si una página pide algo que no está en el paquete, lo dice. *Resultados → Experimento* muestra el manifiesto, las etapas con su log, las figuras y el paper. Las imágenes son para mirar; las cifras salen de las tablas.
 
-Para escuchar y mirar los datos sin `data/` (los ~23 GB de audio no se versionan), el visor trae **muestras de datos** en `web/public/muestras/`: las primeras entradas del diccionario con 2 variaciones por voz y sus cortes de fonema, cortes de cada fonema, la primera vista de cada tipo de audio (Piper y MSWC), 8 imágenes de cada letra por partición y el piloto de Piper (~37 MB, WAV originales). No son resultados de una corrida; se regeneran con `.venv/bin/python scripts/publish_samples.py`.
+Para escuchar y mirar los datos sin `data/` (los ~23 GB de audio no se versionan), el repositorio trae **muestras de datos** en `web/public/muestras/` (unos 50 MB, versionados):
+
+- `segmentacion/` (~15 MB): 40 palabras de entrenamiento por idioma, cada una con 4 voces de Piper y 2 clips de MSWC a 16 kHz y los límites de cada fonema, la alineación letra → fonemas y la lectura por regla. La usa *Datos → Segmentación en fonemas*. Se regenera con `.venv/bin/python scripts/publish_segmentation_samples.py`.
+- el resto (~37 MB): las primeras entradas del diccionario con 2 variaciones por voz y sus cortes de fonema, cortes de cada fonema, la primera vista de cada tipo de audio (Piper y MSWC), 8 imágenes de cada letra por partición y el piloto de Piper (WAV originales). Se regenera con `.venv/bin/python scripts/publish_samples.py`.
+
+No son resultados de una corrida: son una selección fija de las entradas.
 
 Para llevarlo a otra computadora sin clonar el repo: `dist/TinySpeak-visor.zip` (no se versiona) trae el visor, los paquetes EXP y las muestras; en macOS se abre con doble clic en «Abrir TinySpeak.command» (necesita `python3`).
 

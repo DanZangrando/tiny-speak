@@ -61,7 +61,9 @@ DATA_STATES: dict[str, dict] = {
 }
 
 # Idiomas: los mismos colores en todas las figuras (tinyspeak-ui)
-LANGUAGE_COLORS: dict[str, str] = {"es": "#1f8a70", "fr": "#7a5cc2", "en": "#c2477a"}
+# Validados para daltonismo (todos los pares; utils/figstyle.py usa los mismos). Antes inglés era
+# #c2477a, que con deuteranopia no se distinguía del español (ΔE 2).
+LANGUAGE_COLORS: dict[str, str] = {"es": "#1f8a70", "fr": "#7a5cc2", "en": "#d9622b"}
 LANGUAGE_ORDER = ["es", "fr", "en"]
 
 # Vías del proceso → token de color del front end

@@ -24,7 +24,7 @@ Proyecto de pasantía de grado: un modelo computacional de cómo se aprende a le
 | `--fg` | `#1a1c24` | `#e7e8ee` | Texto |
 | `--muted` | `#5b6070` | `#9aa0b2` | Texto secundario |
 
-Colores por idioma, para comparar transparencia (siempre los mismos en todas las figuras): español `#1f8a70`, francés `#7a5cc2`, inglés `#c2477a`. Viven en una tabla en Python y la API los entrega; el front end no los repite.
+Colores por idioma, para comparar transparencia (siempre los mismos en todas las figuras, de la app y del paper): español `#1f8a70`, francés `#7a5cc2`, inglés `#d9622b` (validados para daltonismo; el inglés era `#c2477a`, que con deuteranopia se confundía con el español). Condiciones de TinyReader: oráculo `#d9622b`, regla `#4a5bc4`, lectura `#1f8a70`; nunca en la misma figura que los idiomas coloreados. Las figuras del paper salen de `utils/figstyle.py`. Viven en una tabla en Python y la API los entrega; el front end no los repite.
 
 Los colores de cada vía guían la navegación: lo auditivo en `--sound`, lo visual en `--ink`, la lectura (integración) en `--lexicon`.
 

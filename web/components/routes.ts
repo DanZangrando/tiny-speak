@@ -29,6 +29,7 @@ export const SECTIONS: Section[] = [
       { href: "/datos/audio/", label: "Audio" },
       { href: "/datos/diccionario/", label: "Diccionario y voces" },
       { href: "/datos/fonemas/", label: "Fonemas" },
+      { href: "/datos/segmentacion/", label: "Segmentación en fonemas" },
       { href: "/datos/vocabulario/", label: "Vocabulario y opacidad" },
     ],
   },
