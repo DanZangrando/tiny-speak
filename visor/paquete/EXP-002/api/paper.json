@@ -92,7 +92,7 @@
    "blocks": [
     {
      "type": "paragraph",
-     "text": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 1b); los detalles numéricos están en la tabla 4."
+     "text": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 2); los detalles numéricos están en la tabla 4."
     },
     {
      "type": "paragraph",
@@ -100,7 +100,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 1b.** Correspondencia aproximada entre las etapas de TinyEars y la vía auditiva. Es una analogía funcional, no un modelo fisiológico: el banco de mel reproduce la descomposición tonotópica y la compresión de la intensidad; las capas aprendidas, la detección de patrones espectrotemporales y la integración en el tiempo."
+     "text": "**Figura 2.** Correspondencia aproximada entre las etapas de TinyEars y la vía auditiva. Es una analogía funcional, no un modelo fisiológico: el banco de mel reproduce la descomposición tonotópica y la compresión de la intensidad; las capas aprendidas, la detección de patrones espectrotemporales y la integración en el tiempo."
     },
     {
      "type": "paragraph",
@@ -225,7 +225,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 2.** Qué recibe TinyReader, con las reglas reales de los datos (§4.2). La «h» del español calla casi siempre y su regla es el silencio: la serie por regla de «hola» ya es la palabra. En inglés, la regla de la «a» es /ə/ y la de la «e» es /ɛ/: la serie por regla de «take» está a dos ediciones de la palabra real."
+     "text": "**Figura 3.** Qué recibe TinyReader, con las reglas reales de los datos (§4.2). La «h» del español calla casi siempre y su regla es el silencio: la serie por regla de «hola» ya es la palabra. En inglés, la regla de la «a» es /ə/ y la de la «e» es /ɛ/: la serie por regla de «take» está a dos ediciones de la palabra real."
     }
    ]
   },
@@ -322,7 +322,7 @@
     },
     {
      "type": "item",
-     "text": "**Viterbi.** Para cada palabra se toma el reparto más probable (figura 3b)."
+     "text": "**Viterbi.** Para cada palabra se toma el reparto más probable (figura 4)."
     },
     {
      "type": "paragraph",
@@ -330,7 +330,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 3b.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), en verde si coincide con lo que la letra hace en esa palabra y en rojo si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e»."
+     "text": "**Figura 4.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), con ✓ si coincide con lo que la letra hace en esa palabra y ✗ si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e»."
     },
     {
      "type": "table",
@@ -371,7 +371,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 3.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint)."
+     "text": "**Figura 5.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint)."
     },
     {
      "type": "paragraph",
@@ -416,7 +416,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 3c.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo verde es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra."
+     "text": "**Figura 6.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo violeta es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra."
     }
    ]
   },
@@ -528,15 +528,15 @@
    "blocks": [
     {
      "type": "paragraph",
-     "text": "El juez de fonemas aprende de fonemas sueltos, y el habla no viene separada en fonemas. Hay que cortar cada palabra en los tramos que corresponden a cada uno. Las dos fuentes de audio se cortan de manera distinta, porque de una se conocen los límites y de la otra hay que estimarlos (figura 3d)."
+     "text": "El juez de fonemas aprende de fonemas sueltos, y el habla no viene separada en fonemas. Hay que cortar cada palabra en los tramos que corresponden a cada uno. Las dos fuentes de audio se cortan de manera distinta, porque de una se conocen los límites y de la otra hay que estimarlos (figura 7)."
     },
     {
      "type": "caption",
-     "text": "**Figura 3d.** De la palabra escrita a los cortes de fonema. La transcripción de espeak-ng guía las dos fuentes. En Piper los límites salen de la propia síntesis; en MSWC, de un alineador. Los cortes de las dos fuentes se arman igual."
+     "text": "**Figura 7.** De la palabra escrita a los cortes de fonema. La transcripción de espeak-ng guía las dos fuentes. En Piper los límites salen de la propia síntesis; en MSWC, de un alineador. Los cortes de las dos fuentes se arman igual."
     },
     {
      "type": "paragraph",
-     "text": "**Piper: los límites que da la síntesis.** Piper no sólo produce el audio. Su modelo de duraciones decide cuántas muestras ocupa cada símbolo de la entrada, y la síntesis devuelve esa lista junto con el audio. Los símbolos se agrupan en los fonemas del vocabulario: un fonema puede ser más de un símbolo, como /tʃ/, y el acento suma su duración al fonema siguiente. Así se obtienen los límites de cada fonema en ese audio, sin estimarlos (figura 3e, izquierda). La palabra cuya cadena de símbolos no coincide con su transcripción se descarta. El núcleo mediano de un fonema dura 70 ms en español y 81 ms en francés e inglés."
+     "text": "**Piper: los límites que da la síntesis.** Piper no sólo produce el audio. Su modelo de duraciones decide cuántas muestras ocupa cada símbolo de la entrada, y la síntesis devuelve esa lista junto con el audio. Los símbolos se agrupan en los fonemas del vocabulario: un fonema puede ser más de un símbolo, como /tʃ/, y el acento suma su duración al fonema siguiente. Así se obtienen los límites de cada fonema en ese audio, sin estimarlos (figura 8, izquierda). La palabra cuya cadena de símbolos no coincide con su transcripción se descarta. El núcleo mediano de un fonema dura 70 ms en español y 81 ms en francés e inglés."
     },
     {
      "type": "paragraph",
@@ -564,27 +564,27 @@
     },
     {
      "type": "paragraph",
-     "text": "Pasan el filtro el 45 % de los clips en español, el 36 % en francés y el 40 % en inglés (41 807, 54 337 y 167 910 clips). Antes de igualar entre idiomas dan 222 514, 270 475 y 878 528 cortes. Los límites caen en múltiplos de 20 ms, y entre el 7 y el 8 % de los cortes dura menos de 40 ms. La figura 3e muestra que, en un clip bien reconocido, la alineación ubica los fonemas donde el espectrograma muestra los cambios de formantes y la fricción."
+     "text": "Pasan el filtro el 45 % de los clips en español, el 36 % en francés y el 40 % en inglés (41 807, 54 337 y 167 910 clips). Antes de igualar entre idiomas dan 222 514, 270 475 y 878 528 cortes. Los límites caen en múltiplos de 20 ms, y entre el 7 y el 8 % de los cortes dura menos de 40 ms. La figura 8 muestra que, en un clip bien reconocido, la alineación ubica los fonemas donde el espectrograma muestra los cambios de formantes y la fricción."
     },
     {
      "type": "caption",
-     "text": "**Figura 3e.** La misma palabra en cada idioma, sintetizada por Piper (izquierda, límites de la síntesis) y dicha por un hablante de MSWC (derecha, límites de la alineación forzada; el clip con menor PER de esa palabra). Arriba, la onda; abajo, el espectrograma de mel con los mismos parámetros que el juez (80 bandas, ventana de 25 ms cada 10 ms). Se ven los rasgos que separan los fonemas: la fricción de /tʃ/ en las bandas altas, el silencio de cierre antes de /k/ y /t/, los formantes estables de las vocales y su desplazamiento en el diptongo /aɪ/. El clip francés de MSWC es habla real con ruido, y sus límites son menos nítidos."
+     "text": "**Figura 8.** La misma palabra en cada idioma, sintetizada por Piper (izquierda, límites de la síntesis) y dicha por un hablante de MSWC (derecha, límites de la alineación forzada; el clip con menor PER de esa palabra). Arriba, la onda; abajo, el espectrograma de mel con los mismos parámetros que el juez (80 bandas, ventana de 25 ms cada 10 ms). Se ven los rasgos que separan los fonemas: la fricción de /tʃ/ en las bandas altas, el silencio de cierre antes de /k/ y /t/, los formantes estables de las vocales y su desplazamiento en el diptongo /aɪ/. El clip francés de MSWC es habla real con ruido, y sus límites son menos nítidos."
     },
     {
      "type": "paragraph",
-     "text": "**Cómo se arma cada corte.** Los límites dan el núcleo del fonema. El corte agrega 20 ms a cada lado, para incluir la transición hacia y desde los vecinos, que lleva buena parte de la información de una consonante. Si queda por debajo de 60 ms se completa con ceros, mitad a cada lado. Las oclusivas incluyen cierre y explosión. El silencio antes y después de la palabra se corta como una clase más («sil») si dura al menos 60 ms y está 25 dB por debajo de la palabra (figura 3f). Los cortes de MSWC se arman igual, con su margen y su mínimo. Sólo se cortan las palabras de entrenamiento: los fonemas de prueba vienen de las voces y los hablantes reservados."
+     "text": "**Cómo se arma cada corte.** Los límites dan el núcleo del fonema. El corte agrega 20 ms a cada lado, para incluir la transición hacia y desde los vecinos, que lleva buena parte de la información de una consonante. Si queda por debajo de 60 ms se completa con ceros, mitad a cada lado. Las oclusivas incluyen cierre y explosión. El silencio antes y después de la palabra se corta como una clase más («sil») si dura al menos 60 ms y está 25 dB por debajo de la palabra (figura 9). Los cortes de MSWC se arman igual, con su margen y su mínimo. Sólo se cortan las palabras de entrenamiento: los fonemas de prueba vienen de las voces y los hablantes reservados."
     },
     {
      "type": "caption",
-     "text": "**Figura 3f.** Los cortes de «chico» en una voz de Piper. En verde oscuro, el segmento de cada fonema según la síntesis; en verde claro, el corte con su margen, que se superpone con el vecino. En gris, los silencios inicial y final."
+     "text": "**Figura 9.** Los cortes de «chico» en una voz de Piper. En violeta, el segmento de cada fonema según la síntesis; en violeta claro, el corte con su margen, que se superpone con el vecino. En gris, los silencios inicial y final."
     },
     {
      "type": "paragraph",
-     "text": "**Inventario.** Las clases de cada juez de fonemas son los fonemas de espeak-ng normalizados a nivel fonémico, más el silencio: 25 en español, 35 en francés y 42 en inglés (figura 3g). Su frecuencia es desigual, como en el habla. En español /a/ tiene 17 000 cortes de entrenamiento y /ɲ/ unos 400; en inglés, /ɪ/ 10 600 y /ʒ/ unos 150. El juez se evalúa con exactitud balanceada (tabla 3) para que las clases frecuentes no dominen la medida."
+     "text": "**Inventario.** Las clases de cada juez de fonemas son los fonemas de espeak-ng normalizados a nivel fonémico, más el silencio: 25 en español, 35 en francés y 42 en inglés (figura 10). Su frecuencia es desigual, como en el habla. En español /a/ tiene 17 000 cortes de entrenamiento y /ɲ/ unos 400; en inglés, /ɪ/ 10 600 y /ʒ/ unos 150. El juez se evalúa con exactitud balanceada (tabla 3) para que las clases frecuentes no dominen la medida."
     },
     {
      "type": "caption",
-     "text": "**Figura 3g.** Cortes de entrenamiento por fonema en el juez de cada idioma (Piper y MSWC igualado; centroids.pt de la corrida), coloreados por clase."
+     "text": "**Figura 10.** Cortes de entrenamiento por fonema en el juez de cada idioma (Piper y MSWC igualado; centroids.pt de la corrida), coloreados por clase."
     }
    ]
   },
@@ -641,7 +641,7 @@
     },
     {
      "type": "item",
-     "text": "**Distancia de reparación por palabra.** Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 2)."
+     "text": "**Distancia de reparación por palabra.** Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 3)."
     },
     {
      "type": "item",
@@ -931,8 +931,12 @@
      ]
     },
     {
+     "type": "caption",
+     "text": "**Figura 11.** El resultado principal. Izquierda: exactitud de TinyReader en las 200 palabras de prueba, por idioma y condición; cada punto es una semilla y la raya, la media. Con los fonemas reales (oráculo) los tres idiomas leen igual; leyendo por regla, el francés y el inglés bajan y el español no. Derecha: el efecto ortográfico (lectura − oráculo) con su IC 95 % y el valor p corregido de §7.7."
+    },
+    {
      "type": "paragraph",
-     "text": "Con los fonemas reales los tres idiomas leen igual. Leyendo por regla, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos, en el orden de su opacidad. Las diferencias con el español tienen intervalos lejos de cero; la diferencia entre inglés y francés es más chica y más frágil (§7.7). Con blancos al azar no hay generalización: lo que TinyReader aprende se apoya en la estructura fonológica del espacio del juez. La lectura queda igual o por encima de la regla con centroides exactos, así que el error visual de TinyEyes no explica la pérdida."
+     "text": "Con los fonemas reales los tres idiomas leen igual (figura 11). Leyendo por regla, el español no pierde nada y el francés y el inglés pierden 9 y 14 puntos, en el orden de su opacidad. Las diferencias con el español tienen intervalos lejos de cero; la diferencia entre inglés y francés es más chica y más frágil (§7.7). Con blancos al azar no hay generalización: lo que TinyReader aprende se apoya en la estructura fonológica del espacio del juez. La lectura queda igual o por encima de la regla con centroides exactos, así que el error visual de TinyEyes no explica la pérdida."
     },
     {
      "type": "paragraph",
@@ -1040,7 +1044,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 4.** Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad."
+     "text": "**Figura 12.** Exactitud en validación por época (media ± desvío entre 5 semillas). La línea punteada es el criterio: 90 % del máximo del oráculo de cada idioma. Las tres condiciones llegan a su meseta hacia la época 20; en francés e inglés la lectura y la regla se estabilizan por debajo del criterio (5 de 5 semillas censuradas en 150 épocas), en español lo alcanzan en 9 épocas, como el oráculo. La diferencia está en la asíntota, no en la velocidad."
     }
    ]
   },
@@ -1050,7 +1054,7 @@
    "blocks": [
     {
      "type": "caption",
-     "text": "**Figura 5.** Acierto en prueba (lectura, promedio de 5 semillas) según la distancia de reparación de la palabra."
+     "text": "**Figura 13.** Acierto en prueba (lectura, promedio de 5 semillas) según la distancia de reparación de la palabra."
     },
     {
      "type": "paragraph",
@@ -1119,11 +1123,11 @@
     },
     {
      "type": "paragraph",
-     "text": "**Fonemas.** Cada fonema se describió con ocho rasgos tomados del cuadro de la AFI: clase, modo, lugar, sonoridad, altura, anterioridad, redondeo y nasalidad. En los tres idiomas, los fonemas que comparten más rasgos quedan más cerca en el espacio del juez (tabla 11). El juez separa sobre todo vocales de consonantes, sonoras de sordas y el modo de articulación; el lugar casi no lo separa. Los vecinos más cercanos son pares fonéticos: /m/–/n/, /p/–/t/, /d/–/ɡ/, /e/–/i/, /o/–/u/, /ɾ/–/r/ en español. En la figura 6 las vocales nasales del francés y las sibilantes del francés y del inglés forman grupos propios. Los jueces se entrenaron por separado, y aun así la geometría de los fonemas que comparten dos idiomas se parece: ρ = 0,85 entre español y francés (19 fonemas), 0,73 entre español e inglés (16) y 0,70 entre francés e inglés (22), todas con p < 0,001. El juez del inglés, el de menor acuerdo sobre audio nuevo, es también el menos organizado por rasgos."
+     "text": "**Fonemas.** Cada fonema se describió con ocho rasgos tomados del cuadro de la AFI: clase, modo, lugar, sonoridad, altura, anterioridad, redondeo y nasalidad. En los tres idiomas, los fonemas que comparten más rasgos quedan más cerca en el espacio del juez (tabla 11). El juez separa sobre todo vocales de consonantes, sonoras de sordas y el modo de articulación; el lugar casi no lo separa. Los vecinos más cercanos son pares fonéticos: /m/–/n/, /p/–/t/, /d/–/ɡ/, /e/–/i/, /o/–/u/, /ɾ/–/r/ en español. En la figura 14 las vocales nasales del francés y las sibilantes del francés y del inglés forman grupos propios. Los jueces se entrenaron por separado, y aun así la geometría de los fonemas que comparten dos idiomas se parece: ρ = 0,85 entre español y francés (19 fonemas), 0,73 entre español e inglés (16) y 0,70 entre francés e inglés (22), todas con p < 0,001. El juez del inglés, el de menor acuerdo sobre audio nuevo, es también el menos organizado por rasgos."
     },
     {
      "type": "caption",
-     "text": "**Figura 6.** Centroides del juez de fonemas proyectados en sus dos primeras componentes principales (PCA), coloreados por modo de articulación (consonantes) o altura (vocales)."
+     "text": "**Figura 14.** Centroides del juez de fonemas proyectados en sus dos primeras componentes principales (PCA), coloreados por clase de sonido. Las vocales, las oclusivas y las fricativas ocupan regiones propias; los pares fonéticos (/m/–/n/, /p/–/t/) quedan juntos."
     },
     {
      "type": "paragraph",
@@ -1131,7 +1135,7 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 7.** Centroides del juez de palabras proyectados con t-SNE (perplejidad 30), coloreados por la clase del primer fonema. t-SNE conserva vecindades, no distancias globales: la figura ilustra, la medida es la de la tabla 11."
+     "text": "**Figura 15.** Centroides del juez de palabras proyectados con t-SNE (perplejidad 30), coloreados por la clase del primer fonema. t-SNE conserva vecindades, no distancias globales: la figura ilustra, la medida es la de la tabla 11."
     },
     {
      "type": "table",
@@ -1438,23 +1442,23 @@
     },
     {
      "type": "caption",
-     "text": "**Figura 8.** Código de 2 dimensiones de un autoencoder entrenado sin etiquetas sobre las imágenes auditivas de cortes de fonema de prueba. Arriba, coloreado por la clase del fonema; abajo, por la fuente. Los brazos son clases de sonido y la fuente no separa nada."
+     "text": "**Figura 16.** Código de 2 dimensiones de un autoencoder entrenado sin etiquetas sobre las imágenes auditivas de cortes de fonema de prueba. Arriba, coloreado por la clase del fonema; abajo, por la fuente. Los brazos son clases de sonido; la fuente casi no separa."
     },
     {
      "type": "caption",
-     "text": "**Figura 9.** Lo mismo para los clips de palabras de prueba, coloreados por la clase del primer fonema (arriba) y por la fuente (abajo; aquí MSWC en azul). Los clips de MSWC forman lóbulos propios, sobre todo los de palabras cortas."
+     "text": "**Figura 17.** Lo mismo para los clips de palabras de prueba, coloreados por la clase del primer fonema (arriba) y por la fuente (abajo). Los clips de MSWC (gris oscuro) forman lóbulos propios, sobre todo los de palabras cortas."
     },
     {
      "type": "paragraph",
-     "text": "**Lo que confirma.** En el espacio de fonemas, lo que el autoencoder encuentra solo es la estructura que §7.6 midió con los rasgos. Con pocos grupos, las particiones siguen sobre todo el modo de articulación. En francés, por ejemplo, los cinco grupos elegidos por silueta son oclusivas, fricativas, nasales, vocales y aproximantes, y silencio. En la figura 8 cada clase de sonido es un brazo que sale del centro. La fuente y la voz no organizan nada (información mutua ≤ 0,05): el juez ya separó el contenido fonético de quién habla y cómo se grabó, que es lo que la normalización por hablante y los datos mezclados buscaban."
+     "text": "**Lo que confirma.** En el espacio de fonemas, lo que el autoencoder encuentra solo es la estructura que §7.6 midió con los rasgos. Con pocos grupos, las particiones siguen sobre todo el modo de articulación. En francés, por ejemplo, los cinco grupos elegidos por silueta son oclusivas, fricativas, nasales, vocales y aproximantes, y silencio. En la figura 16 cada clase de sonido es un brazo que sale del centro. La fuente y la voz no organizan nada (información mutua ≤ 0,05): el juez ya separó el contenido fonético de quién habla y cómo se grabó, que es lo que la normalización por hablante y los datos mezclados buscaban."
     },
     {
      "type": "paragraph",
-     "text": "**Lo que agrega.** Primero, el espacio es curvo. Con 8 dimensiones, el autoencoder reconstruye entre el 91 y el 96 % de la varianza de los fonemas y PCA entre el 58 y el 68 %. En las palabras, 64–67 % frente a 35–37 %. Los datos viven en una superficie de pocas dimensiones pero no plana, y una proyección lineal como la de la figura 6 subestima cuánto se ordenan. Segundo, esa compresión no descubre una agrupación lingüística nueva. Los grupos del código coinciden con las clases y los rasgos lo mismo que los del espacio original. El RSA queda parecido: mejora en inglés (0,55 frente a 0,44), baja en español (0,49 frente a 0,56) y empeora un poco en las palabras. La estructura que se ve en los rasgos y en los bordes de la palabra es la principal, y el análisis analítico de §7.6 no se estaba perdiendo otra."
+     "text": "**Lo que agrega.** Primero, el espacio es curvo. Con 8 dimensiones, el autoencoder reconstruye entre el 91 y el 96 % de la varianza de los fonemas y PCA entre el 58 y el 68 %. En las palabras, 64–67 % frente a 35–37 %. Los datos viven en una superficie de pocas dimensiones pero no plana, y una proyección lineal como la de la figura 14 subestima cuánto se ordenan. Segundo, esa compresión no descubre una agrupación lingüística nueva. Los grupos del código coinciden con las clases y los rasgos lo mismo que los del espacio original. El RSA queda parecido: mejora en inglés (0,55 frente a 0,44), baja en español (0,49 frente a 0,56) y empeora un poco en las palabras. La estructura que se ve en los rasgos y en los bordes de la palabra es la principal, y el análisis analítico de §7.6 no se estaba perdiendo otra."
     },
     {
      "type": "paragraph",
-     "text": "Tercero, y es lo más interesante, en el espacio de palabras la división más gruesa no es lingüística. En francés e inglés, la partición con mejor silueta tiene dos grupos: uno de clips de MSWC, sobre todo de palabras cortas de dos o tres fonemas, y el resto (figura 9). En español tiene seis, y el más grande es también de clips de MSWC de palabras de tres fonemas (86 %). La fuente tiene una información mutua de 0,07–0,23 con esas particiones, frente a menos de 0,01 en los fonemas. El análisis de §7.6 no podía verlo, porque el centroide de cada palabra promedia todas las fuentes. Una explicación probable es el formato de MSWC: clips de un segundo recortados de oraciones leídas. En una palabra corta, buena parte del clip es silencio o habla vecina, y el promedio temporal del juez lo incluye. Dentro de cada palabra, entonces, la variación más grande entre ejemplos es el canal y la duración, no el contenido. Eso no afecta la medida principal, que usa centroides y compara los mismos idiomas con la misma mezcla de fuentes. Pero sugiere una mejora del juez para un trabajo posterior: recortar los clips de MSWC al habla, o promediar sólo sobre los cuadros con voz."
+     "text": "Tercero, y es lo más interesante, en el espacio de palabras la división más gruesa no es lingüística. En francés e inglés, la partición con mejor silueta tiene dos grupos: uno de clips de MSWC, sobre todo de palabras cortas de dos o tres fonemas, y el resto (figura 17). En español tiene seis, y el más grande es también de clips de MSWC de palabras de tres fonemas (86 %). La fuente tiene una información mutua de 0,07–0,23 con esas particiones, frente a menos de 0,01 en los fonemas. El análisis de §7.6 no podía verlo, porque el centroide de cada palabra promedia todas las fuentes. Una explicación probable es el formato de MSWC: clips de un segundo recortados de oraciones leídas. En una palabra corta, buena parte del clip es silencio o habla vecina, y el promedio temporal del juez lo incluye. Dentro de cada palabra, entonces, la variación más grande entre ejemplos es el canal y la duración, no el contenido. Eso no afecta la medida principal, que usa centroides y compara los mismos idiomas con la misma mezcla de fuentes. Pero sugiere una mejora del juez para un trabajo posterior: recortar los clips de MSWC al habla, o promediar sólo sobre los cuadros con voz."
     }
    ]
   },
@@ -1473,7 +1477,7 @@
     },
     {
      "type": "paragraph",
-     "text": "Dos predicciones no se cumplen. La primera es que el aprendizaje sería más lento: las tres condiciones llegan a su meseta hacia la época 20, y lo que cambia es la altura de esa meseta (figura 4). La segunda es que el error de cada palabra crecería con su distancia de reparación: una vez controlados el idioma, el largo y el juez, la distancia no agrega (tabla 8). La expectativa de que el francés quedaría cerca del inglés (por palabras exactas por regla parecían casi iguales: 7,8 y 4,2 %) no se puede descartar. El francés pierde 5 puntos menos que el inglés, y el *bootstrap* jerárquico excluye el cero; el juez independiente agranda la diferencia. Pero la diferencia no resiste la corrección por comparaciones múltiples (pHolm = 0,075), y dentro de cada palabra el modelo mixto no la distingue (p = 0,62; §7.7). El orden de las medias sigue al de la entropía H(P|G) (0,30, 1,12 y 1,47 bits). Que siga a una medida gradual de la opacidad y no a una de todo o nada es una observación con tres idiomas, no una prueba. Lo que el diseño muestra con firmeza es la separación entre el español y las dos ortografías opacas."
+     "text": "Dos predicciones no se cumplen. La primera es que el aprendizaje sería más lento: las tres condiciones llegan a su meseta hacia la época 20, y lo que cambia es la altura de esa meseta (figura 12). La segunda es que el error de cada palabra crecería con su distancia de reparación: una vez controlados el idioma, el largo y el juez, la distancia no agrega (tabla 8). La expectativa de que el francés quedaría cerca del inglés (por palabras exactas por regla parecían casi iguales: 7,8 y 4,2 %) no se puede descartar. El francés pierde 5 puntos menos que el inglés, y el *bootstrap* jerárquico excluye el cero; el juez independiente agranda la diferencia. Pero la diferencia no resiste la corrección por comparaciones múltiples (pHolm = 0,075), y dentro de cada palabra el modelo mixto no la distingue (p = 0,62; §7.7). El orden de las medias sigue al de la entropía H(P|G) (0,30, 1,12 y 1,47 bits). Que siga a una medida gradual de la opacidad y no a una de todo o nada es una observación con tres idiomas, no una prueba. Lo que el diseño muestra con firmeza es la separación entre el español y las dos ortografías opacas."
     }
    ]
   },

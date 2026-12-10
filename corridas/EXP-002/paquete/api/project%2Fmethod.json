@@ -126,7 +126,7 @@
     "n": 1,
     "key": "3.1",
     "label": "Paso 1 · Jueces auditivos (TinyEars)",
-    "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 1b); los detalles numéricos están en la tabla 4.",
+    "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 2); los detalles numéricos están en la tabla 4.",
     "children": [
      {
       "type": "paragraph",
@@ -412,7 +412,7 @@
        "children": []
       },
       {
-       "text": "**Viterbi.** Para cada palabra se toma el reparto más probable (figura 3b).",
+       "text": "**Viterbi.** Para cada palabra se toma el reparto más probable (figura 4).",
        "children": []
       }
      ]
@@ -423,7 +423,7 @@
     },
     {
      "type": "paragraph",
-     "text": "**Figura 3b.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), en verde si coincide con lo que la letra hace en esa palabra y en rojo si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e».",
+     "text": "**Figura 4.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), con ✓ si coincide con lo que la letra hace en esa palabra y ✗ si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e».",
      "caption": true
     },
     {
@@ -465,7 +465,7 @@
     },
     {
      "type": "paragraph",
-     "text": "**Figura 3.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint).",
+     "text": "**Figura 5.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint).",
      "caption": true
     },
     {
@@ -511,7 +511,7 @@
     },
     {
      "type": "paragraph",
-     "text": "**Figura 3c.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo verde es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra.",
+     "text": "**Figura 6.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo violeta es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra.",
      "caption": true
     }
    ],
@@ -693,7 +693,7 @@
        "children": []
       },
       {
-       "text": "**Distancia de reparación por palabra.** Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 2).",
+       "text": "**Distancia de reparación por palabra.** Distancia de edición fonémica entre la lectura por regla y la pronunciación real (figura 3).",
        "children": []
       },
       {
