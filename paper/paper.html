@@ -12,7 +12,10 @@ h1 { font-size: 17pt; line-height: 1.25; margin: 0 0 6pt; font-weight: 600; }
 h2 { font-size: 12.5pt; margin: 18pt 0 6pt; font-weight: 600; break-after: avoid; }
 h3 { font-size: 11pt; margin: 12pt 0 4pt; font-weight: 600; font-style: italic; break-after: avoid; }
 p { margin: 0 0 7pt; text-align: justify; hyphens: auto; }
-.meta { color: var(--muted); font-size: 9.5pt; margin-bottom: 12pt; }
+.authors { font-size: 11.5pt; margin: 2pt 0 3pt; }
+.author { font-weight: 600; }
+.meta { color: var(--muted); font-size: 9.5pt; margin-bottom: 12pt; line-height: 1.55; }
+.meta b { color: var(--ink); font-weight: 600; }
 .draft { border: 1px solid var(--warnS); background: var(--warn); color: #633806; padding: 6pt 9pt; font-size: 9pt; margin: 8pt 0 12pt; border-radius: 3pt; }
 .abstract { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 8pt 0; margin: 10pt 0 14pt; font-size: 10pt; }
 .abstract p { margin-bottom: 5pt; }
@@ -40,7 +43,8 @@ table.arch td, table.arch th { padding: 3pt 3pt; }
 <body>
 
 <h1>La opacidad ortográfica en la síntesis fonémica: un modelo computacional del paso de los fonemas a la palabra en español, francés e inglés</h1>
-<div class="meta">Daniel Zangrando Lariccia · Pasantía de grado · Proyecto TinySpeak · Versión final con la corrida EXP-002 · 9 de diciembre de 2026</div>
+<div class="authors"><span class="author">Daniel Zangrando Lariccia</span></div>
+<div class="meta">Tutor: <b>Juan Carlos Valle Lisboa</b> (Facultad de Ciencias) · Con la colaboración de <b>Martín Dutra</b><br>Pasantía de grado · Proyecto TinySpeak · Versión final con la corrida EXP-002 · 10 de diciembre de 2026</div>
 <div class="draft"><b>Versión final.</b> Agrega a la primera versión el análisis estadístico completo (§7.7): pruebas con corrección por comparaciones múltiples, el modelo mixto por palabra y los intervalos del juez independiente. Las cifras de la corrida no cambian. Todas las cifras son de la corrida <b>EXP-002</b> del experimento completo (9 de diciembre de 2026, commit <code>883c2fc</code>, 206 minutos; cada informe lleva el número de corrida): reglas, jueces, centroides, TinyEyes, TinyReader con sus controles, análisis y espacios latentes, de punta a punta y sin retomar etapas (5 semillas por idioma y condición). Lo que queda por verificar en trabajos posteriores está en §11. Las referencias marcadas con † falta cotejarlas con la publicación.</div>
 
 <div class="abstract">
@@ -598,6 +602,8 @@ table.arch td, table.arch th { padding: 3pt 3pt; }
 <li><b>Referencias.</b> Cotejar con la publicación las marcadas con †.</li>
 </ul>
 
+<h2>Créditos y agradecimientos</h2>
+<p>Este trabajo no es de una sola persona. <b>Juan Carlos Valle Lisboa</b> (Facultad de Ciencias) es el tutor de la pasantía y de la tesis: orientó el planteo del problema y acompañó el trabajo en todas sus etapas. <b>Martín Dutra</b> colaboró a lo largo de todo el proyecto. A los dos, gracias por su tiempo, sus ideas y su ayuda.</p>
 <h2>Disponibilidad</h2>
 <p class="small">Código, configuraciones, semillas e informes en el repositorio TinySpeak. Todas las cifras salen de <code>corridas/EXP-002/</code>: su manifiesto (commit, huellas de las entradas y de cada configuración, etapas con su log) y sus informes en <code>experiments/</code> (jueces en <code>judges/</code>; TinyEyes y TinyReader en <code>eyes/</code> y <code>reader/</code>, con el juez independiente y la sonda de orden; el análisis en <code>transparency/summary.json</code> y las pruebas estadísticas en <code>estadistica/summary.json</code>; el autoencoder en <code>autoencoder/</code>; los espacios latentes en <code>latent/</code>). La opacidad sale de <code>PREREGISTRO.md</code>. El paquete <code>corridas/EXP-002/paquete/</code> tiene las tablas y figuras de esta corrida y se mira sin GPU (<code>python3 ver_resultados.py</code>).</p>
 
