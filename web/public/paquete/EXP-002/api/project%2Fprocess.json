@@ -125,8 +125,28 @@
    "n": 1,
    "key": "3.1",
    "label": "Paso 1 · Jueces auditivos (TinyEars)",
-   "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. La escala de mel emula la tonotopía de la cóclea, que reparte las frecuencias de forma aproximadamente logarítmica. La convolución detecta patrones locales de tiempo y frecuencia. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba.",
+   "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 1b); los detalles numéricos están en la tabla 4.",
    "children": [
+    {
+     "type": "paragraph",
+     "text": "**La cóclea: banco de filtros de mel.** La membrana basilar descompone el sonido por frecuencia según el lugar: cada punto vibra al máximo con una frecuencia característica, de los agudos en la base a los graves en el ápice. Esa organización, la *tonotopía*, se conserva en el nervio auditivo y hasta la corteza. La relación entre lugar y frecuencia es casi lineal por debajo de ~1 kHz y casi logarítmica por encima (función de Greenwood; Greenwood, 1990†). La escala de mel, construida a partir de juicios de altura tonal (Stevens, Volkmann y Newman, 1937†), tiene la misma forma, y por eso un banco de filtros de mel es la aproximación estándar de esa primera etapa. El juez usa 80 filtros triangulares de mel sobre audio a 16 kHz, con ventanas de 25 ms cada 10 ms. Cada banda hace de un grupo de fibras del nervio auditivo sintonizadas a una frecuencia característica. El logaritmo de la energía imita la compresión de la intensidad que hacen las células ciliadas: el oído responde a cocientes de intensidad (decibeles), no a diferencias. Este banco de filtros es fijo: no se aprende, como no se aprende la mecánica de la cóclea."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Normalización por hablante.** El log-mel de cada voz se centra y se escala con la media y el desvío por banda de todo el audio de esa voz, sin usar etiquetas. Equivale a la normalización perceptiva por la que el oyente ajusta su escucha al tracto vocal y al timbre de quien habla (Ladefoged y Broadbent, 1957†). Sin ella, con dos voces sintéticas de entrenamiento, el juez aprendía las voces y no los sonidos (§4.3)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Las primeras estaciones auditivas: convolución en el tiempo.** Las convoluciones no reemplazan a la membrana basilar, que ya está modelada por el banco de mel. Hacen lo que hacen las neuronas de las estaciones siguientes (colículo inferior, corteza auditiva primaria). Cada una tiene un *campo receptivo espectrotemporal*: responde a un patrón de energía en un rango de frecuencias y en una ventana corta de tiempo, como un formante que sube o un ruido de fricción (deCharms, Blake y Merzenich, 1998†; Chi, Ru y Shamma, 2005†). En el juez, las 80 bandas entran como canales de una convolución en una dimensión sobre el tiempo. Cada filtro aprendido es así un campo receptivo espectrotemporal: pondera todas las bandas, cada una en su lugar tonotópico, a lo largo de 5 cuadros. Compartir pesos en el tiempo hace que el mismo detector responda en cualquier momento del enunciado. No compartirlos entre frecuencias mantiene el lugar: un pico a 500 Hz y uno a 2500 Hz son rasgos distintos, como lo son el primer y el segundo formante de una vocal. Una convolución en dos dimensiones, que trata la frecuencia como un eje más de la imagen, haría parecidos esos dos patrones. Tres capas con paso 2 dan un campo receptivo de unos 300 ms, del orden de una sílaba: un fonema con su coarticulación."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Integración temporal: Transformer.** Reconocer una palabra exige integrar toda su duración, y el orden de los segmentos importa. El Transformer (Vaswani et al., 2017†) relaciona cada tramo con todos los demás por atención, con una codificación de la posición. El promedio de su salida en el tiempo da un único vector por enunciado, independiente de la duración: la **imagen auditiva**. Esa misma imagen es la entrada del clasificador lineal, así que dos enunciados que el juez confunde quedan cerca en ese espacio."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Por qué un juez chico y entrenado desde cero.** Hay modelos de habla preentrenados mucho mejores (por ejemplo wav2vec 2.0), pero aprendieron de corpus enormes y desiguales entre idiomas, con mucho más inglés. Lo que un juez así sabe de cada idioma no se podría igualar, y el instrumento de medida sería distinto en cada lengua. Un juez de unos 2 millones de parámetros, entrenado sólo con los datos igualados de §4.3, sabe lo mismo de cada idioma. Además representa un léxico oral del tamaño del vocabulario del experimento, no el de un adulto."
+    },
     {
      "type": "paragraph",
      "text": "Los jueces son el instrumento de medida de todo lo demás: representan lo que el niño ya sabe de oído. Por eso se les exige una compuerta de calidad en hablantes que nunca escucharon, y se igualan entre idiomas en cantidad de hablantes y de ejemplos (§4.3). Si un juez fuera peor en un idioma, ese idioma parecería más difícil por un defecto del instrumento y no por su ortografía."
@@ -146,6 +166,10 @@
     {
      "type": "paragraph",
      "text": "Con este blanco TinyEyes no tiene ambigüedad: cada letra tiene una sola respuesta, y su exactitud no depende de la opacidad. La opacidad aparece en la diferencia entre la serie que TinyEyes produce y la palabra real, y esa diferencia es lo que TinyReader tiene que reparar."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Arquitectura.** Es una red convolucional de cuatro bloques (convolución 3 × 3, normalización por lote, ReLU y *max-pooling*) sobre la imagen de 64 × 64 en gris. La jerarquía sigue a la de la vía visual ventral, donde los campos receptivos crecen y las neuronas responden a rasgos cada vez más complejos y más tolerantes a la posición y el tamaño: bordes, trazos, partes de letras y letras enteras (Dehaene et al., 2005†). El *pooling* da esa tolerancia. TinyEyes se prueba con diseños de fuente que nunca vio (§5), así que tiene que reconocer la letra y no el dibujo. A la salida, una cabeza produce dos imágenes auditivas y otra decide cuántas usar, una o dos, para las letras como la «x». Las salidas viven en el espacio del juez de fonemas."
     }
    ]
   },
@@ -154,7 +178,83 @@
    "key": "3.3",
    "label": "Paso 3 · TinyReader: síntesis de la palabra",
    "body": "TinyReader es una red recurrente bidireccional. Lee la serie de imágenes auditivas que TinyEyes produce para las letras de una palabra escrita y devuelve una sola imagen auditiva, la de la palabra entera. Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje. La entrada son **letras sueltas** y no grafemas: «eau» entra como tres sonidos imaginados que TinyReader tiene que juntar en /o/. Así, la segmentación en grafemas, que el niño también tiene que aprender, forma parte de la tarea.",
-   "children": []
+   "children": [
+    {
+     "type": "paragraph",
+     "text": "**Por qué una red recurrente bidireccional.** La síntesis fonémica es un problema de secuencia: los mismos sonidos en otro orden son otra palabra. Una LSTM (Hochreiter y Schmidhuber, 1997†) lee la serie en orden y acumula un estado. Es bidireccional porque el lector ve la palabra escrita entera y el contexto de la derecha cambia la lectura: la «e» final de *take* cambia la vocal anterior. Con 800 palabras de entrenamiento, una red recurrente de dos capas es un sesgo adecuado para el orden. Un Transformer necesitaría aprender el orden a partir de codificaciones de posición, con más datos. Los estados finales de las dos direcciones se proyectan a una sola imagen auditiva. Los controles de la tabla 10 muestran que la red efectivamente usa el orden."
+    },
+    {
+     "type": "paragraph",
+     "text": "**La pérdida: error cuadrático más entropía cruzada con el juez congelado.** TinyEyes y TinyReader tienen que producir un vector, la imagen auditiva, en el espacio del juez. Ese vector se juzga por dos criterios, y la pérdida combina los dos con el mismo peso:"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "El **error cuadrático** contra el centroide de la clase lleva la salida al prototipo: la imagen promedio de todos los ejemplos oídos de ese fonema o esa palabra. Por sí solo no alcanza. Un vector puede estar a poca distancia del centroide y, aun así, del lado de la frontera de otra clase, porque las clases no tienen la misma dispersión.",
+       "children": []
+      },
+      {
+       "text": "La **entropía cruzada** del clasificador congelado del juez exige que el juez reconozca la salida como la clase buscada. Es el criterio de éxito, «el juez la oye como la palabra correcta». Por sí sola, permitiría salidas lejos de toda imagen real, en zonas del espacio por las que el habla nunca pasa, que el clasificador lineal igual acepta.",
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Juntas, la salida queda cerca del prototipo y del lado correcto de la frontera. La entropía cruzada de TinyReader se restringe a las 800 palabras de entrenamiento (§3.3). Para TinyEyes se agrega una entropía cruzada sobre cuántas imágenes produce. El juez nunca se reentrena: el lector se adapta al oído y no al revés, como un niño que aprende a leer palabras que ya conoce de oído."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Optimización.** Todas las redes se entrenan con AdamW (Loshchilov y Hutter, 2019†), con *weight decay* de 10⁻⁴ como regularización. Se guarda la época con mejor resultado en validación, nunca en prueba. Los jueces usan además una tasa de aprendizaje que se reduce a la mitad cuando la pérdida en validación deja de bajar."
+    },
+    {
+     "type": "table",
+     "header": [
+      "Red",
+      "Entrada → salida",
+      "Arquitectura",
+      "Parám.",
+      "Pérdida",
+      "Entrenamiento"
+     ],
+     "rows": [
+      [
+       "TinyEars-Fonemas",
+       "audio 16 kHz → clase (25, 35 o 42 fonemas, con silencio) e imagen auditiva de 256 d",
+       "log-mel 80 bandas (25 ms / 10 ms), normalizado por voz → 3 conv. 1D (64, 128, 256 canales; núcleo 5, paso 2; GroupNorm, GELU) → Transformer 2 capas (256 d, 4 cabezas) → promedio → lineal",
+       "1,9 M",
+       "entropía cruzada",
+       "AdamW, tasa 10⁻³, 15 épocas, lote 64"
+      ],
+      [
+       "TinyEars-Palabras",
+       "audio → 1200 palabras e imagen auditiva de 256 d",
+       "igual",
+       "2,2 M",
+       "entropía cruzada",
+       "AdamW, tasa 3·10⁻⁴, 10 épocas, lote 64; semillas 0 y 1"
+      ],
+      [
+       "TinyEyes",
+       "imagen 64 × 64 de una letra → 1 o 2 imágenes auditivas de fonema",
+       "4 bloques conv. 2D 3 × 3 (32, 64, 128, 256) → promedio → MLP 512 → 2 × 256 d, y cabeza de cantidad",
+       "0,8 M",
+       "error cuadrático al centroide + entropía cruzada del juez de fonemas + entropía cruzada de la cantidad",
+       "AdamW, tasa 10⁻³, 30 épocas, lote 128; semilla 0"
+      ],
+      [
+       "TinyReader",
+       "serie de imágenes de fonema → imagen auditiva de la palabra",
+       "lineal 256 + ReLU → BiLSTM 2 capas (256 por dirección, *dropout* 0,1) → lineal 256",
+       "2,8 M",
+       "error cuadrático al centroide + entropía cruzada del juez de palabras (800 clases de entrenamiento)",
+       "AdamW, tasa 10⁻³, 150 épocas, lote 64; 5 semillas por idioma y condición"
+      ]
+     ]
+    }
+   ]
   },
   {
    "n": 4,
@@ -203,6 +303,18 @@
   {
    "module": "Paso 3 · TinyReader: síntesis de la palabra",
    "text": "Se entrena contra el centroide de la palabra en el juez de palabras, con la misma pérdida combinada; la entropía cruzada se calcula **sólo sobre las 800 palabras de entrenamiento**, para que las de prueba nunca aparezcan como respuesta incorrecta durante el aprendizaje."
+  },
+  {
+   "module": "Paso 3 · TinyReader: síntesis de la palabra",
+   "text": "**La pérdida: error cuadrático más entropía cruzada con el juez congelado.** TinyEyes y TinyReader tienen que producir un vector, la imagen auditiva, en el espacio del juez."
+  },
+  {
+   "module": "Paso 3 · TinyReader: síntesis de la palabra",
+   "text": "Ese vector se juzga por dos criterios, y la pérdida combina los dos con el mismo peso:"
+  },
+  {
+   "module": "Paso 3 · TinyReader: síntesis de la palabra",
+   "text": "Los jueces usan además una tasa de aprendizaje que se reduce a la mitad cuando la pérdida en validación deja de bajar."
   }
  ],
  "intro": "El modelo tiene cuatro redes que se entrenan en tres pasos (figura 1). Cada red se congela antes de entrenar la siguiente. La *imagen auditiva* de una clase, sea un fonema o una palabra, es el centroide de sus ejemplos de entrenamiento en la última capa del juez antes del clasificador.",
