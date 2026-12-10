@@ -5,7 +5,7 @@ ni cómputo) y guarda las respuestas GET que usan las páginas de resultados, un
 
   corridas/<ID>/paquete/
     api/<clave>.json        respuesta de /api/<clave> (api/package_key.py; la misma clave en TypeScript)
-    experiments/**.png      figuras de la corrida (misma ruta que en la corrida: el paper las encuentra)
+    experiments/**.png|svg  figuras de la corrida (misma ruta que en la corrida: el paper las encuentra)
     paper/paper.html        el paper (sus figuras apuntan a ../experiments/…)
     paper/paper.pdf
     manifest.json           manifiesto del experimento + fecha de publicación + sha256 de cada archivo
@@ -275,7 +275,8 @@ def collect(out: Path, ws: Path, exp_id: str) -> tuple[dict, list[dict]]:
 def copy_figures(out: Path, ws: Path) -> list[str]:
     figs = []
     rec = ws / "experiments"
-    for png in sorted(rec.rglob("*.png")) if rec.exists() else []:
+    # PNG y SVG: las figuras del paper (experiments/figuras/) son SVG
+    for png in sorted([*rec.rglob("*.png"), *rec.rglob("*.svg")]) if rec.exists() else []:
         rel = png.relative_to(ws)
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(png, out / rel)
