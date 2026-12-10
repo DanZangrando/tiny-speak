@@ -125,7 +125,7 @@
    "n": 1,
    "key": "3.1",
    "label": "Paso 1 · Jueces auditivos (TinyEars)",
-   "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 2); los detalles numéricos están en la tabla 4.",
+   "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 2); los detalles numéricos están en la tabla 1.",
    "children": [
     {
      "type": "paragraph",
@@ -181,7 +181,7 @@
    "children": [
     {
      "type": "paragraph",
-     "text": "**Por qué una red recurrente bidireccional.** La síntesis fonémica es un problema de secuencia: los mismos sonidos en otro orden son otra palabra. Una LSTM (Hochreiter y Schmidhuber, 1997†) lee la serie en orden y acumula un estado. Es bidireccional porque el lector ve la palabra escrita entera y el contexto de la derecha cambia la lectura: la «e» final de *take* cambia la vocal anterior. Con 800 palabras de entrenamiento, una red recurrente de dos capas es un sesgo adecuado para el orden. Un Transformer necesitaría aprender el orden a partir de codificaciones de posición, con más datos. Los estados finales de las dos direcciones se proyectan a una sola imagen auditiva. Los controles de la tabla 10 muestran que la red efectivamente usa el orden."
+     "text": "**Por qué una red recurrente bidireccional.** La síntesis fonémica es un problema de secuencia: los mismos sonidos en otro orden son otra palabra. Una LSTM (Hochreiter y Schmidhuber, 1997†) lee la serie en orden y acumula un estado. Es bidireccional porque el lector ve la palabra escrita entera y el contexto de la derecha cambia la lectura: la «e» final de *take* cambia la vocal anterior. Con 800 palabras de entrenamiento, una red recurrente de dos capas es un sesgo adecuado para el orden. Un Transformer necesitaría aprender el orden a partir de codificaciones de posición, con más datos. Los estados finales de las dos direcciones se proyectan a una sola imagen auditiva. Los controles de la tabla 11 muestran que la red efectivamente usa el orden."
     },
     {
      "type": "paragraph",

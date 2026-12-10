@@ -126,7 +126,7 @@
     "n": 1,
     "key": "3.1",
     "label": "Paso 1 · Jueces auditivos (TinyEars)",
-    "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 2); los detalles numéricos están en la tabla 4.",
+    "body": "Son dos redes que reciben el espectrograma de mel de un fonema o de una palabra y predicen su clase: tres capas convolucionales seguidas de un Transformer de dos capas, cuya salida promediada en el tiempo es la imagen auditiva. Se entrena un par de jueces por idioma, con hablantes de entrenamiento disjuntos de los de prueba. Cada pieza de la arquitectura sigue una etapa de la vía auditiva (figura 2); los detalles numéricos están en la tabla 1.",
     "children": [
      {
       "type": "paragraph",
@@ -182,7 +182,7 @@
     "children": [
      {
       "type": "paragraph",
-      "text": "**Por qué una red recurrente bidireccional.** La síntesis fonémica es un problema de secuencia: los mismos sonidos en otro orden son otra palabra. Una LSTM (Hochreiter y Schmidhuber, 1997†) lee la serie en orden y acumula un estado. Es bidireccional porque el lector ve la palabra escrita entera y el contexto de la derecha cambia la lectura: la «e» final de *take* cambia la vocal anterior. Con 800 palabras de entrenamiento, una red recurrente de dos capas es un sesgo adecuado para el orden. Un Transformer necesitaría aprender el orden a partir de codificaciones de posición, con más datos. Los estados finales de las dos direcciones se proyectan a una sola imagen auditiva. Los controles de la tabla 10 muestran que la red efectivamente usa el orden."
+      "text": "**Por qué una red recurrente bidireccional.** La síntesis fonémica es un problema de secuencia: los mismos sonidos en otro orden son otra palabra. Una LSTM (Hochreiter y Schmidhuber, 1997†) lee la serie en orden y acumula un estado. Es bidireccional porque el lector ve la palabra escrita entera y el contexto de la derecha cambia la lectura: la «e» final de *take* cambia la vocal anterior. Con 800 palabras de entrenamiento, una red recurrente de dos capas es un sesgo adecuado para el orden. Un Transformer necesitaría aprender el orden a partir de codificaciones de posición, con más datos. Los estados finales de las dos direcciones se proyectan a una sola imagen auditiva. Los controles de la tabla 11 muestran que la red efectivamente usa el orden."
      },
      {
       "type": "paragraph",
@@ -422,11 +422,6 @@
      "text": "Como la unidad es la letra, un dígrafo queda repartido: en «chico» la «c» se lleva /tʃ/ y la «h» queda muda; en «ll» la primera «l» calla y la segunda da /ʝ/. Es la decisión de §3.3: TinyEyes ve letras sueltas, y juntar los dígrafos es tarea de TinyReader. La opacidad se midió como H(P|G) por tipo sobre estas alineaciones, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
     },
     {
-     "type": "paragraph",
-     "text": "**Figura 4.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), con ✓ si coincide con lo que la letra hace en esa palabra y ✗ si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e».",
-     "caption": true
-    },
-    {
      "type": "table",
      "header": [
       "Idioma",
@@ -465,16 +460,21 @@
     },
     {
      "type": "paragraph",
-     "text": "**Figura 5.** H(fonema | grafema) por tipo, con IC 95 %. Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint).",
-     "caption": true
-    },
-    {
-     "type": "paragraph",
      "text": "La entropía está medida sobre letras, no sobre grafemas: en francés, secuencias consistentes como «eau» la inflan. A la vez es una cota baja, porque el filtro de homófonos sacó 4744 formas francesas del conjunto inicial."
     },
     {
      "type": "paragraph",
-     "text": "**Reglas por letra.** Para que nada de lo que TinyReader lee en prueba influya en las reglas, la alineación se volvió a ajustar sin las palabras de validación ni de prueba. Con las 800 de entrenamiento, la regla de una letra es el silencio si calla en más del 50 % de sus apariciones, y si no, su trozo de fonemas más frecuente. Una letra que no aparece en entrenamiento toma la regla de la letra sin diacrítico, o la del conjunto inicial fuera del vocabulario. De las reglas sale, por palabra, la **distancia de reparación** y el **techo de recuperabilidad** (tabla 2b)."
+     "text": "**Reglas por letra.** Para que nada de lo que TinyReader lee en prueba influya en las reglas, la alineación se volvió a ajustar sin las palabras de validación ni de prueba. Con las 800 de entrenamiento, la regla de una letra es el silencio si calla en más del 50 % de sus apariciones, y si no, su trozo de fonemas más frecuente. Una letra que no aparece en entrenamiento toma la regla de la letra sin diacrítico, o la del conjunto inicial fuera del vocabulario. De las reglas sale, por palabra, la **distancia de reparación** y el **techo de recuperabilidad** (tabla 4)."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Figura 4.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), en verde si coincide con lo que la letra hace en esa palabra y en rojo si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e».",
+     "caption": true
+    },
+    {
+     "type": "paragraph",
+     "text": "**Figura 5.** Opacidad del vocabulario del experimento: H(fonema | letra) por tipo, con IC 95 % por *bootstrap* sobre palabras (valores del prerregistro, con tres decimales). Los intervalos no se superponen y el orden es español < francés < inglés, como en Marjou (2021) y Shavit (2026, preprint). Los colores de cada idioma son los mismos en todo el paper y en la app.",
+     "caption": true
     },
     {
      "type": "table",
@@ -511,7 +511,7 @@
     },
     {
      "type": "paragraph",
-     "text": "**Figura 6.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo violeta es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra.",
+     "text": "**Figura 6.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo verde oscuro es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 3 vista letra por letra.",
      "caption": true
     }
    ],
@@ -526,7 +526,7 @@
    "blocks": [
     {
      "type": "paragraph",
-     "text": "**Habla sintética.** Cada palabra se sintetizó con Piper, un sintetizador neuronal basado en VITS (Kim, Kong y Son, 2021†), directamente desde su transcripción IPA. Así el audio dice exactamente la pronunciación del vocabulario, sin pasar por la ortografía. El acento léxico se toma de espeak-ng y se marca en la entrada. Se usaron 4 voces por idioma, filtradas por calidad: relación señal/ruido de al menos 25 dB y duración por fonema dentro de lo normal. Dos voces entrenan y dos se reservan para la prueba (tabla 2c). Esto se repite en los tres idiomas."
+     "text": "**Habla sintética.** Cada palabra se sintetizó con Piper, un sintetizador neuronal basado en VITS (Kim, Kong y Son, 2021†), directamente desde su transcripción IPA. Así el audio dice exactamente la pronunciación del vocabulario, sin pasar por la ortografía. El acento léxico se toma de espeak-ng y se marca en la entrada. Se usaron 4 voces por idioma, filtradas por calidad: relación señal/ruido de al menos 25 dB y duración por fonema dentro de lo normal. Dos voces entrenan y dos se reservan para la prueba (tabla 5). Esto se repite en los tres idiomas."
     },
     {
      "type": "paragraph",
@@ -653,7 +653,7 @@
        "children": []
       },
       {
-       "text": "**TinyReader.** Se entrena en las tres condiciones de la tabla 1 con las 800 palabras de entrenamiento, y se evalúa en las 200 de prueba.",
+       "text": "**TinyReader.** Se entrena en las tres condiciones de la tabla 2 con las 800 palabras de entrenamiento, y se evalúa en las 200 de prueba.",
        "children": []
       },
       {
@@ -718,7 +718,7 @@
     },
     {
      "type": "paragraph",
-     "text": "**Predicción.** En la condición de lectura, descontada la de oráculo, TinyReader necesita más épocas y llega a menos exactitud en palabras nunca leídas en francés e inglés que en español. A nivel de palabra, el error crece con la distancia de reparación. Con letras sueltas y sin contexto, el francés queda mucho más cerca del inglés que del español (tabla 2b: 64,5 / 7,8 / 4,2 % de palabras exactas por regla), así que la diferencia mayor se espera entre el español y los otros dos; la diferencia entre francés e inglés puede ser chica."
+     "text": "**Predicción.** En la condición de lectura, descontada la de oráculo, TinyReader necesita más épocas y llega a menos exactitud en palabras nunca leídas en francés e inglés que en español. A nivel de palabra, el error crece con la distancia de reparación. Con letras sueltas y sin contexto, el francés queda mucho más cerca del inglés que del español (tabla 4: 64,5 / 7,8 / 4,2 % de palabras exactas por regla), así que la diferencia mayor se espera entre el español y los otros dos; la diferencia entre francés e inglés puede ser chica."
     }
    ],
    "source": {
