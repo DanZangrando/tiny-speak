@@ -141,11 +141,19 @@ export function drawMel(canvas: HTMLCanvasElement, M: Float32Array[]) {
 
 let ctxAudio: AudioContext | null = null;
 let current: AudioBufferSourceNode | null = null;
+let generation = 0;
 
-/** Reproduce [desde, hasta] ms de una señal (detiene lo que estuviera sonando). */
-export function playRange(x: Float32Array, sr: number, fromMs = 0, toMs?: number) {
+/** Número de la última reproducción iniciada: una secuencia (fonema por fonema) se corta si cambió. */
+export const currentGeneration = () => generation;
+
+/** Reproduce [desde, hasta] ms de una señal (detiene lo que estuviera sonando). `onTick` recibe la
+ *  posición en ms mientras suena (para dibujar el cursor) y `null` al terminar. Devuelve, al
+ *  terminar, el número de esta reproducción. */
+export function playRange(x: Float32Array, sr: number, fromMs = 0, toMs?: number, onTick?: (ms: number | null) => void) {
   ctxAudio ??= new AudioContext();
+  if (ctxAudio.state === "suspended") void ctxAudio.resume();
   current?.stop();
+  const g = ++generation;
   const a = Math.max(0, Math.round((fromMs / 1000) * sr));
   const b = Math.min(x.length, Math.round(((toMs ?? (x.length / sr) * 1000) / 1000) * sr));
   const seg = x.slice(a, b);
@@ -154,10 +162,28 @@ export function playRange(x: Float32Array, sr: number, fromMs = 0, toMs?: number
   const src = ctxAudio.createBufferSource();
   src.buffer = buf;
   src.connect(ctxAudio.destination);
-  src.start();
+  const ctx = ctxAudio;
+  const t0 = ctx.currentTime;
+  src.start(t0);
   current = src;
-  return new Promise<void>((ok) => (src.onended = () => ok()));
+  let raf = 0;
+  if (onTick) {
+    const startMs = (a / sr) * 1000;
+    const endMs = (b / sr) * 1000;
+    const step = () => {
+      onTick(Math.min(endMs, startMs + (ctx.currentTime - t0) * 1000));
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+  return new Promise<number>((ok) => (src.onended = () => {
+    cancelAnimationFrame(raf);
+    onTick?.(null);
+    ok(g);
+  }));
 }
+
+export const sleep = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
 
 /** El tramo que recibe el juez para un fonema: núcleo ± 20 ms (training/piper_dataset.slice_cut).
  *  Si queda por debajo de 60 ms el juez lo completa con ceros, que no suenan: no hace falta acá. */
