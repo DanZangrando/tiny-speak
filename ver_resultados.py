@@ -75,9 +75,11 @@ def main(argv=None) -> None:
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.puerto), functools.partial(Handler, directory=str(root)))
     port = server.server_address[1]
     url = f"http://127.0.0.1:{port}/"
-    print(f"TinySpeak · resultados en {url}  (Ctrl+C para cerrar)", flush=True)
+    # se abre en el Recorrido: el trabajo resumido para presentarlo (el resto, desde la barra)
+    abrir = url + ("recorrido/" if (root / "recorrido").is_dir() else "")
+    print(f"TinySpeak · resultados en {abrir}  (Ctrl+C para cerrar)", flush=True)
     if not args.sin_navegador:
-        threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+        threading.Timer(0.5, lambda: webbrowser.open(abrir)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -5,6 +5,7 @@ export type NavItem = { href: string; label: string };
 export type Section = { key: string; href: string; label: string; color: string; items: NavItem[] };
 
 export const SECTIONS: Section[] = [
+  { key: "recorrido", href: "/recorrido/", label: "Recorrido", color: "var(--sound)", items: [] },
   { key: "proyecto", href: "/", label: "Proyecto", color: "var(--fg)", items: [] },
   { key: "tesis", href: "/tesis/", label: "Tesis", color: "var(--ink)", items: [] },
   {

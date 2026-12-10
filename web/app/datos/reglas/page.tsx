@@ -47,6 +47,28 @@ export default function ReglasPage() {
           </button>
         ))}
       </div>
+      <Card accent="var(--lexicon)">
+        <p className="font-semibold">Qué es una regla por letra</p>
+        <div className="mt-2 grid gap-4 text-sm md:grid-cols-3">
+          <p>
+            <strong>1 · Alinear.</strong> Cada palabra del vocabulario se transcribe a fonemas con espeak-ng y un algoritmo EM decide qué letra produce qué
+            sonido. Cada letra da 0 fonemas (∅: muda), 1 o 2. Por ejemplo, «chico» queda c → tʃ, h → ∅, i → i, c → k, o → o.
+          </p>
+          <p>
+            <strong>2 · Contar.</strong> En las 800 palabras de entrenamiento se cuenta cuántas veces suena cada letra de cada manera (columna «Lo que hace en
+            train»). El sonido más frecuente es su <em>regla</em>, y <em>p</em> es la fracción de veces que suena así: p = 1 es una letra que suena siempre igual;
+            en inglés la «a» tiene p = 0,27 porque suena /ə/, /æ/, /eɪ/ y otros.
+          </p>
+          <p>
+            <strong>3 · Leer por regla.</strong> Un lector que no conoce la palabra la lee reemplazando cada letra por su regla. Es lo que TinyEyes aprende a
+            imaginar y lo que TinyReader recibe. La <em>distancia de reparación</em> cuenta cuántos fonemas hay que cambiar, agregar o sacar para llegar de esa
+            lectura a la palabra real: 0 es una palabra que sale exacta.
+          </p>
+        </div>
+        <p className="mt-3 text-xs text-muted">
+          Con ejemplos, imágenes de cada letra y las palabras que el modelo leyó: <a className="underline" href="/recorrido/#reglas">Recorrido › Reglas por letra</a>.
+        </p>
+      </Card>
       {!data ? (
         <Loading />
       ) : !data.exists ? (

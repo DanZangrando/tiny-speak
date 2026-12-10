@@ -1,0 +1,32 @@
+<svg viewBox="0 0 700 395" width="100%" xmlns="http://www.w3.org/2000/svg"><style>text{font-family:"Noto Sans","Lato",Helvetica,Arial,sans-serif}</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#444" stroke-width="1.6"/></marker></defs>
+<g font-size="11">
+<text x="10" y="18" font-weight="bold" font-size="12">Paso 1 · Lenguaje oral (antes de leer)</text>
+<rect x="10" y="28" width="150" height="40" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="85" y="45" text-anchor="middle">Audio de un fonema</text><text x="85" y="60" text-anchor="middle" font-size="9.5" fill="#555">espectrograma de mel</text>
+<rect x="230" y="28" width="170" height="40" rx="5" fill="#FDEEE5" stroke="#C25A22"/><text x="315" y="45" text-anchor="middle" font-weight="bold">TinyEars-Fonemas</text><text x="315" y="60" text-anchor="middle" font-size="9.5" fill="#C25A22">juez CNN + Transformer</text>
+<rect x="470" y="28" width="210" height="40" rx="5" fill="#fff" stroke="#999"/><text x="575" y="45" text-anchor="middle">clase /a/ e imagen auditiva</text><text x="575" y="60" text-anchor="middle" font-size="9.5" fill="#555">(centroide de la clase)</text>
+<line x1="160" y1="48" x2="228" y2="48" stroke="#444" marker-end="url(#a)"/><line x1="400" y1="48" x2="468" y2="48" stroke="#444" marker-end="url(#a)"/>
+<rect x="10" y="78" width="150" height="40" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="85" y="95" text-anchor="middle">Audio de una palabra</text><text x="85" y="110" text-anchor="middle" font-size="9.5" fill="#555">espectrograma de mel</text>
+<rect x="230" y="78" width="170" height="40" rx="5" fill="#FDEEE5" stroke="#C25A22"/><text x="315" y="95" text-anchor="middle" font-weight="bold">TinyEars-Palabras</text><text x="315" y="110" text-anchor="middle" font-size="9.5" fill="#C25A22">juez CNN + Transformer</text>
+<rect x="470" y="78" width="210" height="40" rx="5" fill="#fff" stroke="#999"/><text x="575" y="95" text-anchor="middle">clase «papa» e imagen auditiva</text><text x="575" y="110" text-anchor="middle" font-size="9.5" fill="#555">(1200 palabras por idioma)</text>
+<line x1="160" y1="98" x2="228" y2="98" stroke="#444" marker-end="url(#a)"/><line x1="400" y1="98" x2="468" y2="98" stroke="#444" marker-end="url(#a)"/>
+
+<text x="10" y="153" font-weight="bold" font-size="12">Paso 2 · Imaginar el sonido de una letra</text>
+<rect x="10" y="163" width="150" height="40" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="85" y="180" text-anchor="middle">Imagen de la letra «p»</text><text x="85" y="195" text-anchor="middle" font-size="9.5" fill="#555">sola, sin la palabra</text>
+<rect x="230" y="163" width="170" height="40" rx="5" fill="#E9EBF7" stroke="#2B3A8C"/><text x="315" y="180" text-anchor="middle" font-weight="bold">TinyEyes</text><text x="315" y="195" text-anchor="middle" font-size="9.5" fill="#2B3A8C">CNN visual + proyección</text>
+<rect x="470" y="163" width="210" height="40" rx="5" fill="#fff" stroke="#999"/><text x="575" y="180" text-anchor="middle">sonido imaginado /p/</text><text x="575" y="195" text-anchor="middle" font-size="9.5" fill="#555">blanco: el sonido por regla</text>
+<line x1="160" y1="183" x2="228" y2="183" stroke="#444" marker-end="url(#a)"/><line x1="400" y1="183" x2="468" y2="183" stroke="#444" marker-end="url(#a)"/>
+<rect x="470" y="223" width="210" height="34" rx="5" fill="#FDEEE5" stroke="#C25A22" stroke-dasharray="4 3"/><text x="575" y="244" text-anchor="middle">TinyEars-Fonemas (congelado)</text>
+<line x1="575" y1="223" x2="575" y2="206" stroke="#C25A22" stroke-dasharray="3 2" marker-end="url(#a)"/>
+
+<text x="10" y="292" font-weight="bold" font-size="12">Paso 3 · Síntesis: de la serie imaginada a la palabra</text>
+<rect x="10" y="302" width="110" height="44" rx="5" fill="#F1EFE8" stroke="#5F5E5A"/><text x="65" y="320" text-anchor="middle">«p» «a» «p» «a»</text><text x="65" y="336" text-anchor="middle" font-size="9.5" fill="#555">letras sueltas</text>
+<rect x="140" y="302" width="90" height="44" rx="5" fill="#E9EBF7" stroke="#2B3A8C" stroke-dasharray="4 3"/><text x="185" y="320" text-anchor="middle" font-weight="bold">TinyEyes</text><text x="185" y="336" text-anchor="middle" font-size="9.5" fill="#2B3A8C">congelado</text>
+<rect x="250" y="302" width="130" height="44" rx="5" fill="#fff" stroke="#999"/><text x="315" y="320" text-anchor="middle">/p/ /a/ /p/ /a/</text><text x="315" y="336" text-anchor="middle" font-size="9.5" fill="#555">sonidos imaginados</text>
+<rect x="400" y="302" width="120" height="44" rx="5" fill="#E3F4EC" stroke="#1F8A70"/><text x="460" y="320" text-anchor="middle" font-weight="bold">TinyReader</text><text x="460" y="336" text-anchor="middle" font-size="9.5" fill="#1F8A70">recurrente</text>
+<rect x="540" y="302" width="140" height="44" rx="5" fill="#fff" stroke="#999"/><text x="610" y="320" text-anchor="middle">«papa» imaginada</text><text x="610" y="336" text-anchor="middle" font-size="9.5" fill="#555">una imagen auditiva</text>
+<line x1="120" y1="324" x2="138" y2="324" stroke="#444" marker-end="url(#a)"/><line x1="230" y1="324" x2="248" y2="324" stroke="#444" marker-end="url(#a)"/><line x1="380" y1="324" x2="398" y2="324" stroke="#444" marker-end="url(#a)"/><line x1="520" y1="324" x2="538" y2="324" stroke="#444" marker-end="url(#a)"/>
+<rect x="540" y="358" width="140" height="32" rx="5" fill="#FDEEE5" stroke="#C25A22" stroke-dasharray="4 3"/><text x="610" y="378" text-anchor="middle" font-size="10">TinyEars-Palabras (cong.)</text>
+<line x1="610" y1="358" x2="610" y2="349" stroke="#C25A22" stroke-dasharray="3 2" marker-end="url(#a)"/>
+</g>
+</svg>
