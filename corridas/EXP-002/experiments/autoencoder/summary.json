@@ -1,0 +1,2734 @@
+{
+ "created": "2026-12-10T09:50:43",
+ "script": "scripts/analyze_autoencoder.py",
+ "commit": "bad08d444c98228da050efdc991c508e4a08e47e",
+ "experiment": "EXP-002",
+ "latente": 8,
+ "nota": "Exploratorio y posterior a la corrida; el autoencoder no ve etiquetas.",
+ "phonemes": {
+  "es": {
+   "n_clips": 7377,
+   "n_clases": 25,
+   "fuentes": {
+    "Piper": 5846,
+    "MSWC": 1531
+   },
+   "reconstruccion_r2": {
+    "autoencoder_8": 0.9635529753004233,
+    "pca_8": 0.6698743104934692,
+    "autoencoder_2": 0.6982258620808915,
+    "pca_2": 0.280545711517334
+   },
+   "epocas": {
+    "autoencoder_8": 300,
+    "autoencoder_2": 135
+   },
+   "espacios": {
+    "autoencoder": {
+     "silueta_por_k": {
+      "2": 0.25429943203926086,
+      "3": 0.24379482865333557,
+      "4": 0.24606181681156158,
+      "5": 0.18709106743335724,
+      "6": 0.18487252295017242,
+      "7": 0.19578808546066284,
+      "8": 0.20741213858127594,
+      "9": 0.2066158652305603,
+      "10": 0.2129489779472351,
+      "11": 0.21301421523094177,
+      "12": 0.21299965679645538
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.11557382802103126,
+      "fuente": 0.0009338212679876912,
+      "voz_piper": 7.293796593815892e-05,
+      "clase_amplia": 0.10151965313336961,
+      "modo": 0.05586845583828046,
+      "lugar": 0.06976947999358937,
+      "sonoridad": 0.0776991392643546,
+      "altura": 0.08535376079310175
+     },
+     "nmi_k_25": {
+      "clase": 0.42986510585020593,
+      "fuente": 0.021354972235379743,
+      "voz_piper": 0.04872610471893109,
+      "clase_amplia": 0.36874331368064006,
+      "modo": 0.2688578257075303,
+      "lugar": 0.19752189621088762,
+      "sonoridad": 0.16005490960735197,
+      "altura": 0.26514922763619175
+     },
+     "rsa_medias": 0.4939821328372494,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 5010,
+       "fuente": [
+        "Piper",
+        0.783
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.173
+       ],
+       "modo": [
+        "fricativa",
+        0.239
+       ],
+       "lugar": [
+        "alveolar",
+        0.425
+       ],
+       "sonoridad": [
+        "sonora",
+        0.802
+       ],
+       "altura": [
+        "alta",
+        0.43
+       ]
+      },
+      "1": {
+       "n": 2367,
+       "fuente": [
+        "Piper",
+        0.812
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.44
+       ],
+       "modo": [
+        "oclusiva",
+        0.535
+       ],
+       "lugar": [
+        "velar",
+        0.312
+       ],
+       "sonoridad": [
+        "sorda",
+        0.51
+       ],
+       "altura": [
+        "baja",
+        0.694
+       ]
+      }
+     }
+    },
+    "pca": {
+     "silueta_por_k": {
+      "2": 0.24328315258026123,
+      "3": 0.27218782901763916,
+      "4": 0.1840539574623108,
+      "5": 0.19516223669052124,
+      "6": 0.21313349902629852,
+      "7": 0.2329254448413849,
+      "8": 0.25007227063179016,
+      "9": 0.25854188203811646,
+      "10": 0.2636774778366089,
+      "11": 0.253492534160614,
+      "12": 0.25158700346946716
+     },
+     "k_mejor": 3,
+     "nmi_k_mejor": {
+      "clase": 0.1504120345258737,
+      "fuente": 0.02754749954380619,
+      "voz_piper": 0.0005832563025885419,
+      "clase_amplia": 0.1391956960670486,
+      "modo": 0.06311559114742535,
+      "lugar": 0.08064855696033622,
+      "sonoridad": 0.11713261837590537,
+      "altura": 0.06566529828362329
+     },
+     "nmi_k_25": {
+      "clase": 0.42363818239162876,
+      "fuente": 0.022420322007040968,
+      "voz_piper": 0.02401934322511551,
+      "clase_amplia": 0.3609554406295719,
+      "modo": 0.2705582288654655,
+      "lugar": 0.21030634319591382,
+      "sonoridad": 0.1497353184153046,
+      "altura": 0.26002565143999856
+     },
+     "rsa_medias": 0.5485366026570758,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 5415,
+       "fuente": [
+        "Piper",
+        0.765
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.218
+       ],
+       "modo": [
+        "oclusiva",
+        0.291
+       ],
+       "lugar": [
+        "alveolar",
+        0.429
+       ],
+       "sonoridad": [
+        "sonora",
+        0.81
+       ],
+       "altura": [
+        "media-alta",
+        0.424
+       ]
+      },
+      "1": {
+       "n": 1401,
+       "fuente": [
+        "Piper",
+        0.818
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.33
+       ],
+       "modo": [
+        "oclusiva",
+        0.352
+       ],
+       "lugar": [
+        "velar",
+        0.423
+       ],
+       "sonoridad": [
+        "sorda",
+        0.626
+       ],
+       "altura": [
+        "alta",
+        0.67
+       ]
+      },
+      "2": {
+       "n": 561,
+       "fuente": [
+        "Piper",
+        0.993
+       ],
+       "clase_amplia": [
+        "sil",
+        0.535
+       ],
+       "modo": [
+        "oclusiva",
+        0.764
+       ],
+       "lugar": [
+        "alveolar",
+        0.542
+       ],
+       "sonoridad": [
+        "sorda",
+        0.536
+       ],
+       "altura": [
+        "baja",
+        0.81
+       ]
+      }
+     }
+    },
+    "original": {
+     "silueta_por_k": {
+      "2": 0.1765340119600296,
+      "3": 0.20142073929309845,
+      "4": 0.12448813766241074,
+      "5": 0.12790100276470184,
+      "6": 0.1432238519191742,
+      "7": 0.15331636369228363,
+      "8": 0.1686147302389145,
+      "9": 0.17276868224143982,
+      "10": 0.17518970370292664,
+      "11": 0.1803329885005951,
+      "12": 0.18525518476963043
+     },
+     "k_mejor": 3,
+     "nmi_k_mejor": {
+      "clase": 0.15093913471358392,
+      "fuente": 0.026722859131532162,
+      "voz_piper": 0.000423567549289068,
+      "clase_amplia": 0.1396556047189342,
+      "modo": 0.06306431460212349,
+      "lugar": 0.0806058982768774,
+      "sonoridad": 0.11759624129816817,
+      "altura": 0.0701740821821562
+     },
+     "nmi_k_25": {
+      "clase": 0.4374916013877682,
+      "fuente": 0.02423447027415668,
+      "voz_piper": 0.0403357098939815,
+      "clase_amplia": 0.37430078967752617,
+      "modo": 0.2855338799158555,
+      "lugar": 0.21869656774708268,
+      "sonoridad": 0.15836112108688805,
+      "altura": 0.26395690763330415
+     },
+     "rsa_medias": 0.5623035007838274,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 5414,
+       "fuente": [
+        "Piper",
+        0.766
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.218
+       ],
+       "modo": [
+        "oclusiva",
+        0.291
+       ],
+       "lugar": [
+        "alveolar",
+        0.43
+       ],
+       "sonoridad": [
+        "sonora",
+        0.81
+       ],
+       "altura": [
+        "media-alta",
+        0.424
+       ]
+      },
+      "1": {
+       "n": 565,
+       "fuente": [
+        "Piper",
+        0.991
+       ],
+       "clase_amplia": [
+        "sil",
+        0.531
+       ],
+       "modo": [
+        "oclusiva",
+        0.761
+       ],
+       "lugar": [
+        "alveolar",
+        0.542
+       ],
+       "sonoridad": [
+        "sorda",
+        0.525
+       ],
+       "altura": [
+        "baja",
+        0.812
+       ]
+      },
+      "2": {
+       "n": 1398,
+       "fuente": [
+        "Piper",
+        0.815
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.333
+       ],
+       "modo": [
+        "oclusiva",
+        0.354
+       ],
+       "lugar": [
+        "velar",
+        0.423
+       ],
+       "sonoridad": [
+        "sorda",
+        0.629
+       ],
+       "altura": [
+        "alta",
+        0.659
+       ]
+      }
+     }
+    }
+   }
+  },
+  "fr": {
+   "n_clips": 10193,
+   "n_clases": 35,
+   "fuentes": {
+    "Piper": 7977,
+    "MSWC": 2216
+   },
+   "reconstruccion_r2": {
+    "autoencoder_8": 0.9396572959107433,
+    "pca_8": 0.6748148202896118,
+    "autoencoder_2": 0.6643334494232203,
+    "pca_2": 0.2580242156982422
+   },
+   "epocas": {
+    "autoencoder_8": 300,
+    "autoencoder_2": 182
+   },
+   "espacios": {
+    "autoencoder": {
+     "silueta_por_k": {
+      "2": 0.202455535531044,
+      "3": 0.20990239083766937,
+      "4": 0.2123410701751709,
+      "5": 0.21291840076446533,
+      "6": 0.20760412514209747,
+      "7": 0.21015805006027222,
+      "8": 0.20270702242851257,
+      "9": 0.19964368641376495,
+      "10": 0.19362683594226837,
+      "11": 0.19698184728622437,
+      "12": 0.19411391019821167
+     },
+     "k_mejor": 5,
+     "nmi_k_mejor": {
+      "clase": 0.38669341656469225,
+      "fuente": 0.0030399308722623476,
+      "voz_piper": 0.00047964028973431183,
+      "clase_amplia": 0.41781833544848296,
+      "modo": 0.4623445972806341,
+      "lugar": 0.27536577715611305,
+      "sonoridad": 0.20884697538299865,
+      "altura": 0.14662634217604334
+     },
+     "nmi_k_35": {
+      "clase": 0.5214485420965048,
+      "fuente": 0.014434058827011991,
+      "voz_piper": 0.019587671754706288,
+      "clase_amplia": 0.4349450902377145,
+      "modo": 0.36919515199593705,
+      "lugar": 0.32296597478311573,
+      "sonoridad": 0.15552559775463037,
+      "altura": 0.20502171620602017
+     },
+     "rsa_medias": 0.5244848747382184,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 1680,
+       "fuente": [
+        "Piper",
+        0.8
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.833
+       ],
+       "modo": [
+        "oclusiva",
+        0.913
+       ],
+       "lugar": [
+        "bilabial",
+        0.347
+       ],
+       "sonoridad": [
+        "sorda",
+        0.517
+       ],
+       "altura": [
+        "media-baja",
+        0.694
+       ]
+      },
+      "1": {
+       "n": 304,
+       "fuente": [
+        "Piper",
+        0.924
+       ],
+       "clase_amplia": [
+        "sil",
+        0.885
+       ],
+       "modo": [
+        "aproximante",
+        0.88
+       ],
+       "lugar": [
+        "palatal",
+        0.84
+       ],
+       "sonoridad": [
+        "sonora",
+        0.914
+       ],
+       "altura": [
+        "alta",
+        1.0
+       ]
+      },
+      "2": {
+       "n": 3383,
+       "fuente": [
+        "Piper",
+        0.786
+       ],
+       "clase_amplia": [
+        "vocal media-baja",
+        0.379
+       ],
+       "modo": [
+        "fricativa",
+        0.525
+       ],
+       "lugar": [
+        "uvular",
+        0.421
+       ],
+       "sonoridad": [
+        "sonora",
+        0.994
+       ],
+       "altura": [
+        "media-baja",
+        0.457
+       ]
+      },
+      "3": {
+       "n": 2019,
+       "fuente": [
+        "Piper",
+        0.78
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.794
+       ],
+       "modo": [
+        "fricativa",
+        0.837
+       ],
+       "lugar": [
+        "alveolar",
+        0.349
+       ],
+       "sonoridad": [
+        "sonora",
+        0.558
+       ],
+       "altura": [
+        "alta",
+        0.804
+       ]
+      },
+      "4": {
+       "n": 2807,
+       "fuente": [
+        "Piper",
+        0.755
+       ],
+       "clase_amplia": [
+        "nasal",
+        0.276
+       ],
+       "modo": [
+        "nasal",
+        0.498
+       ],
+       "lugar": [
+        "alveolar",
+        0.431
+       ],
+       "sonoridad": [
+        "sonora",
+        0.994
+       ],
+       "altura": [
+        "alta",
+        0.438
+       ]
+      }
+     }
+    },
+    "pca": {
+     "silueta_por_k": {
+      "2": 0.18854402005672455,
+      "3": 0.1885657161474228,
+      "4": 0.19644853472709656,
+      "5": 0.19823533296585083,
+      "6": 0.2030516117811203,
+      "7": 0.2073918879032135,
+      "8": 0.2282932549715042,
+      "9": 0.22453884780406952,
+      "10": 0.21094924211502075,
+      "11": 0.2093634456396103,
+      "12": 0.21219804883003235
+     },
+     "k_mejor": 8,
+     "nmi_k_mejor": {
+      "clase": 0.4468525911367002,
+      "fuente": 0.009733916272173095,
+      "voz_piper": 0.002966660507080775,
+      "clase_amplia": 0.4457509782721167,
+      "modo": 0.4016271894291746,
+      "lugar": 0.24303970275472098,
+      "sonoridad": 0.15944534154592477,
+      "altura": 0.13179053677441854
+     },
+     "nmi_k_35": {
+      "clase": 0.5380521728882809,
+      "fuente": 0.011565826498194006,
+      "voz_piper": 0.015321685705654295,
+      "clase_amplia": 0.44229087443587833,
+      "modo": 0.3781829883805557,
+      "lugar": 0.3166814562136299,
+      "sonoridad": 0.15355591911623073,
+      "altura": 0.201853113298548
+     },
+     "rsa_medias": 0.49629644646847,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 271,
+       "fuente": [
+        "Piper",
+        1.0
+       ],
+       "clase_amplia": [
+        "sil",
+        0.996
+       ],
+       "modo": [
+        "oclusiva",
+        1.0
+       ],
+       "lugar": [
+        "bilabial",
+        1.0
+       ],
+       "sonoridad": [
+        "sorda",
+        1.0
+       ]
+      },
+      "1": {
+       "n": 1002,
+       "fuente": [
+        "Piper",
+        0.731
+       ],
+       "clase_amplia": [
+        "vocal media-baja",
+        0.274
+       ],
+       "modo": [
+        "aproximante",
+        0.549
+       ],
+       "lugar": [
+        "velar",
+        0.598
+       ],
+       "sonoridad": [
+        "sonora",
+        0.996
+       ],
+       "altura": [
+        "media-baja",
+        0.345
+       ]
+      },
+      "2": {
+       "n": 1720,
+       "fuente": [
+        "Piper",
+        0.828
+       ],
+       "clase_amplia": [
+        "vocal media-baja",
+        0.484
+       ],
+       "modo": [
+        "fricativa",
+        0.367
+       ],
+       "lugar": [
+        "velar",
+        0.233
+       ],
+       "sonoridad": [
+        "sonora",
+        0.999
+       ],
+       "altura": [
+        "media-baja",
+        0.501
+       ]
+      },
+      "3": {
+       "n": 1361,
+       "fuente": [
+        "Piper",
+        0.772
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.771
+       ],
+       "modo": [
+        "fricativa",
+        0.829
+       ],
+       "lugar": [
+        "alveolar",
+        0.451
+       ],
+       "sonoridad": [
+        "sonora",
+        0.697
+       ],
+       "altura": [
+        "alta",
+        0.766
+       ]
+      },
+      "4": {
+       "n": 1457,
+       "fuente": [
+        "Piper",
+        0.745
+       ],
+       "clase_amplia": [
+        "nasal",
+        0.488
+       ],
+       "modo": [
+        "nasal",
+        0.517
+       ],
+       "lugar": [
+        "alveolar",
+        0.363
+       ],
+       "sonoridad": [
+        "sonora",
+        0.988
+       ],
+       "altura": [
+        "alta",
+        0.439
+       ]
+      },
+      "5": {
+       "n": 1275,
+       "fuente": [
+        "Piper",
+        0.742
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.689
+       ],
+       "modo": [
+        "fricativa",
+        0.729
+       ],
+       "lugar": [
+        "labiodental",
+        0.311
+       ],
+       "sonoridad": [
+        "sonora",
+        0.572
+       ],
+       "altura": [
+        "alta",
+        0.422
+       ]
+      },
+      "6": {
+       "n": 1367,
+       "fuente": [
+        "Piper",
+        0.853
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.867
+       ],
+       "modo": [
+        "oclusiva",
+        0.931
+       ],
+       "lugar": [
+        "alveolar",
+        0.374
+       ],
+       "sonoridad": [
+        "sorda",
+        0.596
+       ],
+       "altura": [
+        "media-baja",
+        0.62
+       ]
+      },
+      "7": {
+       "n": 1740,
+       "fuente": [
+        "Piper",
+        0.748
+       ],
+       "clase_amplia": [
+        "vocal alta",
+        0.289
+       ],
+       "modo": [
+        "lateral",
+        0.446
+       ],
+       "lugar": [
+        "alveolar",
+        0.468
+       ],
+       "sonoridad": [
+        "sonora",
+        0.997
+       ],
+       "altura": [
+        "alta",
+        0.332
+       ]
+      }
+     }
+    },
+    "original": {
+     "silueta_por_k": {
+      "2": 0.1309288740158081,
+      "3": 0.127576544880867,
+      "4": 0.13410119712352753,
+      "5": 0.13178791105747223,
+      "6": 0.13560135662555695,
+      "7": 0.1505100131034851,
+      "8": 0.15330812335014343,
+      "9": 0.15514984726905823,
+      "10": 0.15756137669086456,
+      "11": 0.14663513004779816,
+      "12": 0.14876209199428558
+     },
+     "k_mejor": 10,
+     "nmi_k_mejor": {
+      "clase": 0.4820651079299066,
+      "fuente": 0.007882642855202158,
+      "voz_piper": 0.003836427812562922,
+      "clase_amplia": 0.46599549809815555,
+      "modo": 0.4253253774548867,
+      "lugar": 0.2551301087661329,
+      "sonoridad": 0.17542951268657717,
+      "altura": 0.17368408980822245
+     },
+     "nmi_k_35": {
+      "clase": 0.5536182761364521,
+      "fuente": 0.01322853850598375,
+      "voz_piper": 0.01913396911418874,
+      "clase_amplia": 0.45402111666194933,
+      "modo": 0.39339838416632134,
+      "lugar": 0.3439043848697939,
+      "sonoridad": 0.15231773373009944,
+      "altura": 0.2266008912217369
+     },
+     "rsa_medias": 0.4902573209825181,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 1086,
+       "fuente": [
+        "Piper",
+        0.832
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.827
+       ],
+       "modo": [
+        "oclusiva",
+        0.868
+       ],
+       "lugar": [
+        "velar",
+        0.351
+       ],
+       "sonoridad": [
+        "sorda",
+        0.817
+       ],
+       "altura": [
+        "media-baja",
+        0.478
+       ]
+      },
+      "1": {
+       "n": 1230,
+       "fuente": [
+        "Piper",
+        0.733
+       ],
+       "clase_amplia": [
+        "nasal",
+        0.562
+       ],
+       "modo": [
+        "nasal",
+        0.594
+       ],
+       "lugar": [
+        "alveolar",
+        0.395
+       ],
+       "sonoridad": [
+        "sonora",
+        0.98
+       ],
+       "altura": [
+        "alta",
+        0.529
+       ]
+      },
+      "2": {
+       "n": 1089,
+       "fuente": [
+        "Piper",
+        0.75
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.804
+       ],
+       "modo": [
+        "fricativa",
+        0.838
+       ],
+       "lugar": [
+        "labiodental",
+        0.372
+       ],
+       "sonoridad": [
+        "sonora",
+        0.606
+       ],
+       "altura": [
+        "alta",
+        0.366
+       ]
+      },
+      "3": {
+       "n": 1264,
+       "fuente": [
+        "Piper",
+        0.772
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.775
+       ],
+       "modo": [
+        "fricativa",
+        0.829
+       ],
+       "lugar": [
+        "alveolar",
+        0.467
+       ],
+       "sonoridad": [
+        "sonora",
+        0.686
+       ],
+       "altura": [
+        "alta",
+        0.759
+       ]
+      },
+      "4": {
+       "n": 820,
+       "fuente": [
+        "Piper",
+        0.78
+       ],
+       "clase_amplia": [
+        "vocal media-baja",
+        0.421
+       ],
+       "modo": [
+        "fricativa",
+        0.5
+       ],
+       "lugar": [
+        "uvular",
+        0.4
+       ],
+       "sonoridad": [
+        "sonora",
+        0.999
+       ],
+       "altura": [
+        "media-baja",
+        0.426
+       ]
+      },
+      "5": {
+       "n": 1670,
+       "fuente": [
+        "Piper",
+        0.735
+       ],
+       "clase_amplia": [
+        "vocal alta",
+        0.307
+       ],
+       "modo": [
+        "lateral",
+        0.431
+       ],
+       "lugar": [
+        "alveolar",
+        0.465
+       ],
+       "sonoridad": [
+        "sonora",
+        0.997
+       ],
+       "altura": [
+        "alta",
+        0.364
+       ]
+      },
+      "6": {
+       "n": 851,
+       "fuente": [
+        "Piper",
+        0.773
+       ],
+       "clase_amplia": [
+        "vocal alta",
+        0.288
+       ],
+       "modo": [
+        "aproximante",
+        0.688
+       ],
+       "lugar": [
+        "velar",
+        0.713
+       ],
+       "sonoridad": [
+        "sonora",
+        0.995
+       ],
+       "altura": [
+        "alta",
+        0.428
+       ]
+      },
+      "7": {
+       "n": 1318,
+       "fuente": [
+        "Piper",
+        0.838
+       ],
+       "clase_amplia": [
+        "vocal media-baja",
+        0.582
+       ],
+       "modo": [
+        "fricativa",
+        0.36
+       ],
+       "lugar": [
+        "velar",
+        0.26
+       ],
+       "sonoridad": [
+        "sonora",
+        1.0
+       ],
+       "altura": [
+        "media-baja",
+        0.606
+       ]
+      },
+      "8": {
+       "n": 596,
+       "fuente": [
+        "Piper",
+        0.804
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.908
+       ],
+       "modo": [
+        "oclusiva",
+        0.925
+       ],
+       "lugar": [
+        "alveolar",
+        0.376
+       ],
+       "sonoridad": [
+        "sonora",
+        0.901
+       ],
+       "altura": [
+        "media-baja",
+        0.727
+       ]
+      },
+      "9": {
+       "n": 269,
+       "fuente": [
+        "Piper",
+        1.0
+       ],
+       "clase_amplia": [
+        "sil",
+        1.0
+       ]
+      }
+     }
+    }
+   }
+  },
+  "en": {
+   "n_clips": 12203,
+   "n_clases": 42,
+   "fuentes": {
+    "Piper": 9606,
+    "MSWC": 2597
+   },
+   "reconstruccion_r2": {
+    "autoencoder_8": 0.908035409442274,
+    "pca_8": 0.5745823979377747,
+    "autoencoder_2": 0.6299858709438415,
+    "pca_2": 0.20948976278305054
+   },
+   "epocas": {
+    "autoencoder_8": 300,
+    "autoencoder_2": 159
+   },
+   "espacios": {
+    "autoencoder": {
+     "silueta_por_k": {
+      "2": 0.20908594131469727,
+      "3": 0.2035294622182846,
+      "4": 0.19521072506904602,
+      "5": 0.20268447697162628,
+      "6": 0.20918525755405426,
+      "7": 0.19128306210041046,
+      "8": 0.19806738197803497,
+      "9": 0.19397765398025513,
+      "10": 0.1995432823896408,
+      "11": 0.1981707066297531,
+      "12": 0.19895097613334656
+     },
+     "k_mejor": 6,
+     "nmi_k_mejor": {
+      "clase": 0.3324749814266051,
+      "fuente": 0.007150265171184462,
+      "voz_piper": 0.0087847101781746,
+      "clase_amplia": 0.3627280149256088,
+      "modo": 0.2149695066149697,
+      "lugar": 0.16391136140198057,
+      "sonoridad": 0.17286258516518702,
+      "altura": 0.08322084018126959
+     },
+     "nmi_k_42": {
+      "clase": 0.45097239177535176,
+      "fuente": 0.017106443272992246,
+      "voz_piper": 0.03062727283921333,
+      "clase_amplia": 0.37147574385531035,
+      "modo": 0.2990242436739185,
+      "lugar": 0.2726283334672333,
+      "sonoridad": 0.1337329934339783,
+      "altura": 0.14568238401573136
+     },
+     "rsa_medias": 0.5513983995711468,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 3733,
+       "fuente": [
+        "Piper",
+        0.763
+       ],
+       "clase_amplia": [
+        "diptongo",
+        0.346
+       ],
+       "modo": [
+        "aproximante",
+        0.278
+       ],
+       "lugar": [
+        "alveolar",
+        0.487
+       ],
+       "sonoridad": [
+        "sonora",
+        0.995
+       ],
+       "altura": [
+        "baja",
+        0.284
+       ]
+      },
+      "1": {
+       "n": 2021,
+       "fuente": [
+        "Piper",
+        0.73
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.391
+       ],
+       "modo": [
+        "oclusiva",
+        0.413
+       ],
+       "lugar": [
+        "velar",
+        0.322
+       ],
+       "sonoridad": [
+        "sonora",
+        0.702
+       ],
+       "altura": [
+        "media-baja",
+        0.443
+       ]
+      },
+      "2": {
+       "n": 2486,
+       "fuente": [
+        "Piper",
+        0.806
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.676
+       ],
+       "modo": [
+        "fricativa",
+        0.695
+       ],
+       "lugar": [
+        "postalveolar",
+        0.363
+       ],
+       "sonoridad": [
+        "sorda",
+        0.64
+       ],
+       "altura": [
+        "alta",
+        0.242
+       ]
+      },
+      "3": {
+       "n": 506,
+       "fuente": [
+        "Piper",
+        0.883
+       ],
+       "clase_amplia": [
+        "vocal media",
+        0.409
+       ],
+       "modo": [
+        "fricativa",
+        0.328
+       ],
+       "lugar": [
+        "postalveolar",
+        0.483
+       ],
+       "sonoridad": [
+        "sonora",
+        0.97
+       ],
+       "altura": [
+        "media",
+        0.462
+       ]
+      },
+      "4": {
+       "n": 3026,
+       "fuente": [
+        "Piper",
+        0.8
+       ],
+       "clase_amplia": [
+        "nasal",
+        0.242
+       ],
+       "modo": [
+        "nasal",
+        0.321
+       ],
+       "lugar": [
+        "alveolar",
+        0.414
+       ],
+       "sonoridad": [
+        "sonora",
+        0.889
+       ],
+       "altura": [
+        "alta",
+        0.565
+       ]
+      },
+      "5": {
+       "n": 431,
+       "fuente": [
+        "Piper",
+        0.951
+       ],
+       "clase_amplia": [
+        "sil",
+        0.687
+       ],
+       "modo": [
+        "oclusiva",
+        0.413
+       ],
+       "lugar": [
+        "alveolar",
+        0.31
+       ],
+       "sonoridad": [
+        "sorda",
+        0.607
+       ],
+       "altura": [
+        "media",
+        0.667
+       ]
+      }
+     }
+    },
+    "pca": {
+     "silueta_por_k": {
+      "2": 0.16493430733680725,
+      "3": 0.1809060126543045,
+      "4": 0.19284367561340332,
+      "5": 0.20468001067638397,
+      "6": 0.1997654289007187,
+      "7": 0.20211653411388397,
+      "8": 0.19750654697418213,
+      "9": 0.20033928751945496,
+      "10": 0.19022375345230103,
+      "11": 0.2014888972043991,
+      "12": 0.19406017661094666
+     },
+     "k_mejor": 5,
+     "nmi_k_mejor": {
+      "clase": 0.31736003041148686,
+      "fuente": 0.004724368073555238,
+      "voz_piper": 0.007712637674690084,
+      "clase_amplia": 0.3655807242060389,
+      "modo": 0.23782113976562178,
+      "lugar": 0.13406633344322155,
+      "sonoridad": 0.18259149501053407,
+      "altura": 0.038908014504910986
+     },
+     "nmi_k_42": {
+      "clase": 0.4434757707677121,
+      "fuente": 0.015458606149426665,
+      "voz_piper": 0.029559727270357546,
+      "clase_amplia": 0.3588546914118996,
+      "modo": 0.2864175720860182,
+      "lugar": 0.24374546941285213,
+      "sonoridad": 0.1251855514105401,
+      "altura": 0.14595330972545956
+     },
+     "rsa_medias": 0.5277752412679199,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 4183,
+       "fuente": [
+        "Piper",
+        0.779
+       ],
+       "clase_amplia": [
+        "diptongo",
+        0.312
+       ],
+       "modo": [
+        "aproximante",
+        0.561
+       ],
+       "lugar": [
+        "alveolar",
+        0.492
+       ],
+       "sonoridad": [
+        "sonora",
+        0.992
+       ],
+       "altura": [
+        "baja",
+        0.277
+       ]
+      },
+      "1": {
+       "n": 2770,
+       "fuente": [
+        "Piper",
+        0.755
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.382
+       ],
+       "modo": [
+        "oclusiva",
+        0.425
+       ],
+       "lugar": [
+        "velar",
+        0.282
+       ],
+       "sonoridad": [
+        "sonora",
+        0.572
+       ],
+       "altura": [
+        "media",
+        0.332
+       ]
+      },
+      "2": {
+       "n": 2881,
+       "fuente": [
+        "Piper",
+        0.803
+       ],
+       "clase_amplia": [
+        "nasal",
+        0.289
+       ],
+       "modo": [
+        "nasal",
+        0.369
+       ],
+       "lugar": [
+        "alveolar",
+        0.38
+       ],
+       "sonoridad": [
+        "sonora",
+        0.931
+       ],
+       "altura": [
+        "alta",
+        0.472
+       ]
+      },
+      "3": {
+       "n": 396,
+       "fuente": [
+        "Piper",
+        0.955
+       ],
+       "clase_amplia": [
+        "sil",
+        0.747
+       ],
+       "modo": [
+        "oclusiva",
+        0.429
+       ],
+       "lugar": [
+        "glotal",
+        0.308
+       ],
+       "sonoridad": [
+        "sorda",
+        0.69
+       ],
+       "altura": [
+        "media",
+        0.667
+       ]
+      },
+      "4": {
+       "n": 1973,
+       "fuente": [
+        "Piper",
+        0.793
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.79
+       ],
+       "modo": [
+        "fricativa",
+        0.807
+       ],
+       "lugar": [
+        "alveolar",
+        0.364
+       ],
+       "sonoridad": [
+        "sorda",
+        0.585
+       ],
+       "altura": [
+        "alta",
+        0.385
+       ]
+      }
+     }
+    },
+    "original": {
+     "silueta_por_k": {
+      "2": 0.09878646582365036,
+      "3": 0.1103833019733429,
+      "4": 0.12772637605667114,
+      "5": 0.11985723674297333,
+      "6": 0.1167922094464302,
+      "7": 0.12412378937005997,
+      "8": 0.12013602256774902,
+      "9": 0.12139340490102768,
+      "10": 0.12858949601650238,
+      "11": 0.12976111471652985,
+      "12": 0.13349777460098267
+     },
+     "k_mejor": 12,
+     "nmi_k_mejor": {
+      "clase": 0.4143978960070424,
+      "fuente": 0.008823908933050293,
+      "voz_piper": 0.01127370111343508,
+      "clase_amplia": 0.3942749988930902,
+      "modo": 0.32486718163218864,
+      "lugar": 0.20251197137907823,
+      "sonoridad": 0.16031014340946206,
+      "altura": 0.1163824591218578
+     },
+     "nmi_k_42": {
+      "clase": 0.4659748743206544,
+      "fuente": 0.016728716206848248,
+      "voz_piper": 0.028625568613250614,
+      "clase_amplia": 0.3813444113233839,
+      "modo": 0.3207255411063065,
+      "lugar": 0.28855835006715896,
+      "sonoridad": 0.12805991092026695,
+      "altura": 0.15815348260252762
+     },
+     "rsa_medias": 0.44394136677081925,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 791,
+       "fuente": [
+        "Piper",
+        0.809
+       ],
+       "clase_amplia": [
+        "vocal alta",
+        0.544
+       ],
+       "modo": [
+        "aproximante",
+        0.75
+       ],
+       "lugar": [
+        "palatal",
+        0.725
+       ],
+       "sonoridad": [
+        "sonora",
+        0.991
+       ],
+       "altura": [
+        "alta",
+        0.641
+       ]
+      },
+      "1": {
+       "n": 1401,
+       "fuente": [
+        "Piper",
+        0.81
+       ],
+       "clase_amplia": [
+        "fricativa",
+        0.887
+       ],
+       "modo": [
+        "fricativa",
+        0.901
+       ],
+       "lugar": [
+        "alveolar",
+        0.461
+       ],
+       "sonoridad": [
+        "sorda",
+        0.572
+       ],
+       "altura": [
+        "alta",
+        0.381
+       ]
+      },
+      "2": {
+       "n": 346,
+       "fuente": [
+        "Piper",
+        0.879
+       ],
+       "clase_amplia": [
+        "vocal media",
+        0.526
+       ],
+       "modo": [
+        "aproximante",
+        0.314
+       ],
+       "lugar": [
+        "postalveolar",
+        0.333
+       ],
+       "sonoridad": [
+        "sonora",
+        0.957
+       ],
+       "altura": [
+        "media",
+        0.617
+       ]
+      },
+      "3": {
+       "n": 784,
+       "fuente": [
+        "Piper",
+        0.764
+       ],
+       "clase_amplia": [
+        "diptongo",
+        0.62
+       ],
+       "modo": [
+        "lateral",
+        0.462
+       ],
+       "lugar": [
+        "alveolar",
+        0.769
+       ],
+       "sonoridad": [
+        "sonora",
+        1.0
+       ],
+       "altura": [
+        "baja",
+        0.336
+       ]
+      },
+      "4": {
+       "n": 699,
+       "fuente": [
+        "Piper",
+        0.827
+       ],
+       "clase_amplia": [
+        "africada",
+        0.548
+       ],
+       "modo": [
+        "africada",
+        0.564
+       ],
+       "lugar": [
+        "postalveolar",
+        0.719
+       ],
+       "sonoridad": [
+        "sorda",
+        0.671
+       ],
+       "altura": [
+        "alta",
+        0.35
+       ]
+      },
+      "5": {
+       "n": 1362,
+       "fuente": [
+        "Piper",
+        0.733
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.421
+       ],
+       "modo": [
+        "oclusiva",
+        0.447
+       ],
+       "lugar": [
+        "velar",
+        0.266
+       ],
+       "sonoridad": [
+        "sorda",
+        0.703
+       ],
+       "altura": [
+        "baja",
+        0.275
+       ]
+      },
+      "6": {
+       "n": 866,
+       "fuente": [
+        "Piper",
+        0.65
+       ],
+       "clase_amplia": [
+        "aproximante",
+        0.545
+       ],
+       "modo": [
+        "aproximante",
+        0.64
+       ],
+       "lugar": [
+        "alveolar",
+        0.353
+       ],
+       "sonoridad": [
+        "sonora",
+        0.961
+       ],
+       "altura": [
+        "media",
+        0.326
+       ]
+      },
+      "7": {
+       "n": 366,
+       "fuente": [
+        "Piper",
+        0.967
+       ],
+       "clase_amplia": [
+        "sil",
+        0.809
+       ],
+       "modo": [
+        "oclusiva",
+        0.469
+       ],
+       "lugar": [
+        "glotal",
+        0.297
+       ],
+       "sonoridad": [
+        "sorda",
+        0.714
+       ],
+       "altura": [
+        "media",
+        0.667
+       ]
+      },
+      "8": {
+       "n": 1858,
+       "fuente": [
+        "Piper",
+        0.805
+       ],
+       "clase_amplia": [
+        "vocal media",
+        0.212
+       ],
+       "modo": [
+        "fricativa",
+        0.327
+       ],
+       "lugar": [
+        "alveolar",
+        0.482
+       ],
+       "sonoridad": [
+        "sonora",
+        0.98
+       ],
+       "altura": [
+        "baja",
+        0.283
+       ]
+      },
+      "9": {
+       "n": 1812,
+       "fuente": [
+        "Piper",
+        0.821
+       ],
+       "clase_amplia": [
+        "nasal",
+        0.407
+       ],
+       "modo": [
+        "nasal",
+        0.469
+       ],
+       "lugar": [
+        "alveolar",
+        0.374
+       ],
+       "sonoridad": [
+        "sonora",
+        0.918
+       ],
+       "altura": [
+        "alta",
+        0.453
+       ]
+      },
+      "10": {
+       "n": 769,
+       "fuente": [
+        "Piper",
+        0.83
+       ],
+       "clase_amplia": [
+        "oclusiva",
+        0.58
+       ],
+       "modo": [
+        "oclusiva",
+        0.594
+       ],
+       "lugar": [
+        "bilabial",
+        0.328
+       ],
+       "sonoridad": [
+        "sonora",
+        0.847
+       ],
+       "altura": [
+        "baja",
+        0.333
+       ]
+      },
+      "11": {
+       "n": 1149,
+       "fuente": [
+        "Piper",
+        0.708
+       ],
+       "clase_amplia": [
+        "diptongo",
+        0.297
+       ],
+       "modo": [
+        "lateral",
+        0.8
+       ],
+       "lugar": [
+        "alveolar",
+        0.859
+       ],
+       "sonoridad": [
+        "sonora",
+        0.995
+       ],
+       "altura": [
+        "media-baja",
+        0.394
+       ]
+      }
+     }
+    }
+   }
+  }
+ },
+ "words": {
+  "es": {
+   "n_clips": 24529,
+   "n_clases": 1200,
+   "fuentes": {
+    "MSWC": 12529,
+    "Piper": 12000
+   },
+   "reconstruccion_r2": {
+    "autoencoder_8": 0.6406127001100637,
+    "pca_8": 0.3533529043197632,
+    "autoencoder_2": 0.3182575728798529,
+    "pca_2": 0.1362805962562561
+   },
+   "epocas": {
+    "autoencoder_8": 284,
+    "autoencoder_2": 139
+   },
+   "espacios": {
+    "autoencoder": {
+     "silueta_por_k": {
+      "2": 0.1603386253118515,
+      "3": 0.15448987483978271,
+      "4": 0.15956149995326996,
+      "5": 0.15846505761146545,
+      "6": 0.1627548336982727,
+      "7": 0.15014953911304474,
+      "8": 0.15128889679908752,
+      "9": 0.1470745950937271,
+      "10": 0.14895015954971313,
+      "11": 0.15007930994033813,
+      "12": 0.15118840336799622
+     },
+     "k_mejor": 6,
+     "nmi_k_mejor": {
+      "clase": 0.32485333245318965,
+      "fuente": 0.06836657381964828,
+      "voz_piper": 0.015435098131894223,
+      "primer_fonema_amplio": 0.13161733006379783,
+      "primer_fonema": 0.14575158880693928,
+      "ultimo_fonema": 0.08494296983076141,
+      "largo": 0.22681334285150992
+     },
+     "nmi_k_60": {
+      "clase": 0.5929644678472997,
+      "fuente": 0.06608595056346898,
+      "voz_piper": 0.04006711012694277,
+      "primer_fonema_amplio": 0.2015556223975463,
+      "primer_fonema": 0.26625003655865026,
+      "ultimo_fonema": 0.18985129560116568,
+      "largo": 0.22820692533901354
+     },
+     "rsa_medias": 0.20476543320395468,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 5406,
+       "fuente": [
+        "MSWC",
+        0.86
+       ],
+       "primer_fonema_amplio": [
+        "lateral",
+        0.4
+       ],
+       "largo": [
+        "3",
+        0.769
+       ]
+      },
+      "1": {
+       "n": 3016,
+       "fuente": [
+        "Piper",
+        0.699
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.494
+       ],
+       "largo": [
+        "8",
+        0.62
+       ]
+      },
+      "2": {
+       "n": 2566,
+       "fuente": [
+        "Piper",
+        0.567
+       ],
+       "primer_fonema_amplio": [
+        "fricativa",
+        0.724
+       ],
+       "largo": [
+        "5",
+        0.246
+       ]
+      },
+      "3": {
+       "n": 4786,
+       "fuente": [
+        "Piper",
+        0.57
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.398
+       ],
+       "largo": [
+        "5",
+        0.294
+       ]
+      },
+      "4": {
+       "n": 4611,
+       "fuente": [
+        "MSWC",
+        0.508
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.49
+       ],
+       "largo": [
+        "6",
+        0.303
+       ]
+      },
+      "5": {
+       "n": 4144,
+       "fuente": [
+        "Piper",
+        0.649
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.426
+       ],
+       "largo": [
+        "5",
+        0.298
+       ]
+      }
+     }
+    },
+    "pca": {
+     "silueta_por_k": {
+      "2": 0.1979999840259552,
+      "3": 0.14071112871170044,
+      "4": 0.14336054027080536,
+      "5": 0.13833840191364288,
+      "6": 0.14123092591762543,
+      "7": 0.14040914177894592,
+      "8": 0.14186133444309235,
+      "9": 0.1460043042898178,
+      "10": 0.14643451571464539,
+      "11": 0.14597803354263306,
+      "12": 0.14790400862693787
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.11964995339459494,
+      "fuente": 0.16576841675344686,
+      "voz_piper": 0.0030188500069533017,
+      "primer_fonema_amplio": 0.08171877768570243,
+      "primer_fonema": 0.07556398111340991,
+      "ultimo_fonema": 0.06137264870275432,
+      "largo": 0.267773812669587
+     },
+     "nmi_k_60": {
+      "clase": 0.5252620508518916,
+      "fuente": 0.08143019090382572,
+      "voz_piper": 0.058428603668281315,
+      "primer_fonema_amplio": 0.1767061781935976,
+      "primer_fonema": 0.22693338187545584,
+      "ultimo_fonema": 0.16123587930832728,
+      "largo": 0.17851597180311082
+     },
+     "rsa_medias": 0.25824156283306976,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 6037,
+       "fuente": [
+        "MSWC",
+        0.889
+       ],
+       "primer_fonema_amplio": [
+        "lateral",
+        0.367
+       ],
+       "largo": [
+        "3",
+        0.748
+       ]
+      },
+      "1": {
+       "n": 18492,
+       "fuente": [
+        "Piper",
+        0.613
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.41
+       ],
+       "largo": [
+        "5",
+        0.231
+       ]
+      }
+     }
+    },
+    "original": {
+     "silueta_por_k": {
+      "2": 0.04187555983662605,
+      "3": 0.04662293568253517,
+      "4": 0.02927769161760807,
+      "5": 0.03266363963484764,
+      "6": 0.036023497581481934,
+      "7": 0.038614511489868164,
+      "8": 0.04232402518391609,
+      "9": 0.044486112892627716,
+      "10": 0.04820137470960617,
+      "11": 0.04979370906949043,
+      "12": 0.05231711268424988
+     },
+     "k_mejor": 12,
+     "nmi_k_mejor": {
+      "clase": 0.40939686727759284,
+      "fuente": 0.06884262057451702,
+      "voz_piper": 0.02952474974867058,
+      "primer_fonema_amplio": 0.21618364755258485,
+      "primer_fonema": 0.24146879513748432,
+      "ultimo_fonema": 0.1453805833295281,
+      "largo": 0.192060977348212
+     },
+     "nmi_k_60": {
+      "clase": 0.6016900635540483,
+      "fuente": 0.06873796122173441,
+      "voz_piper": 0.035134879197410866,
+      "primer_fonema_amplio": 0.21788498521248728,
+      "primer_fonema": 0.2835450979498178,
+      "ultimo_fonema": 0.20228969091784502,
+      "largo": 0.213757319862371
+     },
+     "rsa_medias": 0.2914665539665729,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 2823,
+       "fuente": [
+        "MSWC",
+        0.508
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.386
+       ],
+       "largo": [
+        "8",
+        0.409
+       ]
+      },
+      "1": {
+       "n": 2427,
+       "fuente": [
+        "MSWC",
+        0.505
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.609
+       ],
+       "largo": [
+        "4",
+        0.362
+       ]
+      },
+      "2": {
+       "n": 2324,
+       "fuente": [
+        "Piper",
+        0.622
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.392
+       ],
+       "largo": [
+        "4",
+        0.324
+       ]
+      },
+      "3": {
+       "n": 2273,
+       "fuente": [
+        "MSWC",
+        0.961
+       ],
+       "primer_fonema_amplio": [
+        "lateral",
+        0.899
+       ],
+       "largo": [
+        "3",
+        0.943
+       ]
+      },
+      "4": {
+       "n": 2555,
+       "fuente": [
+        "Piper",
+        0.659
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.53
+       ],
+       "largo": [
+        "8",
+        0.392
+       ]
+      },
+      "5": {
+       "n": 1690,
+       "fuente": [
+        "MSWC",
+        0.872
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.545
+       ],
+       "largo": [
+        "3",
+        0.724
+       ]
+      },
+      "6": {
+       "n": 1978,
+       "fuente": [
+        "Piper",
+        0.619
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.454
+       ],
+       "largo": [
+        "5",
+        0.229
+       ]
+      },
+      "7": {
+       "n": 1954,
+       "fuente": [
+        "Piper",
+        0.607
+       ],
+       "primer_fonema_amplio": [
+        "fricativa",
+        0.752
+       ],
+       "largo": [
+        "5",
+        0.23
+       ]
+      },
+      "8": {
+       "n": 1104,
+       "fuente": [
+        "MSWC",
+        0.833
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.747
+       ],
+       "largo": [
+        "3",
+        0.774
+       ]
+      },
+      "9": {
+       "n": 2097,
+       "fuente": [
+        "Piper",
+        0.784
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.469
+       ],
+       "largo": [
+        "5",
+        0.327
+       ]
+      },
+      "10": {
+       "n": 1324,
+       "fuente": [
+        "Piper",
+        0.508
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.38
+       ],
+       "largo": [
+        "5",
+        0.298
+       ]
+      },
+      "11": {
+       "n": 1980,
+       "fuente": [
+        "Piper",
+        0.537
+       ],
+       "primer_fonema_amplio": [
+        "nasal",
+        0.624
+       ],
+       "largo": [
+        "6",
+        0.252
+       ]
+      }
+     }
+    }
+   }
+  },
+  "fr": {
+   "n_clips": 24529,
+   "n_clases": 1200,
+   "fuentes": {
+    "MSWC": 12529,
+    "Piper": 12000
+   },
+   "reconstruccion_r2": {
+    "autoencoder_8": 0.6351309314265559,
+    "pca_8": 0.35853052139282227,
+    "autoencoder_2": 0.33682850990929913,
+    "pca_2": 0.14774471521377563
+   },
+   "epocas": {
+    "autoencoder_8": 289,
+    "autoencoder_2": 146
+   },
+   "espacios": {
+    "autoencoder": {
+     "silueta_por_k": {
+      "2": 0.2176298052072525,
+      "3": 0.1921624094247818,
+      "4": 0.1838531345129013,
+      "5": 0.1823311597108841,
+      "6": 0.18874375522136688,
+      "7": 0.189652219414711,
+      "8": 0.18519508838653564,
+      "9": 0.18686679005622864,
+      "10": 0.16759994626045227,
+      "11": 0.17035135626792908,
+      "12": 0.15573976933956146
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.1371524268136242,
+      "fuente": 0.22934483806115305,
+      "voz_piper": 0.000736297082889636,
+      "primer_fonema_amplio": 0.07364729710705734,
+      "primer_fonema": 0.07186309466968825,
+      "ultimo_fonema": 0.12385234125870603,
+      "largo": 0.2652157377177296
+     },
+     "nmi_k_60": {
+      "clase": 0.6160340516005091,
+      "fuente": 0.0983175086970983,
+      "voz_piper": 0.00854142052812388,
+      "primer_fonema_amplio": 0.16664794132787364,
+      "primer_fonema": 0.2871566978690667,
+      "ultimo_fonema": 0.32786438156383185,
+      "largo": 0.23153427774084764
+     },
+     "rsa_medias": 0.2001943285122774,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 7431,
+       "fuente": [
+        "MSWC",
+        0.903
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.761
+       ],
+       "largo": [
+        "2",
+        0.534
+       ]
+      },
+      "1": {
+       "n": 17098,
+       "fuente": [
+        "Piper",
+        0.66
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.362
+       ],
+       "largo": [
+        "6",
+        0.23
+       ]
+      }
+     }
+    },
+    "pca": {
+     "silueta_por_k": {
+      "2": 0.26655760407447815,
+      "3": 0.16099101305007935,
+      "4": 0.1611635535955429,
+      "5": 0.1608768254518509,
+      "6": 0.1577291190624237,
+      "7": 0.15872353315353394,
+      "8": 0.1588585376739502,
+      "9": 0.16357383131980896,
+      "10": 0.16274836659431458,
+      "11": 0.16119320690631866,
+      "12": 0.1603803038597107
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.12430190649841459,
+      "fuente": 0.2529066252961357,
+      "voz_piper": 0.0035479710077050814,
+      "primer_fonema_amplio": 0.08713347451021031,
+      "primer_fonema": 0.08644838563044777,
+      "ultimo_fonema": 0.14456054600997284,
+      "largo": 0.29952545563811234
+     },
+     "nmi_k_60": {
+      "clase": 0.5432930428077402,
+      "fuente": 0.11266255098202704,
+      "voz_piper": 0.02987720300607183,
+      "primer_fonema_amplio": 0.11767820613440357,
+      "primer_fonema": 0.22691581707965916,
+      "ultimo_fonema": 0.2514643116968565,
+      "largo": 0.20339246550303366
+     },
+     "rsa_medias": 0.179885713430289,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 19214,
+       "fuente": [
+        "Piper",
+        0.62
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.379
+       ],
+       "largo": [
+        "5",
+        0.233
+       ]
+      },
+      "1": {
+       "n": 5315,
+       "fuente": [
+        "MSWC",
+        0.983
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.859
+       ],
+       "largo": [
+        "2",
+        0.719
+       ]
+      }
+     }
+    },
+    "original": {
+     "silueta_por_k": {
+      "2": 0.06889285892248154,
+      "3": 0.0680481344461441,
+      "4": 0.053066082298755646,
+      "5": 0.05546650290489197,
+      "6": 0.05655684694647789,
+      "7": 0.060535576194524765,
+      "8": 0.06037822738289833,
+      "9": 0.0630774199962616,
+      "10": 0.06404496729373932,
+      "11": 0.06556028127670288,
+      "12": 0.06635455042123795
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.12409893856638012,
+      "fuente": 0.24990364655742872,
+      "voz_piper": 0.00395037601989418,
+      "primer_fonema_amplio": 0.08907046823257632,
+      "primer_fonema": 0.08846558214108428,
+      "ultimo_fonema": 0.14545128628645232,
+      "largo": 0.30116434776972495
+     },
+     "nmi_k_60": {
+      "clase": 0.6220551867022608,
+      "fuente": 0.10649382704964108,
+      "voz_piper": 0.013120338467742108,
+      "primer_fonema_amplio": 0.17729049022987614,
+      "primer_fonema": 0.30947716237435235,
+      "ultimo_fonema": 0.3270015510053221,
+      "largo": 0.22977622505716336
+     },
+     "rsa_medias": 0.24951036645987676,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 19300,
+       "fuente": [
+        "Piper",
+        0.617
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.38
+       ],
+       "largo": [
+        "5",
+        0.232
+       ]
+      },
+      "1": {
+       "n": 5229,
+       "fuente": [
+        "MSWC",
+        0.983
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.865
+       ],
+       "largo": [
+        "2",
+        0.728
+       ]
+      }
+     }
+    }
+   }
+  },
+  "en": {
+   "n_clips": 24529,
+   "n_clases": 1200,
+   "fuentes": {
+    "MSWC": 12529,
+    "Piper": 12000
+   },
+   "reconstruccion_r2": {
+    "autoencoder_8": 0.66468313311577,
+    "pca_8": 0.3719688653945923,
+    "autoencoder_2": 0.33945684403666876,
+    "pca_2": 0.16176140308380127
+   },
+   "epocas": {
+    "autoencoder_8": 281,
+    "autoencoder_2": 137
+   },
+   "espacios": {
+    "autoencoder": {
+     "silueta_por_k": {
+      "2": 0.19912920892238617,
+      "3": 0.1766091287136078,
+      "4": 0.19295886158943176,
+      "5": 0.1849486529827118,
+      "6": 0.1798085868358612,
+      "7": 0.1597849428653717,
+      "8": 0.15224908292293549,
+      "9": 0.15715019404888153,
+      "10": 0.15601716935634613,
+      "11": 0.1564994603395462,
+      "12": 0.15625539422035217
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.1416099640274956,
+      "fuente": 0.13019288047880126,
+      "voz_piper": 0.0026150196105058964,
+      "primer_fonema_amplio": 0.05394234709681458,
+      "primer_fonema": 0.08343413634624819,
+      "ultimo_fonema": 0.07737354256931389,
+      "largo": 0.2254647488215425
+     },
+     "nmi_k_60": {
+      "clase": 0.6070412365182666,
+      "fuente": 0.09771728602974601,
+      "voz_piper": 0.024733078921335666,
+      "primer_fonema_amplio": 0.23109448629376966,
+      "primer_fonema": 0.3316217713621473,
+      "ultimo_fonema": 0.3487334962605874,
+      "largo": 0.23719028795091515
+     },
+     "rsa_medias": 0.19383243288596572,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 9760,
+       "fuente": [
+        "MSWC",
+        0.765
+       ],
+       "primer_fonema_amplio": [
+        "aproximante",
+        0.339
+       ],
+       "largo": [
+        "3",
+        0.382
+       ]
+      },
+      "1": {
+       "n": 14769,
+       "fuente": [
+        "Piper",
+        0.657
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.322
+       ],
+       "largo": [
+        "8",
+        0.244
+       ]
+      }
+     }
+    },
+    "pca": {
+     "silueta_por_k": {
+      "2": 0.20810210704803467,
+      "3": 0.16839250922203064,
+      "4": 0.15344808995723724,
+      "5": 0.15728171169757843,
+      "6": 0.1603245586156845,
+      "7": 0.16077172756195068,
+      "8": 0.16489796340465546,
+      "9": 0.16800208389759064,
+      "10": 0.16849488019943237,
+      "11": 0.16447600722312927,
+      "12": 0.16146375238895416
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.12276730349963427,
+      "fuente": 0.2851790946396009,
+      "voz_piper": 0.028087323726639565,
+      "primer_fonema_amplio": 0.07555886764213086,
+      "primer_fonema": 0.11492503134484762,
+      "ultimo_fonema": 0.07930341372126866,
+      "largo": 0.24054579061178105
+     },
+     "nmi_k_60": {
+      "clase": 0.5433444237653091,
+      "fuente": 0.12420350104300915,
+      "voz_piper": 0.056185133866811746,
+      "primer_fonema_amplio": 0.18542513660386428,
+      "primer_fonema": 0.26473432088535326,
+      "ultimo_fonema": 0.27947875638758163,
+      "largo": 0.20762649584894108
+     },
+     "rsa_medias": 0.19486312982103204,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 16845,
+       "fuente": [
+        "Piper",
+        0.682
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.339
+       ],
+       "largo": [
+        "5",
+        0.233
+       ]
+      },
+      "1": {
+       "n": 7684,
+       "fuente": [
+        "MSWC",
+        0.934
+       ],
+       "primer_fonema_amplio": [
+        "aproximante",
+        0.387
+       ],
+       "largo": [
+        "3",
+        0.446
+       ]
+      }
+     }
+    },
+    "original": {
+     "silueta_por_k": {
+      "2": 0.06913955509662628,
+      "3": 0.058543846011161804,
+      "4": 0.04321357607841492,
+      "5": 0.04485859349370003,
+      "6": 0.05030607432126999,
+      "7": 0.052274059504270554,
+      "8": 0.05570854991674423,
+      "9": 0.05847356095910072,
+      "10": 0.06149193271994591,
+      "11": 0.0643349215388298,
+      "12": 0.06514599174261093
+     },
+     "k_mejor": 2,
+     "nmi_k_mejor": {
+      "clase": 0.12297256374986323,
+      "fuente": 0.28398131426311,
+      "voz_piper": 0.02799445727114062,
+      "primer_fonema_amplio": 0.07812157163541815,
+      "primer_fonema": 0.11870827769744868,
+      "ultimo_fonema": 0.08197375755876002,
+      "largo": 0.24454596655826455
+     },
+     "nmi_k_60": {
+      "clase": 0.6062459873957323,
+      "fuente": 0.10899582085993505,
+      "voz_piper": 0.05221188365814427,
+      "primer_fonema_amplio": 0.22523013046583631,
+      "primer_fonema": 0.3154642340805899,
+      "ultimo_fonema": 0.33110624425593055,
+      "largo": 0.23454468162715017
+     },
+     "rsa_medias": 0.24190924595376487,
+     "composicion_k_mejor": {
+      "0": {
+       "n": 7455,
+       "fuente": [
+        "MSWC",
+        0.94
+       ],
+       "primer_fonema_amplio": [
+        "aproximante",
+        0.395
+       ],
+       "largo": [
+        "3",
+        0.457
+       ]
+      },
+      "1": {
+       "n": 17074,
+       "fuente": [
+        "Piper",
+        0.677
+       ],
+       "primer_fonema_amplio": [
+        "oclusiva",
+        0.337
+       ],
+       "largo": [
+        "5",
+        0.234
+       ]
+      }
+     }
+    }
+   }
+  }
+ }
+}
