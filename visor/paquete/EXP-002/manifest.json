@@ -4,9 +4,9 @@
  "kind": "experimento",
  "citable": true,
  "status_publicado": "completa",
- "status_note": "Republicado el 2026-12-10T09:57:20: Paper con justificación de los modelos, datos, métodos estadísticos y autoencoder; mismas cifras de la corrida",
+ "status_note": "Republicado el 2026-12-10T10:19:27: Paper con alineación y segmentación explicadas y figuradas (§4); mismas cifras de la corrida",
  "finished": "2026-12-09T18:03:44",
- "published": "2026-12-10T09:57:28",
+ "published": "2026-12-10T10:19:35",
  "aviso": "Las imágenes son para mirar; las cifras salen de las tablas: los JSON de api/, que son las respuestas de la API sobre los informes de test de esta corrida.",
  "experiment": {
   "id": "EXP-002",
@@ -529,7 +529,7 @@
  "publicacion": {
   "script": "scripts/publish_results.py",
   "git": {
-   "commit": "d88ee120d80120ed6b649e011339b704379c4994",
+   "commit": "9665855ae8b8b98e6df8f811e3b6d7a50ca1bbc3",
    "branch": "nextjs-migration",
    "dirty": false,
    "changes": [],
@@ -680,11 +680,16 @@
  "resumen": {
   "consultas": 234,
   "faltan": 0,
-  "figuras": 6
+  "figuras": 11
  },
  "figuras": [
   "experiments/autoencoder/autoencoder_fonemas.png",
   "experiments/autoencoder/autoencoder_palabras.png",
+  "experiments/datos/alineacion.png",
+  "experiments/datos/consistencia.png",
+  "experiments/datos/inventario.png",
+  "experiments/datos/recorte.png",
+  "experiments/datos/segmentacion.png",
   "experiments/latent/latent_fonemas.png",
   "experiments/latent/latent_palabras.png",
   "experiments/transparency/curvas.png",
@@ -1835,8 +1840,8 @@
    "bytes": 7231
   },
   "api/paper.json": {
-   "sha256": "3ae83f7a6f5f86901d9bb9b769ec79355f1add82b67be152dd9ce7e4bc5e795b",
-   "bytes": 97036
+   "sha256": "6104ba01f1dd0c05a6e89c895744c44498ac820dbc4ee3314d773eb7e4ba2385",
+   "bytes": 107145
   },
   "api/phonemes%2Fen.json": {
    "sha256": "66850008be71ce292559d6647243d155e756a48ab39a66a97bdabc13e74475ef",
@@ -1863,8 +1868,8 @@
    "bytes": 9411
   },
   "api/project%2Fmethod.json": {
-   "sha256": "216bffc2855b6e5661f1698f53697214fa18e854fc767e510e296d9061b35659",
-   "bytes": 37398
+   "sha256": "a2c01e2da6017e554abeb9e40214eb1b73d46d70fb997d2614b06f6e0506a4ea",
+   "bytes": 41083
   },
   "api/project%2Fplan.json": {
    "sha256": "07702c629a0f51682879ce6091ef0e68659856b70d1c5323940a42e238bcf01d",
@@ -2574,6 +2579,26 @@
    "sha256": "6c99b9aea2696d60d7cc53259642389a48a1690ac10e59ee7f7894dd8f601260",
    "bytes": 1052895
   },
+  "experiments/datos/alineacion.png": {
+   "sha256": "d81618e6afac3865eb40655fc76217b6bae6c0d1b4b290bbe6ca44821d84d186",
+   "bytes": 96540
+  },
+  "experiments/datos/consistencia.png": {
+   "sha256": "5d7aab73df0f76ff45b0f84c913c2d67c0f4e66bda6890d847d04622c07a66bb",
+   "bytes": 78020
+  },
+  "experiments/datos/inventario.png": {
+   "sha256": "08a6ac2e862a6bbc0ced45ee71c2b7a539282468d8fe01115a6a7675cc14e02d",
+   "bytes": 115571
+  },
+  "experiments/datos/recorte.png": {
+   "sha256": "8cc776a4acbf6b307d5eca78e3b86b201f6ea8dc47d1552d5670445e7b0c8b28",
+   "bytes": 70951
+  },
+  "experiments/datos/segmentacion.png": {
+   "sha256": "244c92b8610c7c1e72aef7b76a869696d294c5b865dcfca530358d9cfca32541",
+   "bytes": 1169157
+  },
   "experiments/latent/latent_fonemas.png": {
    "sha256": "7a2c5345963f59f9944121b46e978e415b5e02df7ffcec390922af64ea850984",
    "bytes": 132042
@@ -2591,12 +2616,12 @@
    "bytes": 62531
   },
   "paper/paper.html": {
-   "sha256": "252f421c1191c6dd7928cac912d95fbaffaeed4207c535968d28f344a4f0f76a",
-   "bytes": 106198
+   "sha256": "0c0c41cbfee8c051a7589fba952e0d2734ccfaef73650a3552ab70e9a372491a",
+   "bytes": 118283
   },
   "paper/paper.pdf": {
-   "sha256": "77101050a2c717fc33f3c66134089a6b7ce9770701851c6b5444b504c9efdb4d",
-   "bytes": 2751821
+   "sha256": "3204636989bb15a44c0651c96aaa62b34085f20e64b85386f17804c6fed09ff3",
+   "bytes": 4667919
   }
  },
  "republicaciones": [
@@ -2638,6 +2663,14 @@
    "paper_html_sha256": "d32c92f57e2fc9edae2f53d2a73b55d373f8110bced2537383c26d39c6df522d",
    "paper_pdf_sha256": "77101050a2c717fc33f3c66134089a6b7ce9770701851c6b5444b504c9efdb4d",
    "paper_commit": "d88ee120d80120ed6b649e011339b704379c4994",
+   "paper_sin_commitear": false
+  },
+  {
+   "fecha": "2026-12-10T10:19:27",
+   "motivo": "Paper con alineación y segmentación explicadas y figuradas (§4); mismas cifras de la corrida",
+   "paper_html_sha256": "79bf3ebab9f50760e243b6f8d61abe193f84d6bf903b8d9b0d306aad47bfff85",
+   "paper_pdf_sha256": "3204636989bb15a44c0651c96aaa62b34085f20e64b85386f17804c6fed09ff3",
+   "paper_commit": "9665855ae8b8b98e6df8f811e3b6d7a50ca1bbc3",
    "paper_sin_commitear": false
   }
  ]

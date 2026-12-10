@@ -294,7 +294,43 @@
    "blocks": [
     {
      "type": "paragraph",
-     "text": "Las letras se alinearon con 0, 1 o 2 fonemas por máxima verosimilitud (EM, 5 reinicios). La opacidad se midió como H(P|G) por tipo, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
+     "text": "**Qué hay que alinear.** Cada palabra del vocabulario tiene su grafía y su transcripción, pero ninguna de las dos dice qué letra produce qué fonema. En «chico» hay cinco letras y cuatro fonemas, /tʃ i k o/; en *white*, cinco letras y tres. La alineación reparte los fonemas de cada palabra entre sus letras. De ella salen la opacidad, las reglas de TinyEyes y la distancia de reparación, así que es la base de todo lo que sigue."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Cómo se alinea: EM sobre todo el vocabulario.** Ninguna palabra sola alcanza para decidir el reparto, pero el vocabulario entero sí. Si la «h» del español calla en cientos de palabras, la solución que la deja muda explica mejor los datos. Se usa el algoritmo de esperanza-maximización (EM), con un modelo como el de m2m-aligner (Jiang, Kondrak y Sherif, 2007†; utils/g2p_align.py):"
+    },
+    {
+     "type": "item",
+     "text": "**Qué se permite.** Cada letra recibe ningún fonema (muda, ∅), uno o dos, como la «x» de *exemple*, /ɡ z/. Todo fonema sale de alguna letra, y el orden se respeta."
+    },
+    {
+     "type": "item",
+     "text": "**Punto de partida.** Cada par (letra, trozo de fonemas) tiene una probabilidad, al principio pareja."
+    },
+    {
+     "type": "item",
+     "text": "**Paso E.** Para cada palabra se consideran todas las maneras de repartir sus fonemas entre sus letras, cada una con su probabilidad, que es el producto de las de sus pares. Se suman con el algoritmo de avance-retroceso y se cuenta cuántas veces se espera ver cada par en el vocabulario."
+    },
+    {
+     "type": "item",
+     "text": "**Paso M.** Las probabilidades de los pares pasan a ser esas cuentas, normalizadas."
+    },
+    {
+     "type": "item",
+     "text": "Se repiten E y M hasta que la verosimilitud deja de subir. El ajuste se hace 5 veces, desde puntos de partida al azar, y se queda el de mayor verosimilitud."
+    },
+    {
+     "type": "item",
+     "text": "**Viterbi.** Para cada palabra se toma el reparto más probable (figura 3b)."
+    },
+    {
+     "type": "paragraph",
+     "text": "Como la unidad es la letra, un dígrafo queda repartido: en «chico» la «c» se lleva /tʃ/ y la «h» queda muda; en «ll» la primera «l» calla y la segunda da /ʝ/. Es la decisión de §3.3: TinyEyes ve letras sueltas, y juntar los dígrafos es tarea de TinyReader. La opacidad se midió como H(P|G) por tipo sobre estas alineaciones, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3b.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), en verde si coincide con lo que la letra hace en esa palabra y en rojo si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e»."
     },
     {
      "type": "table",
@@ -377,6 +413,10 @@
        "0,99"
       ]
      ]
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3c.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo verde es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra."
     }
    ]
   },
@@ -406,11 +446,11 @@
     },
     {
      "type": "paragraph",
-     "text": "Para cada voz de entrenamiento, las variaciones 0 a 3 entrenan y la 4 valida. Las voces de prueba se usan con sus 5 variaciones. Los fonemas se cortaron de las palabras con los límites de duración que da la propia síntesis. Contra un alineador wav2vec2, el error mediano de esos límites es de 16 a 21 ms, por debajo del piso del propio alineador (27 ms)."
+     "text": "Para cada voz de entrenamiento, las variaciones 0 a 3 entrenan y la 4 valida. Las voces de prueba se usan con sus 5 variaciones. Los fonemas se cortan de estas palabras, como se explica más abajo."
     },
     {
      "type": "paragraph",
-     "text": "**Habla real.** Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el *Multilingual Spoken Words Corpus* (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Los fonemas de MSWC se obtuvieron por alineación forzada con wav2vec2-xlsr-53-espeak (Xu, Baevski y Auli, 2022†), descartando los clips cuyo reconocimiento libre se aleja de la transcripción."
+     "text": "**Habla real.** Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el *Multilingual Spoken Words Corpus* (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Son clips de un segundo con una palabra, recortados de oraciones leídas de Common Voice. Sus fonemas se obtienen por alineación forzada, como se explica más abajo."
     },
     {
      "type": "paragraph",
@@ -479,6 +519,72 @@
     {
      "type": "paragraph",
      "text": "Las imágenes de letras varían en estilo (regular, itálica, negrita), tamaño, rotación, desplazamiento y ruido, con semilla por imagen. Los diseños se agrupan para que los clones métricos (Liberation Sans, Nimbus Sans, FreeSans) no queden repartidos entre entrenamiento y prueba."
+    }
+   ]
+  },
+  {
+   "level": 3,
+   "title": "4.4 Segmentación: de la palabra a sus fonemas",
+   "blocks": [
+    {
+     "type": "paragraph",
+     "text": "El juez de fonemas aprende de fonemas sueltos, y el habla no viene separada en fonemas. Hay que cortar cada palabra en los tramos que corresponden a cada uno. Las dos fuentes de audio se cortan de manera distinta, porque de una se conocen los límites y de la otra hay que estimarlos (figura 3d)."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3d.** De la palabra escrita a los cortes de fonema. La transcripción de espeak-ng guía las dos fuentes. En Piper los límites salen de la propia síntesis; en MSWC, de un alineador. Los cortes de las dos fuentes se arman igual."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Piper: los límites que da la síntesis.** Piper no sólo produce el audio. Su modelo de duraciones decide cuántas muestras ocupa cada símbolo de la entrada, y la síntesis devuelve esa lista junto con el audio. Los símbolos se agrupan en los fonemas del vocabulario: un fonema puede ser más de un símbolo, como /tʃ/, y el acento suma su duración al fonema siguiente. Así se obtienen los límites de cada fonema en ese audio, sin estimarlos (figura 3e, izquierda). La palabra cuya cadena de símbolos no coincide con su transcripción se descarta. El núcleo mediano de un fonema dura 70 ms en español y 81 ms en francés e inglés."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Validación de esos límites.** Las duraciones de Piper son las que el modelo planea, y podrían no coincidir con lo que se oye. Se compararon con los límites que encuentra un alineador independiente, wav2vec2 con alineación forzada, sobre una muestra de palabras de las voces de cada idioma (las cuatro en español y francés, las dos de prueba en inglés). El error absoluto mediano es de 16 ms en español, 21 ms en francés y 26 ms en inglés; el 89, 80 y 77 % de los límites cae a menos de 40 ms. Para saber cuánto de ese error es del propio alineador, se lo calibró antes con el audio de espeak-ng, cuyos límites son exactos: ahí se equivoca 27 ms en la mediana. La diferencia con Piper está dentro del error de la medida."
+    },
+    {
+     "type": "paragraph",
+     "text": "**MSWC: alineación forzada.** De un clip de MSWC sólo se sabe qué palabra dice. Los límites de sus fonemas se estiman en cuatro pasos (scripts/align_mswc_phonemes.py):"
+    },
+    {
+     "type": "item",
+     "text": "Un reconocedor de fonemas, wav2vec2-xlsr-53 ajustado a los fonemas de espeak (Xu, Baevski y Auli, 2022†), da cada 20 ms la probabilidad de cada fonema."
+    },
+    {
+     "type": "item",
+     "text": "Como la transcripción de la palabra se conoce, se busca la secuencia de cuadros más probable que recorre exactamente esos fonemas en ese orden. Es la alineación forzada CTC de torchaudio."
+    },
+    {
+     "type": "item",
+     "text": "Cada fonema empieza en su primer cuadro y termina donde empieza el siguiente. El último se extiende 80 ms, porque el reconocedor marca sólo un pico corto."
+    },
+    {
+     "type": "item",
+     "text": "El mismo reconocedor transcribe el clip sin restricciones. Si esa transcripción difiere de la esperada en más de la mitad de sus fonemas (tasa de error por fonema, PER > 0,5), el clip se descarta entero. Ese filtro saca clips con otra palabra, cortados o con un pedazo de la vecina."
+    },
+    {
+     "type": "paragraph",
+     "text": "Pasan el filtro el 45 % de los clips en español, el 36 % en francés y el 40 % en inglés (41 807, 54 337 y 167 910 clips). Antes de igualar entre idiomas dan 222 514, 270 475 y 878 528 cortes. Los límites caen en múltiplos de 20 ms, y entre el 7 y el 8 % de los cortes dura menos de 40 ms. La figura 3e muestra que, en un clip bien reconocido, la alineación ubica los fonemas donde el espectrograma muestra los cambios de formantes y la fricción."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3e.** La misma palabra en cada idioma, sintetizada por Piper (izquierda, límites de la síntesis) y dicha por un hablante de MSWC (derecha, límites de la alineación forzada; el clip con menor PER de esa palabra). Arriba, la onda; abajo, el espectrograma de mel con los mismos parámetros que el juez (80 bandas, ventana de 25 ms cada 10 ms). Se ven los rasgos que separan los fonemas: la fricción de /tʃ/ en las bandas altas, el silencio de cierre antes de /k/ y /t/, los formantes estables de las vocales y su desplazamiento en el diptongo /aɪ/. El clip francés de MSWC es habla real con ruido, y sus límites son menos nítidos."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Cómo se arma cada corte.** Los límites dan el núcleo del fonema. El corte agrega 20 ms a cada lado, para incluir la transición hacia y desde los vecinos, que lleva buena parte de la información de una consonante. Si queda por debajo de 60 ms se completa con ceros, mitad a cada lado. Las oclusivas incluyen cierre y explosión. El silencio antes y después de la palabra se corta como una clase más («sil») si dura al menos 60 ms y está 25 dB por debajo de la palabra (figura 3f). Los cortes de MSWC se arman igual, con su margen y su mínimo. Sólo se cortan las palabras de entrenamiento: los fonemas de prueba vienen de las voces y los hablantes reservados."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3f.** Los cortes de «chico» en una voz de Piper. En verde oscuro, el segmento de cada fonema según la síntesis; en verde claro, el corte con su margen, que se superpone con el vecino. En gris, los silencios inicial y final."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Inventario.** Las clases de cada juez de fonemas son los fonemas de espeak-ng normalizados a nivel fonémico, más el silencio: 25 en español, 35 en francés y 42 en inglés (figura 3g). Su frecuencia es desigual, como en el habla. En español /a/ tiene 17 000 cortes de entrenamiento y /ɲ/ unos 400; en inglés, /ɪ/ 10 600 y /ʒ/ unos 150. El juez se evalúa con exactitud balanceada (tabla 3) para que las clases frecuentes no dominen la medida."
+    },
+    {
+     "type": "caption",
+     "text": "**Figura 3g.** Cortes de entrenamiento por fonema en el juez de cada idioma (Piper y MSWC igualado; centroids.pt de la corrida), coloreados por clase."
     }
    ]
   },
@@ -1648,6 +1754,10 @@
     {
      "type": "paragraph",
      "text": "Hutzler, F., Ziegler, J. C., Perry, C., Wimmer, H. y Zorzi, M. (2004). Do current connectionist learning models account for reading development in different languages? *Cognition*, 91(3), 273–296."
+    },
+    {
+     "type": "paragraph",
+     "text": "Jiang, S., Kondrak, G. y Sherif, T. (2007)†. Applying many-to-many alignments and hidden Markov models to letter-to-phoneme conversion. *NAACL-HLT 2007*, 372–379."
     },
     {
      "type": "paragraph",

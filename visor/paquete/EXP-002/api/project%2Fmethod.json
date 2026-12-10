@@ -381,7 +381,50 @@
    "blocks": [
     {
      "type": "paragraph",
-     "text": "Las letras se alinearon con 0, 1 o 2 fonemas por máxima verosimilitud (EM, 5 reinicios). La opacidad se midió como H(P|G) por tipo, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
+     "text": "**Qué hay que alinear.** Cada palabra del vocabulario tiene su grafía y su transcripción, pero ninguna de las dos dice qué letra produce qué fonema. En «chico» hay cinco letras y cuatro fonemas, /tʃ i k o/; en *white*, cinco letras y tres. La alineación reparte los fonemas de cada palabra entre sus letras. De ella salen la opacidad, las reglas de TinyEyes y la distancia de reparación, así que es la base de todo lo que sigue."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Cómo se alinea: EM sobre todo el vocabulario.** Ninguna palabra sola alcanza para decidir el reparto, pero el vocabulario entero sí. Si la «h» del español calla en cientos de palabras, la solución que la deja muda explica mejor los datos. Se usa el algoritmo de esperanza-maximización (EM), con un modelo como el de m2m-aligner (Jiang, Kondrak y Sherif, 2007†; utils/g2p_align.py):"
+    },
+    {
+     "type": "list",
+     "ordered": false,
+     "items": [
+      {
+       "text": "**Qué se permite.** Cada letra recibe ningún fonema (muda, ∅), uno o dos, como la «x» de *exemple*, /ɡ z/. Todo fonema sale de alguna letra, y el orden se respeta.",
+       "children": []
+      },
+      {
+       "text": "**Punto de partida.** Cada par (letra, trozo de fonemas) tiene una probabilidad, al principio pareja.",
+       "children": []
+      },
+      {
+       "text": "**Paso E.** Para cada palabra se consideran todas las maneras de repartir sus fonemas entre sus letras, cada una con su probabilidad, que es el producto de las de sus pares. Se suman con el algoritmo de avance-retroceso y se cuenta cuántas veces se espera ver cada par en el vocabulario.",
+       "children": []
+      },
+      {
+       "text": "**Paso M.** Las probabilidades de los pares pasan a ser esas cuentas, normalizadas.",
+       "children": []
+      },
+      {
+       "text": "Se repiten E y M hasta que la verosimilitud deja de subir. El ajuste se hace 5 veces, desde puntos de partida al azar, y se queda el de mayor verosimilitud.",
+       "children": []
+      },
+      {
+       "text": "**Viterbi.** Para cada palabra se toma el reparto más probable (figura 3b).",
+       "children": []
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "text": "Como la unidad es la letra, un dígrafo queda repartido: en «chico» la «c» se lleva /tʃ/ y la «h» queda muda; en «ll» la primera «l» calla y la segunda da /ʝ/. Es la decisión de §3.3: TinyEyes ve letras sueltas, y juntar los dígrafos es tarea de TinyReader. La opacidad se midió como H(P|G) por tipo sobre estas alineaciones, con corrección de Miller–Madow e IC 95 % por *bootstrap* sobre palabras, y se registró antes de entrenar ningún modelo."
+    },
+    {
+     "type": "paragraph",
+     "text": "**Figura 3b.** Alineación letra → fonemas por EM de tres palabras de entrenamiento por idioma. Fila de arriba, las letras; al medio, los fonemas que les asigna la alineación (∅ = muda; dos líneas = una letra con dos fonemas); abajo, la regla de cada letra (§4.2), en verde si coincide con lo que la letra hace en esa palabra y en rojo si no. TinyEyes produce la fila de abajo y TinyReader tiene que llegar a la del medio. En español fallan sólo la «c» de «chico» y la «u» de «queda»; en «moment», tres de seis letras; en *white*, la «i» y la «e».",
+     "caption": true
     },
     {
      "type": "table",
@@ -465,6 +508,11 @@
        "0,99"
       ]
      ]
+    },
+    {
+     "type": "paragraph",
+     "text": "**Figura 3c.** Qué sonido tiene cada letra en las 800 palabras de entrenamiento, para diez letras comunes a los tres idiomas. El tramo verde es la regla que aprende TinyEyes; el resto, las apariciones en que esa regla no da el sonido real. En español la regla cubre el 100 % de «a», «e», «o», «s» y «t», y lo que queda se concentra en pocas alternativas: «c» /k/ o /s/, «i» /i/ o /j/. En francés la «o» tiene tres sonidos frecuentes (/ɔ̃/, /o/, /ɔ/) y la «e» calla tres de cada cuatro veces. En inglés la regla de la «a» (/ə/) cubre sólo el 26 % de sus apariciones, y la de la «e» (/ɛ/) el 20 %, porque calla el 49 %. Es la opacidad de la tabla 2 vista letra por letra.",
+     "caption": true
     }
    ],
    "source": {
@@ -504,11 +552,11 @@
     },
     {
      "type": "paragraph",
-     "text": "Para cada voz de entrenamiento, las variaciones 0 a 3 entrenan y la 4 valida. Las voces de prueba se usan con sus 5 variaciones. Los fonemas se cortaron de las palabras con los límites de duración que da la propia síntesis. Contra un alineador wav2vec2, el error mediano de esos límites es de 16 a 21 ms, por debajo del piso del propio alineador (27 ms)."
+     "text": "Para cada voz de entrenamiento, las variaciones 0 a 3 entrenan y la 4 valida. Las voces de prueba se usan con sus 5 variaciones. Los fonemas se cortan de estas palabras, como se explica más abajo."
     },
     {
      "type": "paragraph",
-     "text": "**Habla real.** Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el *Multilingual Spoken Words Corpus* (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Los fonemas de MSWC se obtuvieron por alineación forzada con wav2vec2-xlsr-53-espeak (Xu, Baevski y Auli, 2022†), descartando los clips cuyo reconocimiento libre se aleja de la transcripción."
+     "text": "**Habla real.** Con dos voces de entrenamiento, los jueces aprendían las voces y no los sonidos. Por eso se agregó el *Multilingual Spoken Words Corpus* (MSWC; Mazumder et al., 2021†; CC BY 4.0), con miles de hablantes por idioma, separados entre entrenamiento, validación y prueba. Son clips de un segundo con una palabra, recortados de oraciones leídas de Common Voice. Sus fonemas se obtienen por alineación forzada, como se explica más abajo."
     },
     {
      "type": "paragraph",
